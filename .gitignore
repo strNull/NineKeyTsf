@@ -1,0 +1,9 @@
+/deps/
+/build/
+/run/
+/NineKeyTsf-payload-check/
+*.log
+*.pdb
+.vs/
+*.user
+Thumbs.db

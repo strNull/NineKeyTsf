@@ -1,0 +1,10 @@
+#pragma once
+
+#include <windows.h>
+
+const CLSID kNineKeyClass = {0x3e448018, 0x288f, 0x48b4,
+                            {0x8d, 0x5f, 0x55, 0x48, 0xf3, 0xc3, 0xee, 0x1d}};
+const GUID kNineKeyProfile = {0x7dc9f966, 0x2f7b, 0x41ce,
+                             {0xb4, 0xc6, 0xaa, 0x31, 0xb2, 0x01, 0xfd, 0xb2}};
+const LANGID kNineKeyLanguage = MAKELANGID(LANG_CHINESE, SUBLANG_CHINESE_SIMPLIFIED);
+const wchar_t kNineKeyName[] = L"九键拼音";

@@ -1,0 +1,99 @@
+# 分组	完整拼音	目标文本	可选实际输入（缺省为完整拼音）
+高频	ni	你
+高频	wo	我
+高频	de	的
+高频	shi	是
+高频	he	和
+高频	you	有
+高频	zhong	中
+高频	xue	学
+高频	zhong guo	中国
+高频	gong zuo	工作
+高频	shi jian	时间
+高频	jin tian	今天
+高频	yi qi	一起
+高频	cheng gong	成功
+聊天	hao de	好的
+聊天	mei wen ti	没问题
+聊天	deng yi xia	等一下
+聊天	wan an	晚安
+聊天	wo dao le	我到了
+聊天	xin ku le	辛苦了
+聊天	qu na li	去哪里
+聊天	bu zhao ji	不着急
+聊天	you kong liao	有空聊
+生活	di tie zhan	地铁站
+生活	gong jiao che	公交车
+生活	xi yi ji	洗衣机
+生活	wai mai	外卖
+生活	dian fan bao	电饭煲
+生活	yi yuan	医院
+生活	shou ji dian liang	手机电量
+生活	zhong wu chi shen me	中午吃什么
+办公	hui yi ji yao	会议纪要
+办公	shen pi liu cheng	审批流程
+办公	chu chai shen qing	出差申请
+办公	wen jian jia	文件夹
+办公	dui zhang dan	对账单
+办公	ban ben hui tui	版本回退
+办公	shu ju bei fen	数据备份
+办公	bian yi qi	编译器
+办公	zi dong hua ce shi	自动化测试
+专业	gang zhu zhu jiao	钢柱柱脚
+专业	jia jin ban	加劲板
+专业	gang jin hun ning tu	钢筋混凝土
+专业	you xian yuan fa	有限元法
+专业	yuan cheng zhuo mian	远程桌面
+专业	li li zi dian chi	锂离子电池
+专业	fen bu shi shi wu	分布式事务
+专业	fu zai jun heng	负载均衡
+专业	xian xing hui gui	线性回归
+姓名	zhang san	张三
+姓名	ou yang xiu	欧阳修
+姓名	si ma guang	司马光
+姓名	shang guan wan er	上官婉儿
+姓名	li qing zhao	李清照
+姓名	chen jing run	陈景润
+地名	bei jing	北京
+地名	hang zhou	杭州
+地名	ha er bin	哈尔滨
+地名	wu lu mu qi	乌鲁木齐
+地名	lu jia zui	陆家嘴
+地名	xiong an xin qu	雄安新区
+冲突	min gan	敏感
+冲突	nin hao	您好
+冲突	ning bo	宁波
+冲突	jin huo	进货
+冲突	jin guo	晋国
+冲突	ji hua	计划
+冲突	ji hua	激化
+冲突	shu ju	数据
+冲突	shu ju	书局
+长句	jin tian wan shang hui jia chi fan ma	今天晚上回家吃饭吗
+长句	wo zheng zai kai fa yi ge jiu jian shu ru fa	我正在开发一个九键输入法
+长句	ni hao jin tian tian qi bu cuo	你好今天天气不错
+长句	gang zhu zhu jiao jia jin ban ji suan gui ze	钢柱柱脚加劲板计算规则
+长句	qing ba zui xin ban ben fa gei wo	请把最新版本发给我
+长句	ming tian zao shang ba dian kai hui	明天早上八点开会
+长句	wo yi jing ba wen jian bei fen le	我已经把文件备份了
+长句	jin tian xia wu wo men yi qi qu you yong	今天下午我们一起去游泳
+长句	ru guo xia yu jiu qu xiao huo dong	如果下雨就取消活动
+长句	xian he dui shu ju zai sheng cheng bao gao	先核对数据再生成报告
+低频	lv	闾
+低频	zhe	喆
+低频	kun	鲲
+低频	yi	翊
+低频	da	龘
+低频	yue	玥
+低频	miao	淼
+低频	wen	璺
+简拼	zhong guo	中国	zg
+简拼	bei jing	北京	bj
+简拼	zhong wen shu ru fa	中文输入法	zwsrf
+简拼	huan ying ni	欢迎你	hyn
+部分	ni hao	你好	nih
+部分	zhong guo	中国	zhongg
+部分	ke lian	可怜	kel
+错码	zhong guo	中国	zongguo
+错码	shu ru fa	输入法	shurufa
+错码	bei jing	北京	beijin

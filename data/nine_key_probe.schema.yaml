@@ -1,0 +1,52 @@
+# Standard phone T9 codes over Rime's Luna Pinyin dictionary.
+# Keep the physical Windows key mapping outside the schema.
+schema:
+  schema_id: nine_key_probe
+  name: Nine-key TSF probe
+  version: "2.1"
+
+switches:
+  - name: simplification
+    reset: 1
+
+engine:
+  processors: [speller, selector, navigator, express_editor]
+  segmentors: [abc_segmentor, fallback_segmentor]
+  translators: [script_translator]
+  filters: [simplifier, uniquifier]
+
+speller:
+  # Uppercase spellings are internal exact constraints, never typed by the user.
+  alphabet: "23456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*"
+  initials: "23456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*"
+  delimiter: " '"
+  algebra:
+    - derive/^([a-z]+)$/\U$1/
+    - derive/^([a-z])([a-z]+)$/\U$1\E$2/
+    - xlit/abcdefghijklmnopqrstuvwxyz/22233344455566677778889999/
+    # First-key queries live outside ordinary numeric and exact spellings.
+    # Lowercase shows one initial; the punctuation tokens combine its key group.
+    - abbrev/^([A-Z])[A-Z]*$/\L$1/
+    - derive/^[abc]$/!/
+    - derive/^[def]$/@/
+    - derive/^[ghi]$/#/
+    - derive/^[jkl]$/\$/
+    - derive/^[mno]$/%/
+    - derive/^[pqrs]$/^/
+    - derive/^[tuv]$/&/
+    - derive/^[wxyz]$/*/
+
+translator:
+  dictionary: luna_pinyin
+  prism: nine_key_probe
+  enable_user_dict: true
+  enable_sentence: true
+  enable_completion: false
+  spelling_hints: 120
+  always_show_comments: true
+
+simplifier:
+  option_name: simplification
+  opencc_config: t2s.json
+  tips: none
+  inherit_comment: true
