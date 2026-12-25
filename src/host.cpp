@@ -314,7 +314,7 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
         lastRow = lastRow && tip.Options().page == lastPage;
     }
     bool readingNavigation = readingReached;
-    for (const unsigned scan : {0x11cu, 0x1cu}) {
+    for (const unsigned scan : {0x52u, 0x11cu, 0x1cu}) {
         tip.Clear();
         ReplayCode(tip, keys, edit, L"646426");
         readingNavigation = readingNavigation && !tip.Options().readingActive &&
@@ -331,7 +331,7 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
         const size_t target = alternative - tip.Options().readings.begin();
         for (size_t step = 0; step < target; ++step)
             ReplayKey(tip, keys, edit, VK_NEXT, 0x151, false);
-        const bool confirmed = ReplayKey(tip, keys, edit, VK_RETURN, scan, false);
+        const bool confirmed = ReplayKey(tip, keys, edit, scan == 0x52u ? VK_INSERT : VK_RETURN, scan, false);
         readingNavigation = readingNavigation && confirmed && !tip.Options().readingActive &&
              tip.Options().highlighted == 0 && tip.Options().items != before &&
              !tip.Options().items.empty() && tip.Options().items.front() == L"您好" &&
@@ -422,7 +422,7 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
                         GetWindowTextLengthW(edit) == beforeCancel;
     ReplayCode(tip, keys, edit, L"646426");
     ReplayKey(tip, keys, edit, VK_UP, 0x148, false);
-    ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false);
+    ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false);
     pinyinCancel = pinyinCancel && tip.Options().readingActive && tip.Options().codeCount == 5;
     ReplayKey(tip, keys, edit, VK_UP, 0x148, false);
     ReplayKey(tip, keys, edit, VK_NUMLOCK, 0x45, true);
@@ -476,52 +476,65 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
     SetWindowTextW(edit, L"甲");
     SendMessageW(edit, EM_SETSEL, 1, 1);
     ReplayCode(tip, keys, edit, L"642");
-    const bool zeroCode = ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
-                          tip.Options().preedit == L"64" && editorEquals(L"甲");
-    const bool heldZero = ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false, 3) &&
-                          tip.Options().preedit.empty() && editorEquals(L"甲");
+    const bool minusCode = ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
+                           tip.Options().preedit == L"64" && editorEquals(L"甲");
+    const bool heldMinus = ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false, 3) &&
+                           tip.Options().preedit.empty() && editorEquals(L"甲");
     ReplayCode(tip, keys, edit, L"64426");
-    const bool zeroDocument = ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false) &&
-        editorEquals(L"甲你好") && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+    const bool minusDocument = ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+        editorEquals(L"甲你好") && ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
         editorEquals(L"甲你");
-    const bool zeroNative = !ReplayKey(tip, keys, edit, VK_INSERT, 0x52, true) &&
+    const bool minusNative = !ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, true) &&
         !ReplayKey(tip, keys, edit, VK_OEM_MINUS, 0x0c, false) &&
         !ReplayKey(tip, keys, edit, VK_BACK, 0x0e, false) && editorEquals(L"甲你");
     SendMessageW(edit, EM_SETSEL, 0, 2);
-    const bool zeroSelection = ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
-                               editorEquals(L"");
+    const bool minusSelection = ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
+                                editorEquals(L"");
     SetWindowTextW(edit, L"甲\xd83d\xde00\r\n");
     SendMessageW(edit, EM_SETSEL, 5, 5);
-    const bool zeroUnicode = ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
-        editorEquals(L"甲\xd83d\xde00") && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+    const bool minusUnicode = ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
+        editorEquals(L"甲\xd83d\xde00") && ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
         editorEquals(L"甲");
     SetWindowTextW(edit, L"甲\xd83d\xde00\r\n");
     SendMessageW(edit, EM_SETSEL, 5, 5);
     const bool legacyEdit = NativeSession::BackspaceStandardEdit(edit) &&
         editorEquals(L"甲\xd83d\xde00") && NativeSession::BackspaceStandardEdit(edit) &&
         editorEquals(L"甲") && SendMessageW(edit, EM_CANUNDO, 0, 0);
-    // Test new numpad operator layout: / (Left), * (Right), - (Up), + (Down)
+    // Test v2.1.1 numpad layout: / (Left), * (Right), + (Down), . (Up while composing), - (Backspace), 0 (Confirm)
     tip.Clear();
     SetWindowTextW(edit, L"");
     ReplayCode(tip, keys, edit, L"23744");
     bool numpadNav = ReplayKey(tip, keys, edit, VK_MULTIPLY, 0x37, false) && tip.Options().highlighted == 1 &&
                      ReplayKey(tip, keys, edit, VK_ADD, 0x4e, false) && tip.Options().highlighted == 5 &&
                      ReplayKey(tip, keys, edit, VK_DIVIDE, 0x135, false) && tip.Options().highlighted == 4 &&
-                     ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) && tip.Options().highlighted == 0 &&
-                     ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) && tip.Options().readingActive &&
+                     ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && tip.Options().highlighted == 0 &&
+                     ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && tip.Options().readingActive &&
                      ReplayKey(tip, keys, edit, VK_ADD, 0x4e, false) && !tip.Options().readingActive;
+    // Idle numpad / * + are routed as native arrows; NumLock ON / * - + . 0 pass through natively
     tip.Clear();
-    // Idle numpad operator keys are routed as native arrows (and NumLock ON passes through)
     numpadNav = numpadNav &&
                 ReplayKey(tip, keys, edit, VK_DIVIDE, 0x135, false) &&
                 ReplayKey(tip, keys, edit, VK_MULTIPLY, 0x37, false) &&
-                ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
                 ReplayKey(tip, keys, edit, VK_ADD, 0x4e, false) &&
                 !ReplayKey(tip, keys, edit, VK_DIVIDE, 0x135, true) &&
                 !ReplayKey(tip, keys, edit, VK_MULTIPLY, 0x37, true) &&
                 !ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, true) &&
-                !ReplayKey(tip, keys, edit, VK_ADD, 0x4e, true);
+                !ReplayKey(tip, keys, edit, VK_ADD, 0x4e, true) &&
+                !ReplayKey(tip, keys, edit, VK_DELETE, 0x53, true) &&
+                !ReplayKey(tip, keys, edit, VK_INSERT, 0x52, true);
+    // 0 continuous confirm (hold-to-repeat safe, never forwards) + idle 0 inserts space (v2.0.5)
+    SetWindowTextW(edit, L"");
+    unsigned zeroForwarded = 0;
+    ReplayCode(tip, keys, edit, L"64426");
+    bool zeroConfirm = ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false, 4, false, &zeroForwarded) &&
+                       zeroForwarded == 0 && editorEquals(L"你好") && tip.Options().codeCount == 0;
+    ReplayCode(tip, keys, edit, L"64426");
+    zeroConfirm = zeroConfirm && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false, 0, false, &zeroForwarded) &&
+                  zeroForwarded == 0 && editorEquals(L"你好你好") && tip.Options().codeCount == 0;
+    const bool zeroIdleSpace = ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+                               editorEquals(L"你好你好 ");
     // Numpad Enter hold-to-repeat isolation
+    SetWindowTextW(edit, L"");
     ReplayCode(tip, keys, edit, L"64426");
     unsigned kpEnterForwarded = 0;
     const bool kpEnterConfirm = ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false, 4, false, &kpEnterForwarded) &&
@@ -554,10 +567,10 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
         pinyinSync = pinyinSync && !tip.Options().readingActive && tip.Options().page == 0 &&
                      std::find(tip.Options().items.begin(), tip.Options().items.end(), L"足以") == tip.Options().items.end();
     }
-    // 38433: dui de -> fu he prefix
+    // 38433: dui de -> fu he prefix (enter pinyin via numpad .!)
     tip.Clear();
     ReplayCode(tip, keys, edit, L"38433");
-    ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false); // numpad - -> Up into pinyin
+    ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false); // numpad . -> Up into pinyin
     const auto fhIt = std::find_if(tip.Options().readings.begin(), tip.Options().readings.end(),
         [](const PinyinReading& r) { return r.spelling == "fu he"; });
     bool fuHeSync = fhIt != tip.Options().readings.end();
@@ -580,11 +593,11 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
                      std::find(tip.Options().items.begin(), tip.Options().items.end(), L"足以") == tip.Options().items.end();
     // Editing code after preview restores base input cleanly without losing digits
     const bool editAfterPreview = clickSync && tip.SetCodeCaret(4) &&
-                                  ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+                                  ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
                                   tip.Options().codeCount == 3 && !tip.Options().items.empty();
     tip.Clear();
-    fwprintf(log, L"REPLAY numpad-nav=%d kp-enter-confirm=%d kp-enter-idle=%d pinyin-sync-9894=%d fu-he-sync=%d click-sync=%d edit-after-preview=%d\n",
-             numpadNav, kpEnterConfirm, kpEnterIdle, pinyinSync, fuHeSync, clickSync, editAfterPreview);
+    fwprintf(log, L"REPLAY numpad-nav=%d zero-confirm=%d zero-idle-space=%d kp-enter-confirm=%d kp-enter-idle=%d pinyin-sync-9894=%d fu-he-sync=%d click-sync=%d edit-after-preview=%d\n",
+             numpadNav, zeroConfirm, zeroIdleSpace, kpEnterConfirm, kpEnterIdle, pinyinSync, fuHeSync, clickSync, editAfterPreview);
     SetWindowTextW(edit, L"");
     ReplayCode(tip, keys, edit, L"64426");
     bool indices = ReplayKey(tip, keys, edit, '1', 0x02, false) && editorEquals(L"你好") &&
@@ -606,20 +619,18 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
               ReplayKey(tip, keys, edit, '8', 0x09, false) && tip.Options().page == pageIndex &&
               tip.Options().items.size() == count && editorEquals(secondPage.front().c_str());
     tip.Clear();
+    // Idle numpad . inserts 。; symbol grid navigates with . / + and confirms with 0 / Enter
     SetWindowTextW(edit, L"");
-    ReplayCode(tip, keys, edit, L"64426");
-    bool punctuation = ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && editorEquals(L"你好。") &&
+    bool punctuation = ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && editorEquals(L"。") &&
                        !ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false);
     ReplayKey(tip, keys, edit, VK_HOME, 0x47, false);
     punctuation = punctuation && tip.Options().items.size() == kCandidatePageSize &&
-                  ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false) && editorEquals(L"你好。？");
+                  ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) && editorEquals(L"。？");
     ReplayKey(tip, keys, edit, VK_HOME, 0x47, false);
-    punctuation = punctuation && ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && editorEquals(L"你好。？！");
-    ReplayCode(tip, keys, edit, L"9");
-    const auto beforePeriod = tip.Options().items.empty() ? std::wstring() : tip.Options().items.front();
-    ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false);
-    punctuation = punctuation && !beforePeriod.empty() &&
-                  editorEquals((L"你好。？！" + beforePeriod + L"。").c_str()) && !tip.Options().codeCount;
+    ReplayKey(tip, keys, edit, VK_ADD, 0x4e, false);
+    punctuation = punctuation && tip.Options().highlighted == 4 &&
+                  ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && tip.Options().highlighted == 0 &&
+                  ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false) && editorEquals(L"。？？");
     ReplayCode(tip, keys, edit, L"9");
     ReplayKey(tip, keys, edit, VK_HOME, 0x47, false);
     ReplayKey(tip, keys, edit, VK_DOWN, 0x150, false);
@@ -645,9 +656,9 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
         }
         return false;
     };
-    const bool partialPunctuation = focusWord(L"进") && ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) &&
+    const bool partialPunctuation = focusWord(L"进") && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
         editorEquals(L"") && tip.Options().codeCount != 0 && focusWord(L"货") &&
-        ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false) && editorEquals(L"进货。");
+        ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) && editorEquals(L"进货");
     tip.Clear();
     fwprintf(log, L"REPLAY indexed-select-page-short-page-mix=%d keypad-symbols-punctuation=%d "
                   L"partial-punctuation-kept=%d\n", indices, punctuation, partialPunctuation);
@@ -699,9 +710,9 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
     }
     fwprintf(log, L"REPLAY ui-placement-edge=%d live-caret-and-move=%d ui-hide=%d "
                   L"ui-update-p95-us=%.1f\n", edgeOkay, follows, hidden, uiP95);
-    fwprintf(log, L"REPLAY zero-code=%d held-zero=%d zero-document=%d zero-native=%d "
-                  L"zero-selection=%d zero-unicode=%d legacy-edit=%d\n",
-             zeroCode, heldZero, zeroDocument, zeroNative, zeroSelection, zeroUnicode, legacyEdit);
+    fwprintf(log, L"REPLAY minus-code=%d held-minus=%d minus-document=%d minus-native=%d "
+                  L"minus-selection=%d minus-unicode=%d legacy-edit=%d\n",
+             minusCode, heldMinus, minusDocument, minusNative, minusSelection, minusUnicode, legacyEdit);
     fwprintf(log, L"REPLAY backspace=%d clear=%d main-handoff=%d highlighted=%d shortcut=%d invalid=%d "
                   L"numeric-routing=%d resume=%d grid=%d paging=%d across=%d right-wrap=%d last-row=%d last-count=%zu "
                   L"idle-editing=%d handler invocations=%u\n",
@@ -711,8 +722,8 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
             enterOnlyConfirms && idleEnterNewline && shortcutNoCommit &&
            invalidNoCommit && toggle && resume && grid && paging && across && rightWrap && lastRow &&
             idleEditing && readingNavigation && readingCaret && caretEditing && clickCaret && pinyinCancel &&
-            repeatErases && zeroCode && heldZero && zeroDocument && zeroNative && zeroSelection &&
-            zeroUnicode && legacyEdit && numpadNav && kpEnterConfirm && kpEnterIdle &&
+            repeatErases && minusCode && heldMinus && minusDocument && minusNative && minusSelection &&
+            minusUnicode && legacyEdit && numpadNav && zeroConfirm && zeroIdleSpace && kpEnterConfirm && kpEnterIdle &&
             pinyinSync && fuHeSync && clickSync && editAfterPreview &&
             edgeOkay && follows && hidden && recover &&
             indices && punctuation && partialPunctuation && tip.Callbacks();

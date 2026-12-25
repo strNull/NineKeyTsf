@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
 SetCompressor zlib
-!define APP_VERSION "2.1.0"
+!define APP_VERSION "2.1.1"
 Name "九键拼音 ${APP_VERSION}"
 OutFile "..\run\NineKeyTsf-${APP_VERSION}-Setup-x64.exe"
 InstallDir "$PROGRAMFILES64\NineKeyTsf"
@@ -15,7 +15,7 @@ ShowUninstDetails show
 
 !define APP_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NineKeyTsf"
 !define TIP_KEY "Software\Classes\CLSID\{3E448018-288F-48B4-8D5F-5548F3C3EE1D}\InprocServer32"
-!define RUNTIME "v2-6"
+!define RUNTIME "v2-7"
 
 Var Machine
 
@@ -218,6 +218,7 @@ Section "Uninstall"
     ${EndIf}
     DeleteRegKey HKLM "${APP_KEY}"
     RMDir /r /REBOOTOK "$INSTDIR\${RUNTIME}"
+    RMDir /r /REBOOTOK "$INSTDIR\v2-6"
     RMDir /r /REBOOTOK "$INSTDIR\v2-5"
     RMDir /r /REBOOTOK "$INSTDIR\v2-4"
     RMDir /r /REBOOTOK "$INSTDIR\v2-3"

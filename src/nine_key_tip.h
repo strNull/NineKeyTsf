@@ -77,7 +77,7 @@ private:
     bool symbols_ = false;
     bool nativeSink_ = false;
     bool secure_ = false;
-    bool zeroEditsDocument_ = false;
+    bool minusEditsDocument_ = false;
     unsigned callbacks_ = 0;
     bool handledDown_[512] = {};
     Candidates candidates_;

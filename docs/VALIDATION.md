@@ -1,4 +1,26 @@
-# 2.1.0 发布验收记录
+# 2.1.1 发布验收记录
+
+本文记录 `NineKeyTsf v2.1.1` 键位微调与增量升级包的构建、自动化回归、安全回滚及用户词库延续校验结果，并保留 `v2.1.0` 完整选型记录，明确区分**已自动验证**与**待真机验收**项目。
+
+语言 ID、TIP CLSID、语言配置 GUID 与个人词库路径（`%LOCALAPPDATA%\NineKeyTsf\profile\luna_pinyin.userdb`）均保持不变。安装包未签名。
+
+## v2.1.1 增量升级与键位回归
+
+| 项目 | 实际结果 |
+| --- | --- |
+| 改动范围 | 仅修改 NumLock 灭灯下三个按键：`0` 恢复为确认上屏（空闲输入空格）、`-` 恢复为退格（支持长按连删）、`.` 组合内改为向上导航（空闲输入 `。`）；词库、`.gram`、解码、UI、联动逻辑未改动 |
+| 增量升级包 | `NineKeyTsf-2.1.1-Upgrade-from-2.1.0-x64.exe`（`2,296,310 B` / `2.19 MiB`，CRC `0x9194FC01`） |
+| SHA-256 | `04b34e3df0767adb48430fdcd898bade7f4d0f94f741a4ca949cd96a50547c48` |
+| 构建目录 `--replay` | `exit=0`，`REPLAY PASS`，1908 次回调，UI 更新 P95 `122.4 us`；`numpad-nav=1 zero-confirm=1 zero-idle-space=1 minus-code=1 held-minus=1 minus-document=1 minus-native=1 minus-selection=1 minus-unicode=1 kp-enter-confirm=1 kp-enter-idle=1 pinyin-sync-9894=1 fu-he-sync=1 click-sync=1 edit-after-preview=1 keypad-symbols-punctuation=1 partial-punctuation-kept=1` |
+| 构建目录 `--prepared` | `exit=0`，首屏拼音额外耗时 P95 `20.5 us` |
+| **Test A：缺失基础版本** | `/CHECKUPGRADE` 返回 `2`，未残留 `v2-7` |
+| **Test B：单字节损坏拦截** | 翻转 `v2-6\shared\wx_dicts\duoyin.dict.yaml` 1 字节后，`/CHECKUPGRADE` 返回 `24` 并完整回滚移除 `v2-7` |
+| **Test C：正常增量升级 + 硬链接独立 + 词库延续** | 先在 `v2-6` 训练 `luna_pinyin.userdb`；`/CHECKUPGRADE` 返回 `0`（`dllVer=2.1.1`、`notices211=True`、8 个复用文件大小与 SHA-256 全部一致）；**彻底删除 `v2-6`** 后，`v2-7` 运行 `--prepared` 返回 `0`（P95 `23.0 us`），导入 `v2.1.0` 训练的用户词库运行 `--learning-verify` 返回 `0`（`rank=0, compound-rank=0`） |
+| 待真机验收（`v2.1.1`） | 真实桌面应用（记事本、浏览器、聊天软件、OpenCode）中的物理键手感与长按连删/防误发送、系统级 UAC 增量覆盖升级（含 `v2-6` 清理与真实 `profile` 保留）仍为 **待真机验收** |
+
+---
+
+# 2.1.0 发布验收记录（历史基线与选型）
 
 本文记录 `NineKeyTsf v2.1.0` 本地构建、自动化回归、候选质量对比与安装包载荷校验的实际结果，并明确区分**已自动验证**与**待真机验收**项目。
 
