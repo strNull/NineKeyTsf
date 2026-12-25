@@ -71,8 +71,7 @@
 个人词库在 `%LOCALAPPDATA%\NineKeyTsf\profile\luna_pinyin.userdb`。
 备份前请退出使用九键拼音的程序，再复制整个 `profile` 目录；不要在词库写入期间复制。
 需要重置时，安装目录 `v2-5\ResetUserDictionary.ps1` 可将已有词库移到本地备份，
-不会删除备份。密码及明确受保护的输入框不接管。OpenCode 可访问性兼容路径不会学习
-词频。
+不会删除备份。密码及明确受保护的输入框不接管。
 
 ## 从源码构建和测试
 
