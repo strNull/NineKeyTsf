@@ -13,6 +13,7 @@ public:
     bool AllowsLearning() const { return allowsLearning_; }
     static bool BackspaceStandardEdit(HWND window);
     static bool InsertStandardEdit(HWND window, const std::wstring& text);
+    static bool SendNavigationKey(WORD vk);
     static bool CaretRect(ITfContext* context, TfClientId client, RECT& rect);
 
     RimeEngine engine;

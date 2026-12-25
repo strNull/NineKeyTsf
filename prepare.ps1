@@ -83,3 +83,109 @@ if (!(Test-Path 'deps\rime\dist\lib\rime.dll')) {
 }
 Confirm-FileHash 'deps\rime\dist\lib\rime.dll' '7AAB70F90D28F668A92C7F6F769787F6D02ED6A485B50DF49E66DCDEF9CB5A71'
 Get-File 'https://raw.githubusercontent.com/rime/librime/1.19.0/LICENSE' 'deps\rime\LICENSE'
+
+# Wanxiang base dictionary v18.4.2 (CC-BY-4.0) and LTS grammar model (CC-BY-4.0).
+New-Item -ItemType Directory -Force deps\wanxiang, deps\wanxiang\clean_dicts, deps\gram | Out-Null
+$wxZip = 'deps\wanxiang\rime-wanxiang-base.zip'
+if (!(Test-Path $wxZip) -or (Get-Item $wxZip).Length -ne 26349428) {
+    Get-File 'https://github.com/amzxyz/rime-wanxiang/releases/download/v18.4.2/rime-wanxiang-base.zip' $wxZip
+}
+Confirm-FileHash $wxZip '34F4FCB80F1CB0A4381F360AB10F22492577B0021F7948A1465B5A5B6DE17B84'
+if (!(Test-Path 'deps\wanxiang\extracted\dicts\jichu.dict.yaml')) {
+    Expand-Archive -Path $wxZip -DestinationPath 'deps\wanxiang\extracted' -Force
+}
+
+$gramFile = 'deps\gram\wanxiang-lts-zh-hans.gram'
+if (!(Test-Path $gramFile) -or (Get-Item $gramFile).Length -ne 383997996) {
+    curl.exe -fLsS -C - --retry 5 --retry-delay 3 --max-time 900 'https://github.com/amzxyz/RIME-LMDG/releases/download/LTS/wanxiang-lts-zh-hans.gram' -o $gramFile
+    if ($LASTEXITCODE -ne 0) { throw "Download failed: wanxiang-lts-zh-hans.gram" }
+}
+Confirm-FileHash $gramFile 'F524299E34277883F36068EC2CD036BAC91D16656C39F66279C91408AA0A742B'
+
+# Strip tone marks to plain lowercase ASCII pinyin so readings and T9 algebra match cleanly.
+Add-Type -TypeDefinition @'
+using System;
+using System.IO;
+using System.Text;
+using System.Globalization;
+public static class WanxiangStrip {
+    static string MapTone(char c) {
+        switch (c) {
+            case '\u0101': case '\u00e1': case '\u01ce': case '\u00e0': return "a";
+            case '\u014d': case '\u00f3': case '\u01d2': case '\u00f2': return "o";
+            case '\u0113': case '\u00e9': case '\u011b': case '\u00e8': return "e";
+            case '\u012b': case '\u00ed': case '\u01d0': case '\u00ec': return "i";
+            case '\u016b': case '\u00fa': case '\u01d4': case '\u00f9': return "u";
+            case '\u01d6': case '\u01d8': case '\u01da': case '\u01dc': case '\u00fc': return "v";
+            case '\u0144': case '\u0148': case '\u01f9': return "n";
+            case '\u1e3f': return "me";
+            default: return null;
+        }
+    }
+    public static int ConvertTable(string srcPath, string dstPath, string tableName) {
+        var utf8 = new UTF8Encoding(false);
+        int kept = 0;
+        using (var reader = new StreamReader(srcPath, utf8))
+        using (var writer = new StreamWriter(dstPath, false, utf8)) {
+            writer.NewLine = "\n";
+            writer.WriteLine("---");
+            writer.WriteLine("name: " + tableName);
+            writer.WriteLine("version: \"wanxiang-18.4.2-clean\"");
+            writer.WriteLine("sort: by_weight");
+            writer.WriteLine("...");
+            bool inBody = false;
+            var sb = new StringBuilder(64);
+            string line;
+            while ((line = reader.ReadLine()) != null) {
+                if (!inBody) { if (line == "...") inBody = true; continue; }
+                if (line.Length == 0 || line[0] == '#') continue;
+                var parts = line.Split('\t');
+                if (parts.Length < 2) continue;
+                sb.Clear();
+                string raw = parts[1].Replace("m\u0300", "me");
+                foreach (char ch in raw) {
+                    string m = MapTone(ch);
+                    if (m != null) sb.Append(m);
+                    else if (ch >= 'A' && ch <= 'Z') sb.Append((char)(ch - 'A' + 'a'));
+                    else if (ch >= 'a' && ch <= 'z') sb.Append(ch);
+                    else if (ch == ' ' || ch == '\t') sb.Append(' ');
+                }
+                string norm = sb.ToString().Normalize(NormalizationForm.FormD);
+                sb.Clear();
+                foreach (char ch in norm) {
+                    if (CharUnicodeInfo.GetUnicodeCategory(ch) != UnicodeCategory.NonSpacingMark)
+                        sb.Append(ch);
+                }
+                var syls = sb.ToString().Split(new char[] { ' ' }, StringSplitOptions.RemoveEmptyEntries);
+                if (syls.Length == 0) continue;
+                bool valid = true;
+                foreach (var sy in syls) {
+                    foreach (char ch in sy) { if (ch < 'a' || ch > 'z') { valid = false; break; } }
+                    if (!valid) break;
+                }
+                if (!valid) continue;
+                writer.Write(parts[0]);
+                writer.Write('\t');
+                writer.Write(string.Join(" ", syls));
+                if (parts.Length >= 3) {
+                    string w = parts[2].Trim();
+                    bool isDigits = w.Length > 0;
+                    foreach (char ch in w) { if (ch < '0' || ch > '9') { isDigits = false; break; } }
+                    if (isDigits) { writer.Write('\t'); writer.Write(w); }
+                }
+                writer.WriteLine();
+                kept++;
+            }
+        }
+        return kept;
+    }
+}
+'@
+foreach ($t in 'zi','jichu','duoyin','diming','mingren','yiren') {
+    $src = "deps\wanxiang\extracted\dicts\$t.dict.yaml"
+    $dst = "deps\wanxiang\clean_dicts\$t.dict.yaml"
+    if (!(Test-Path $dst) -or (Get-Item $dst).Length -lt 1000) {
+        $n = [WanxiangStrip]::ConvertTable((Resolve-Path $src).Path, (Join-Path (Resolve-Path 'deps\wanxiang\clean_dicts').Path "$t.dict.yaml"), $t)
+        Write-Output "Converted $t -> $n entries"
+    }
+}

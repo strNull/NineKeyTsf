@@ -12,13 +12,24 @@ using Registration = HRESULT (WINAPI*)();
 using UserConfiguration = HRESULT (WINAPI*)(BOOL, PCWSTR);
 
 bool IsPackagedPath(const std::wstring& relative, bool directory) {
-    const wchar_t* directories[] = {L"", L"\\LICENSES", L"\\shared", L"\\shared\\opencc", L"\\user", L"\\user\\build"};
+    const wchar_t* directories[] = {L"", L"\\LICENSES", L"\\shared", L"\\shared\\opencc", L"\\shared\\wx_dicts",
+                                    L"\\user", L"\\user\\build"};
     const wchar_t* files[] = {
         L"\\NineKeyTip-ui.dll", L"\\rime.dll", L"\\TipSetupActions.exe", L"\\installed-runtime.ini",
-        L"\\ResetUserDictionary.ps1", L"\\LICENSES\\librime.txt", L"\\LICENSES\\luna-pinyin.txt",
-        L"\\LICENSES\\essay.txt", L"\\LICENSES\\windows-classic-samples.txt",
+        L"\\ResetUserDictionary.ps1",
+        L"\\LICENSES\\THIRD_PARTY_NOTICES.md", L"\\LICENSES\\boost.txt", L"\\LICENSES\\cc-by-4.0.txt",
+        L"\\LICENSES\\essay.txt", L"\\LICENSES\\gpl-3.0.txt", L"\\LICENSES\\leveldb.txt",
+        L"\\LICENSES\\librime-lua.txt", L"\\LICENSES\\librime-octagram.txt", L"\\LICENSES\\librime-predict.txt",
+        L"\\LICENSES\\librime.txt", L"\\LICENSES\\lua.txt", L"\\LICENSES\\luna-pinyin.txt",
+        L"\\LICENSES\\marisa-trie.txt", L"\\LICENSES\\nsis.txt", L"\\LICENSES\\opencc-darts.txt",
+        L"\\LICENSES\\opencc-marisa.txt", L"\\LICENSES\\opencc-rapidjson.txt", L"\\LICENSES\\opencc-wheel.txt",
+        L"\\LICENSES\\opencc.txt", L"\\LICENSES\\windows-classic-samples.txt", L"\\LICENSES\\yaml-cpp.txt",
         L"\\shared\\default.yaml", L"\\shared\\nine_key_probe.schema.yaml", L"\\shared\\luna_pinyin.dict.yaml",
-        L"\\shared\\essay.txt", L"\\shared\\opencc\\t2s.json", L"\\shared\\opencc\\LICENSE",
+        L"\\shared\\essay.txt", L"\\shared\\wanxiang-lts-zh-hans.gram",
+        L"\\shared\\wx_dicts\\zi.dict.yaml", L"\\shared\\wx_dicts\\jichu.dict.yaml",
+        L"\\shared\\wx_dicts\\duoyin.dict.yaml", L"\\shared\\wx_dicts\\diming.dict.yaml",
+        L"\\shared\\wx_dicts\\mingren.dict.yaml", L"\\shared\\wx_dicts\\yiren.dict.yaml",
+        L"\\shared\\opencc\\t2s.json", L"\\shared\\opencc\\LICENSE",
         L"\\shared\\opencc\\TSCharacters.ocd2", L"\\shared\\opencc\\TSPhrases.ocd2",
         L"\\user\\build\\default.yaml", L"\\user\\build\\luna_pinyin.reverse.bin",
         L"\\user\\build\\luna_pinyin.table.bin", L"\\user\\build\\nine_key_probe.prism.bin",
@@ -93,7 +104,7 @@ int CleanupOldRuntimes(const std::wstring& activeDll) {
     if (RegGetValueW(HKEY_LOCAL_MACHINE, key, nullptr, RRF_RT_REG_SZ, nullptr, registered, &bytes) != ERROR_SUCCESS ||
         _wcsicmp(activeDll.c_str(), registered) != 0) return 1;
 
-    const wchar_t* versions[] = {L"ui-1", L"ui-2", L"ui-3", L"ui-4", L"v2", L"v2-1", L"v2-2", L"v2-3", L"v2-4"};
+    const wchar_t* versions[] = {L"ui-1", L"ui-2", L"ui-3", L"ui-4", L"v2", L"v2-1", L"v2-2", L"v2-3", L"v2-4", L"v2-5"};
     int result = 0;
     for (const auto version : versions) {
         const auto path = root + L"\\" + version;

@@ -1,37 +1,28 @@
-# 可重复的九键输入质量实验
+# 可重复的九键输入质量实验（v2.1.0）
 
-先按项目 README 准备依赖并运行 `build.cmd`；确认 `run\user\build` 来自 Luna 基线
-（必要时运行 `run\NineKeyTsf.exe --deploy`）。随后执行：
+先按项目 README 准备依赖并运行 `build.cmd`。本目录包含 300 条 9 类固定测试语料（[corpus.tsv](corpus.tsv)）和独立个人学习样本（[personal.tsv](personal.tsv)），两者互不重叠：
+
+- `高频`（60）、`长词`（40）、`短句`（35）、`长句`（30）、`开发`（40）、`简拼`（30）、`混拼`（20）、`歧义`（25）、`低频`（20）。
+
+运行基线与对照实验：
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\quality\run-comparison.ps1
 ```
 
-脚本在 `build\quality-<随机值>` 中分别创建 A、B、C，不访问已安装输入法的个人词库。
-初次运行会下载实验词表；编译和推理本身均离线。每组的 TSV 明细写入 `quality.log`，
-`case` 记录依次为类别、目标、九键码、直接候选名次、估算按键、是否消歧、毫秒和是否无候选。
+脚本在 `build\quality-<随机值>` 中创建隔离测试目录，不访问已安装输入法的个人词库（`%LOCALAPPDATA%\NineKeyTsf\profile`）。编译和推理均在本地离线完成。每组 TSV 明细写入 `quality.log`，按组及总体输出 `top1`、`top8`、`top64`、`input-keys-mean`、`select-keys-mean`、`keys-mean`、`disambiguation`、`empty`、`mean-ms`、`p95-ms` 和 `peak-working-set-MiB`。
 
-- **A**：既有 Luna Pinyin + essay，采用原有九键映射和排序。
-- **B**：雾凇拼音 `8105`、`base`、`ext`，使用其原词频，由同一个 librime
-  `script_translator` 进行候选排序。仍使用 A 的九键规则、页面大小、繁简转换和去重。
-- **C**：复制 B 的编译词表，使用新用户词库。用 `personal.tsv` 所列目标做固定训练：
-  选择「拟」12 次，分段确认「拟毫」1 次。另起进程检查排序和新词。
-  `corpus.tsv` 不含这两个目标；它们与部分公用词同码，所以 C 也检查学习对独立评估集的影响。
+## 指标口径
 
-排名从 1 开始，0 表示直接候选前 64 项未命中；平均排名只统计命中样本。
-估算按键为编码、翻页和数字确认之和；未直接命中时尝试一次可见拼音约束，
-再加进入拼音区、移动、确认的次数。按键均值只含可达样本，不计人工编辑或真实键盘耗时。
-长句准确率为整句完全一致的 Top-1；没有用拼音本身看起来相近作为命中。
-延迟从开始新的组合到取得首屏中文和拼音，包含打开用户库，不含 TSF 调度或界面绘制。
+- 排名从 1 开始，`0` 表示直接候选前 64 项未命中；平均排名只统计命中样本。
+- 估算按键为编码、翻页和数字确认之和；未直接命中时尝试一次可见拼音约束并计入移动/确认开销。
+- 长句准确率为整句完全一致的 Top-1。
+- 延迟从新建组合到取得首屏中文和拼音候选，包含打开用户库开销，不含 TSF 调度与界面绘制。
+- 个人学习验证用独立目录测试：`--learning-baseline`、`--learning-reject`（确认拒绝写入不污染词库）、`--learning-train`、`--learning-verify`（跨进程读回）。
 
-## 选型和来源
+## v2.1.0 选型结论
 
-| 方案 | 评估 |
-| --- | --- |
-| Luna Pinyin 和 essay | 现有离线方案；已验证分段和动态学习，编译词表更小，继续随安装包发布。 |
-| [雾凇拼音](https://github.com/iDvel/rime-ice) 词表 | 试验使用提交 `1b6b7d8f02889df9a7fb17e6597bcb4b3835c8f9`，项目声明 GPL-3.0-only。三个文件原样使用，保留来源头。`base`/`ext` 同时汇集多种上游词表；本次未审核各二级来源的再分发条件，不随产品安装包或源码包分发。 |
-| 雾凇 T9 完整方案 | 上游面向仓输入法等前端，包含 Lua 预编辑、纠错及依赖；替换整套方案会改变本项目既有编码和交互，故只对照词表与词频。 |
-| 简拼、纠错、上下文模型 | 保留样本作为观察项；未新增代价较高的纠错或离线模型，也没有接入在线排序。Librime 现有句子拼接和用户词典继续使用。 |
-
-产品包沿用上一版的 librime、Luna Pinyin、essay 和样例许可文件，OpenCC 配置、词典及
-许可证随 `shared/opencc` 交付。试验配置仅用于本地可重复比较，与已安装的词库目录隔离。
+- **采用方案**：`rime-wanxiang-base v18.4.2`（简体 6 表去声调）+ `wanxiang-lts-zh-hans.gram`（`383,997,996 B`）+ `abbrev/^([a-z]).+$/$1/` + 万象官方九键惩罚参数。两份数据均为 **CC-BY-4.0**，完整评估数据见 [验收记录](../docs/VALIDATION.md)。
+- **未采用方案**：
+  - `zh-hans-t-essay-bgw.gram`（40.9 MB，LGPL-3.0）：与繁体 `luna_pinyin` 词表繁简错配导致退化；配万象简体词库虽有改善，但仍低于 `wanxiang-lts-zh-hans.gram`。
+  - [雾凇拼音](https://github.com/iDvel/rime-ice)（`1b6b7d8`，**GPL-3.0-only**）：仅用于本地参考基准，因协议限制且短句/高频/Top-64 指标未全面优于万象，不随项目分发。

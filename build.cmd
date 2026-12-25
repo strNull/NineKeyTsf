@@ -5,8 +5,8 @@ set "tipName=NineKeyTip.dll"
 if not "%~1"=="" set "tipName=%~1"
 if not exist deps\rime\dist\lib\rime.dll goto missing
 if not exist deps\sample\tsfedit.cpp goto missing
-if not exist deps\data\luna_pinyin.dict.yaml goto missing
-if not exist deps\data\essay.txt goto missing
+if not exist deps\wanxiang\clean_dicts\jichu.dict.yaml goto missing
+if not exist deps\gram\wanxiang-lts-zh-hans.gram goto missing
 for %%f in (t2s.json TSCharacters.ocd2 TSPhrases.ocd2 LICENSE) do if not exist "deps\data\opencc\%%f" goto missing
 where cl.exe >nul 2>nul
 if errorlevel 1 (
@@ -15,6 +15,7 @@ if errorlevel 1 (
 )
 if not exist build mkdir build
 if not exist run\shared mkdir run\shared
+if not exist run\shared\wx_dicts mkdir run\shared\wx_dicts
 if not exist run\shared\opencc mkdir run\shared\opencc
 if not exist run\user mkdir run\user
 fc /b deps\rime\dist\lib\rime.dll run\rime.dll >nul 2>nul
@@ -22,10 +23,13 @@ if errorlevel 1 (
     copy /y deps\rime\dist\lib\rime.dll run\ >nul
     if errorlevel 1 goto failed
 )
-copy /y deps\data\luna_pinyin.dict.yaml run\shared\ >nul
+if exist run\shared\essay.txt del /q run\shared\essay.txt >nul 2>nul
+copy /y deps\wanxiang\clean_dicts\*.dict.yaml run\shared\wx_dicts\ >nul
 if errorlevel 1 goto failed
-copy /y deps\data\essay.txt run\shared\ >nul
-if errorlevel 1 goto failed
+if not exist run\shared\wanxiang-lts-zh-hans.gram (
+    copy /y deps\gram\wanxiang-lts-zh-hans.gram run\shared\ >nul
+    if errorlevel 1 goto failed
+)
 copy /y data\*.yaml run\shared\ >nul
 if errorlevel 1 goto failed
 for %%f in (t2s.json TSCharacters.ocd2 TSPhrases.ocd2 LICENSE) do (

@@ -15,6 +15,15 @@ engine:
   translators: [script_translator]
   filters: [simplifier, uniquifier]
 
+grammar:
+  language: wanxiang-lts-zh-hans
+  collocation_max_length: 6
+  collocation_min_length: 2
+  collocation_penalty: -14
+  non_collocation_penalty: -6
+  weak_collocation_penalty: -100
+  rear_penalty: -18
+
 speller:
   # Uppercase spellings are internal exact constraints, never typed by the user.
   alphabet: "23456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz!@#$%^&*"
@@ -23,6 +32,8 @@ speller:
   algebra:
     - derive/^([a-z]+)$/\U$1/
     - derive/^([a-z])([a-z]+)$/\U$1\E$2/
+    # Enable first-letter abbreviation and mixed full/abbrev pinyin before xlit.
+    - abbrev/^([a-z]).+$/$1/
     - xlit/abcdefghijklmnopqrstuvwxyz/22233344455566677778889999/
     # First-key queries live outside ordinary numeric and exact spellings.
     # Lowercase shows one initial; the punctuation tokens combine its key group.
@@ -37,11 +48,13 @@ speller:
     - derive/^[wxyz]$/*/
 
 translator:
+  # Keep dictionary name as luna_pinyin so existing userdb upgrades seamlessly.
   dictionary: luna_pinyin
   prism: nine_key_probe
   enable_user_dict: true
   enable_sentence: true
   enable_completion: false
+  max_homophones: 8
   spelling_hints: 120
   always_show_comments: true
 

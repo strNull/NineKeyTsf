@@ -332,6 +332,21 @@ bool NativeSession::InsertStandardEdit(HWND window, const std::wstring& text) {
     return true;
 }
 
+bool NativeSession::SendNavigationKey(WORD vk) {
+    if (vk != VK_LEFT && vk != VK_RIGHT && vk != VK_UP && vk != VK_DOWN) return false;
+    const WORD scan = static_cast<WORD>(MapVirtualKeyW(vk, MAPVK_VK_TO_VSC));
+    INPUT inputs[2] = {};
+    inputs[0].type = INPUT_KEYBOARD;
+    inputs[0].ki.wVk = vk;
+    inputs[0].ki.wScan = scan;
+    inputs[0].ki.dwFlags = KEYEVENTF_EXTENDEDKEY;
+    inputs[1].type = INPUT_KEYBOARD;
+    inputs[1].ki.wVk = vk;
+    inputs[1].ki.wScan = scan;
+    inputs[1].ki.dwFlags = KEYEVENTF_EXTENDEDKEY | KEYEVENTF_KEYUP;
+    return SendInput(2, inputs, sizeof(INPUT)) == 2;
+}
+
 bool NativeSession::BackspaceStandardEdit(HWND window) {
     // A classic Edit can expose only an IMM transitory buffer to TSF.
     // Use its own undoable text command, restricted to the focused control.

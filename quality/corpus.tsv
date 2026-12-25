@@ -1,11 +1,24 @@
 # 分组	完整拼音	目标文本	可选实际输入（缺省为完整拼音）
+# 覆盖：高频、长词、短句、长句、开发、简拼、混拼、歧义、低频（与 personal.tsv 无重合）
 高频	ni	你
 高频	wo	我
+高频	ta	他
 高频	de	的
+高频	le	了
 高频	shi	是
-高频	he	和
+高频	bu	不
+高频	zai	在
 高频	you	有
+高频	he	和
+高频	zhe	这
+高频	men	们
 高频	zhong	中
+高频	lai	来
+高频	dao	到
+高频	shuo	说
+高频	guo	国
+高频	neng	能
+高频	hui	会
 高频	xue	学
 高频	zhong guo	中国
 高频	gong zuo	工作
@@ -13,62 +26,115 @@
 高频	jin tian	今天
 高频	yi qi	一起
 高频	cheng gong	成功
-聊天	hao de	好的
-聊天	mei wen ti	没问题
-聊天	deng yi xia	等一下
-聊天	wan an	晚安
-聊天	wo dao le	我到了
-聊天	xin ku le	辛苦了
-聊天	qu na li	去哪里
-聊天	bu zhao ji	不着急
-聊天	you kong liao	有空聊
-生活	di tie zhan	地铁站
-生活	gong jiao che	公交车
-生活	xi yi ji	洗衣机
-生活	wai mai	外卖
-生活	dian fan bao	电饭煲
-生活	yi yuan	医院
-生活	shou ji dian liang	手机电量
-生活	zhong wu chi shen me	中午吃什么
-办公	hui yi ji yao	会议纪要
-办公	shen pi liu cheng	审批流程
-办公	chu chai shen qing	出差申请
-办公	wen jian jia	文件夹
-办公	dui zhang dan	对账单
-办公	ban ben hui tui	版本回退
-办公	shu ju bei fen	数据备份
-办公	bian yi qi	编译器
-办公	zi dong hua ce shi	自动化测试
-专业	gang zhu zhu jiao	钢柱柱脚
-专业	jia jin ban	加劲板
-专业	gang jin hun ning tu	钢筋混凝土
-专业	you xian yuan fa	有限元法
-专业	yuan cheng zhuo mian	远程桌面
-专业	li li zi dian chi	锂离子电池
-专业	fen bu shi shi wu	分布式事务
-专业	fu zai jun heng	负载均衡
-专业	xian xing hui gui	线性回归
-姓名	zhang san	张三
-姓名	ou yang xiu	欧阳修
-姓名	si ma guang	司马光
-姓名	shang guan wan er	上官婉儿
-姓名	li qing zhao	李清照
-姓名	chen jing run	陈景润
-地名	bei jing	北京
-地名	hang zhou	杭州
-地名	ha er bin	哈尔滨
-地名	wu lu mu qi	乌鲁木齐
-地名	lu jia zui	陆家嘴
-地名	xiong an xin qu	雄安新区
-冲突	min gan	敏感
-冲突	nin hao	您好
-冲突	ning bo	宁波
-冲突	jin huo	进货
-冲突	jin guo	晋国
-冲突	ji hua	计划
-冲突	ji hua	激化
-冲突	shu ju	数据
-冲突	shu ju	书局
+高频	ke yi	可以
+高频	mei you	没有
+高频	zhi dao	知道
+高频	shen me	什么
+高频	wei shen me	为什么
+高频	hao de	好的
+高频	mei wen ti	没问题
+高频	deng yi xia	等一下
+高频	wan an	晚安
+高频	wo dao le	我到了
+高频	xin ku le	辛苦了
+高频	bu zhao ji	不着急
+高频	xie xie	谢谢
+高频	di tie zhan	地铁站
+高频	gong jiao che	公交车
+高频	xi yi ji	洗衣机
+高频	wai mai	外卖
+高频	dian fan bao	电饭煲
+高频	yi yuan	医院
+高频	shou ji	手机
+高频	dian nao	电脑
+高频	yin hang	银行
+高频	tian qi	天气
+高频	wen ti	问题
+高频	fang fa	方法
+高频	xi tong	系统
+高频	yong hu	用户
+高频	xu qiu	需求
+高频	jie guo	结果
+高频	guo cheng	过程
+高频	huan jing	环境
+高频	jiao liu	交流
+高频	tui jian	推荐
+高频	que ren	确认
+长词	zi dong hua ce shi	自动化测试
+长词	hui yi ji yao	会议纪要
+长词	shen pi liu cheng	审批流程
+长词	chu chai shen qing	出差申请
+长词	shu ju bei fen	数据备份
+长词	ban ben hui tui	版本回退
+长词	dui zhang dan	对账单
+长词	wen jian jia	文件夹
+长词	yuan cheng zhuo mian	远程桌面
+长词	li li zi dian chi	锂离子电池
+长词	you xian yuan fa	有限元法
+长词	gang jin hun ning tu	钢筋混凝土
+长词	gang zhu zhu jiao	钢柱柱脚
+长词	jia jin ban	加劲板
+长词	ji suan gui ze	计算规则
+长词	zhong wen shu ru fa	中文输入法
+长词	cao zuo xi tong	操作系统
+长词	shu ju ku guan li	数据库管理
+长词	kai yuan xie yi	开源协议
+长词	xu ni ji	虚拟机
+长词	wang luo lian jie	网络连接
+长词	ying jian jia su	硬件加速
+长词	yu yan mo xing	语言模型
+长词	ci ku you hua	词库优化
+长词	gong cheng wen jian	工程文件
+长词	bu men fu ze ren	部门负责人
+长词	xiang mu jin du	项目进度
+长词	zi yuan zhan yong	资源占用
+长词	xiang ying su du	响应速度
+长词	jian rong xing ce shi	兼容性测试
+长词	shen fen yan zheng	身份验证
+长词	quan xian kong zhi	权限控制
+长词	wu xian wang luo	无线网络
+长词	ren gong zhi neng	人工智能
+长词	zhi neng zhu shou	智能助手
+长词	xiong an xin qu	雄安新区
+长词	wu lu mu qi	乌鲁木齐
+长词	ha er bin	哈尔滨
+长词	shang guan wan er	上官婉儿
+长词	li qing zhao	李清照
+短句	zhong wu chi shen me	中午吃什么
+短句	ming tian jian	明天见
+短句	qu na li	去哪里
+短句	you kong liao	有空聊
+短句	wo zhi dao le	我知道了
+短句	mei guan xi	没关系
+短句	xian zhe yang	先这样
+短句	ma fan ni le	麻烦你了
+短句	bu hao yi si	不好意思
+短句	hen gao xing	很高兴
+短句	hao jiu bu jian	好久不见
+短句	lu shang xiao xin	路上小心
+短句	zhu yi an quan	注意安全
+短句	ji de bao cun	记得保存
+短句	ma shang jiu hao	马上就好
+短句	shao deng yi hui	稍等一会
+短句	kan yi xia	看一下
+短句	bang wo cha yi xia	帮我查一下
+短句	fa gei wo ba	发给我吧
+短句	xian bu yong le	先不用了
+短句	zhe ge ke yi	这个可以
+短句	mei you wen ti	没有问题
+短句	huan mei wan cheng	还没完成
+短句	you dian ka dun	有点卡顿
+短句	zhong xin qi dong	重新启动
+短句	yi jing xiu fu	已经修复
+短句	zheng zai chu li	正在处理
+短句	shao hou hui fu	稍后回复
+短句	qing que ren yi xia	请确认一下
+短句	zui jin zen me yang	最近怎么样
+短句	xia wu kai hui	下午开会
+短句	wan shang chi fan	晚上吃饭
+短句	jin tian tian qi hao	今天天气好
+短句	tai fang bian le	太方便了
+短句	gan jue bu cuo	感觉不错
 长句	jin tian wan shang hui jia chi fan ma	今天晚上回家吃饭吗
 长句	wo zheng zai kai fa yi ge jiu jian shu ru fa	我正在开发一个九键输入法
 长句	ni hao jin tian tian qi bu cuo	你好今天天气不错
@@ -79,6 +145,141 @@
 长句	jin tian xia wu wo men yi qi qu you yong	今天下午我们一起去游泳
 长句	ru guo xia yu jiu qu xiao huo dong	如果下雨就取消活动
 长句	xian he dui shu ju zai sheng cheng bao gao	先核对数据再生成报告
+长句	qing wen zhe ge wen ti zen me jie jue	请问这个问题怎么解决
+长句	wo men xu yao zai zhou wu qian wan cheng ce shi	我们需要在周五前完成测试
+长句	zhe ge gong neng yi jing shang xian le	这个功能已经上线了
+长句	ru guo you wen ti qing sui shi lian xi wo	如果有问题请随时联系我
+长句	wo gang cai fa le yi feng you jian	我刚才发了一封邮件
+长句	zhe kuan ruan jian yong qi lai hen liu chang	这款软件用起来很流畅
+长句	qing xian bei fen hao shu ju zai sheng ji	请先备份好数据再升级
+长句	da jia jin tian dou hen xin ku	大家今天都很辛苦
+长句	wo xiang zhi dao ming tian de an pai	我想知道明天的安排
+长句	zhe ge wen jian da bu kai zen me ban	这个文件打不开怎么办
+长句	xia ci kai hui zai tao lun zhe ge fang an	下次开会再讨论这个方案
+长句	qing bang wo kan yi xia zhe duan dai ma	请帮我看一下这段代码
+长句	wo men de mu biao shi ti gao shu ru xiao lv	我们的目标是提高输入效率
+长句	ta men yi jing ba wen ti xiu fu hao le	他们已经把问题修复好了
+长句	zhe ge ban ben xiu fu le hen duo wen ti	这个版本修复了很多问题
+长句	jin tian gong zuo yi jing quan bu wan cheng le	今天工作已经全部完成了
+长句	ru guo bu fang bian ke yi ming tian zai shuo	如果不方便可以明天再说
+长句	xi wang zhe ci geng xin neng bang dao da jia	希望这次更新能帮到大家
+长句	wo xu yao zhong xin an zhuang yi xia qu dong	我需要重新安装一下驱动
+长句	zhe ge ren wu you xian ji bi jiao gao	这个任务优先级比较高
+开发	fen bu shi shi wu	分布式事务
+开发	fu zai jun heng	负载均衡
+开发	xian xing hui gui	线性回归
+开发	bian yi qi	编译器
+开发	wei fu wu	微服务
+开发	rong qi hua	容器化
+开发	zhong jian jian	中间件
+开发	dai ma shen cha	代码审查
+开发	dan yuan ce shi	单元测试
+开发	ji cheng ce shi	集成测试
+开发	hui gui ce shi	回归测试
+开发	xing neng you hua	性能优化
+开发	nei cun xie lou	内存泄漏
+开发	kong zhi zhen	空指针
+开发	yi bu chu li	异步处理
+开发	xian cheng chi	线程池
+开发	shu ju jie gou	数据结构
+开发	suan fa fu za du	算法复杂度
+开发	jie kou wen dang	接口文档
+开发	ban ben kong zhi	版本控制
+开发	chi xu ji cheng	持续集成
+开发	zhi xing ji hua	执行计划
+开发	suo yin you hua	索引优化
+开发	huan cun ji zhi	缓存机制
+开发	xiao xi dui lie	消息队列
+开发	ri zhi xi tong	日志系统
+开发	yi chang bu huo	异常捕获
+开发	pei zhi wen jian	配置文件
+开发	huan jing bian liang	环境变量
+开发	yu fa fen xi	语法分析
+开发	cheng xu gong neng	程序功能
+开发	gou jian jiao ben	构建脚本
+开发	lian jie chi	连接池
+开发	fen zhi he bing	分支合并
+开发	xian liu jiang ji	限流降级
+开发	fu wu fa xian	服务发现
+开发	shu ju tong bu	数据同步
+开发	chuan kou tong xin	串口通信
+开发	zheng ze biao da shi	正则表达式
+开发	di gui diao yong	递归调用
+简拼	cheng xu gong neng	程序功能	cxgn
+简拼	zhong guo	中国	zg
+简拼	bei jing	北京	bj
+简拼	shang hai	上海	sh
+简拼	guang zhou	广州	gz
+简拼	shen zhen	深圳	sz
+简拼	hang zhou	杭州	hz
+简拼	zhong wen shu ru fa	中文输入法	zwsrf
+简拼	huan ying ni	欢迎你	hyn
+简拼	mei wen ti	没问题	mwt
+简拼	bu hao yi si	不好意思	bhys
+简拼	wei shen me	为什么	wsm
+简拼	zen me ban	怎么办	zmb
+简拼	gao xiao lv	高效率	gxl
+简拼	ren gong zhi neng	人工智能	rgzn
+简拼	shu ju ku	数据库	sjk
+简拼	kai fa zhe	开发者	kfz
+简拼	ce shi yong li	测试用例	csyl
+简拼	ban ben hao	版本号	bbh
+简拼	an zhuang bao	安装包	azb
+简拼	yong hu ti yan	用户体验	yhty
+简拼	dai ma shen cha	代码审查	dmsc
+简拼	dan yuan ce shi	单元测试	dycs
+简拼	xing neng you hua	性能优化	xnyh
+简拼	gong zuo liu	工作流	gzl
+简拼	hui yi ji yao	会议纪要	hyjy
+简拼	cao zuo xi tong	操作系统	czxt
+简拼	fu wu qi	服务器	fwq
+简拼	ke hu duan	客户端	khd
+简拼	gong cheng wen jian	工程文件	gcwj
+混拼	ni hao	你好	nih
+混拼	zhong guo	中国	zhongg
+混拼	ke lian	可怜	kel
+混拼	cheng xu gong neng	程序功能	chengxgn
+混拼	zhong wen shu ru fa	中文输入法	zhongwsrf
+混拼	shu ru fa	输入法	shurf
+混拼	shu ju ku	数据库	shujk
+混拼	ce shi yong li	测试用例	ceshyl
+混拼	yong hu ti yan	用户体验	yonghty
+混拼	kai fa huan jing	开发环境	kaifhj
+混拼	gong zuo xiao lv	工作效率	gongzxl
+混拼	wen jian jia	文件夹	wenjj
+混拼	ban ben hui tui	版本回退	banbht
+混拼	hui yi ji yao	会议纪要	huiyjy
+混拼	xing neng you hua	性能优化	xingnyh
+混拼	pei zhi wen jian	配置文件	peizwj
+混拼	an zhuang bao	安装包	anzhb
+混拼	fu wu qi	服务器	fuwq
+混拼	dai ma shen cha	代码审查	daimsc
+混拼	cao zuo xi tong	操作系统	caozxt
+歧义	min gan	敏感
+歧义	nin hao	您好
+歧义	ning bo	宁波
+歧义	jin huo	进货
+歧义	jin guo	晋国
+歧义	ji hua	计划
+歧义	ji hua	激化
+歧义	shu ju	数据
+歧义	shu ju	书局
+歧义	zu yi	足以
+歧义	wu yi	无疑
+歧义	wu zi	物资
+歧义	yu yi	予以
+歧义	wu xi	无锡
+歧义	dui de	对的
+歧义	fu he	符合
+歧义	fu he	复合
+歧义	fu he	负荷
+歧义	zheng chang	正常
+歧义	zheng shang	政商
+歧义	ke yi	可以
+歧义	jie dian	节点
+歧义	mu biao	目标
+歧义	gui ze	规则
+歧义	mo xing	模型
 低频	lv	闾
 低频	zhe	喆
 低频	kun	鲲
@@ -87,13 +288,15 @@
 低频	yue	玥
 低频	miao	淼
 低频	wen	璺
-简拼	zhong guo	中国	zg
-简拼	bei jing	北京	bj
-简拼	zhong wen shu ru fa	中文输入法	zwsrf
-简拼	huan ying ni	欢迎你	hyn
-部分	ni hao	你好	nih
-部分	zhong guo	中国	zhongg
-部分	ke lian	可怜	kel
-错码	zhong guo	中国	zongguo
-错码	shu ru fa	输入法	shurufa
-错码	bei jing	北京	beijin
+低频	xin	鑫
+低频	rui	睿
+低频	hao	昊
+低频	chen	宸
+低频	xuan	煊
+低频	han	晗
+低频	yi	奕
+低频	jing	璟
+低频	lin	霖
+低频	sheng	晟
+低频	yu	煜
+低频	bo	博

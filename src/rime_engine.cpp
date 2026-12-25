@@ -168,6 +168,7 @@ void RimeEngine::CloseSession() {
     if (session_) api_->destroy_session(session_);
     readingSession_ = session_ = 0;
     selectedPrefix_ = false;
+    readingBaseInput_.clear();
     chosenSegments_.clear();
     // Destroy the sessions before closing the lease: librime commits its
     // pending user dictionary transaction during dictionary destruction.
@@ -182,6 +183,7 @@ void RimeEngine::CloseSession() {
 bool RimeEngine::Key(int key) {
     std::lock_guard<std::mutex> lock(rimeLock);
     if (!OpenSession()) return false;
+    readingBaseInput_.clear();
     const char* raw = api_->get_input(session_);
     if (raw && PhoneDigit(key)) {
         if (!*raw) {
@@ -208,6 +210,10 @@ bool RimeEngine::Key(int key) {
 
 bool RimeEngine::EditCode(size_t offset, char insertion) {
     std::lock_guard<std::mutex> lock(rimeLock);
+    if (!readingBaseInput_.empty()) {
+        api_->set_input(session_, readingBaseInput_.c_str());
+        readingBaseInput_.clear();
+    }
     const char* raw = api_->get_input(session_);
     if (!raw) return false;
     std::string input(raw);
@@ -255,12 +261,17 @@ bool RimeEngine::EditCode(size_t offset, char insertion) {
 
     if (selectedPrefix_ || input.empty()) api_->clear_composition(session_);
     selectedPrefix_ = false;
+    readingBaseInput_.clear();
     chosenSegments_.clear();
     return input.empty() || api_->set_input(session_, input.c_str()) != False;
 }
 
 void RimeEngine::EraseLastCode() {
     std::lock_guard<std::mutex> lock(rimeLock);
+    if (!readingBaseInput_.empty()) {
+        api_->set_input(session_, readingBaseInput_.c_str());
+        readingBaseInput_.clear();
+    }
     const char* raw = api_->get_input(session_);
     if (!raw || !*raw) return;
     std::string input(raw);
@@ -296,6 +307,7 @@ void RimeEngine::Clear() {
     if (!learningLockPath_.empty()) CloseSession();
     else if (session_) api_->clear_composition(session_);
     selectedPrefix_ = false;
+    readingBaseInput_.clear();
     chosenSegments_.clear();
 }
 
@@ -445,11 +457,61 @@ std::vector<PinyinReading> RimeEngine::LoadReadings(bool browse) {
     return result;
 }
 
+bool RimeEngine::PreviewReading(const PinyinReading& reading) {
+    std::lock_guard<std::mutex> lock(rimeLock);
+    const char* raw = api_->get_input(session_);
+    if (!raw || !*raw) return false;
+    const std::string current(raw);
+    const std::string base = readingBaseInput_.empty() ? current : readingBaseInput_;
+    std::string input;
+    const char initialDigit = base.size() == 1 ? InitialPhoneDigit(base.front()) : '\0';
+    if (initialDigit) {
+        if (reading.spelling.size() != 1 || !InitialLetter(reading.spelling.front()) ||
+            kPhoneCode[reading.spelling.front() - 'a'] != initialDigit)
+            return false;
+        input = reading.spelling;
+    } else {
+        const size_t start = ActiveInputStart(base);
+        if (start == std::string::npos) return false;
+        bool complete = false;
+        if (!ConstrainedInput(base.substr(start), reading.spelling, input, complete)) return false;
+        input.insert(0, base, 0, start);
+    }
+    if (!api_->set_input(session_, input.c_str())) return false;
+    api_->highlight_candidate(session_, 0);
+    RIME_STRUCT(RimeContext, context);
+    if (api_->get_context(session_, &context)) {
+        const bool available = context.menu.num_candidates > 0;
+        api_->free_context(&context);
+        if (available) {
+            readingBaseInput_ = base;
+            return true;
+        }
+    }
+    api_->set_input(session_, current.c_str());
+    api_->highlight_candidate(session_, 0);
+    return false;
+}
+
+void RimeEngine::CommitReadingPreview() {
+    std::lock_guard<std::mutex> lock(rimeLock);
+    readingBaseInput_.clear();
+}
+
+void RimeEngine::CancelReadingPreview() {
+    std::lock_guard<std::mutex> lock(rimeLock);
+    if (readingBaseInput_.empty()) return;
+    api_->set_input(session_, readingBaseInput_.c_str());
+    api_->highlight_candidate(session_, 0);
+    readingBaseInput_.clear();
+}
+
 bool RimeEngine::ConstrainReading(const PinyinReading& reading) {
     std::lock_guard<std::mutex> lock(rimeLock);
     const char* raw = api_->get_input(session_);
     if (!raw || !*raw) return false;
-    const std::string original(raw);
+    const std::string current(raw);
+    const std::string original = readingBaseInput_.empty() ? current : readingBaseInput_;
     std::string input;
     const char initialDigit = original.size() == 1 ? InitialPhoneDigit(original.front()) : '\0';
     if (initialDigit) {
@@ -471,14 +533,19 @@ bool RimeEngine::ConstrainReading(const PinyinReading& reading) {
     if (api_->get_context(session_, &context)) {
         const bool available = context.menu.num_candidates > 0;
         api_->free_context(&context);
-        if (available) return true;
+        if (available) {
+            readingBaseInput_.clear();
+            return true;
+        }
     }
-    api_->set_input(session_, original.c_str());
+    api_->set_input(session_, current.c_str());
+    api_->highlight_candidate(session_, 0);
     return false;
 }
 
 bool RimeEngine::Select(size_t index) {
     std::lock_guard<std::mutex> lock(rimeLock);
+    readingBaseInput_.clear();
     return SelectChoice(CurrentChoice(index));
 }
 
@@ -520,6 +587,7 @@ bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(cons
     RimeSessionId original = 0;
     {
         std::lock_guard<std::mutex> lock(rimeLock);
+        readingBaseInput_.clear();
         const auto choice = CurrentChoice(index);
         if (choice.input.empty()) return false;
         api_->set_option(session_, "private_mode", True);

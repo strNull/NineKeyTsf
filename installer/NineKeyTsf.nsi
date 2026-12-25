@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
-SetCompressor /SOLID zlib
-!define APP_VERSION "2.0.5"
+SetCompressor zlib
+!define APP_VERSION "2.1.0"
 Name "九键拼音 ${APP_VERSION}"
 OutFile "..\run\NineKeyTsf-${APP_VERSION}-Setup-x64.exe"
 InstallDir "$PROGRAMFILES64\NineKeyTsf"
@@ -15,7 +15,7 @@ ShowUninstDetails show
 
 !define APP_KEY "Software\Microsoft\Windows\CurrentVersion\Uninstall\NineKeyTsf"
 !define TIP_KEY "Software\Classes\CLSID\{3E448018-288F-48B4-8D5F-5548F3C3EE1D}\InprocServer32"
-!define RUNTIME "v2-5"
+!define RUNTIME "v2-6"
 
 Var Machine
 
@@ -104,7 +104,11 @@ Section "九键拼音"
     File "..\run\shared\default.yaml"
     File "..\run\shared\nine_key_probe.schema.yaml"
     File "..\run\shared\luna_pinyin.dict.yaml"
-    File "..\run\shared\essay.txt"
+    SetCompress off
+    File "..\run\shared\wanxiang-lts-zh-hans.gram"
+    SetCompress auto
+    SetOutPath "$INSTDIR\${RUNTIME}\shared\wx_dicts"
+    File "..\run\shared\wx_dicts\*.dict.yaml"
     SetOutPath "$INSTDIR\${RUNTIME}\shared\opencc"
     File /r "..\run\shared\opencc\*"
     SetOutPath "$INSTDIR\${RUNTIME}\user\build"
@@ -214,6 +218,7 @@ Section "Uninstall"
     ${EndIf}
     DeleteRegKey HKLM "${APP_KEY}"
     RMDir /r /REBOOTOK "$INSTDIR\${RUNTIME}"
+    RMDir /r /REBOOTOK "$INSTDIR\v2-5"
     RMDir /r /REBOOTOK "$INSTDIR\v2-4"
     RMDir /r /REBOOTOK "$INSTDIR\v2-3"
     RMDir /r /REBOOTOK "$INSTDIR\v2-2"

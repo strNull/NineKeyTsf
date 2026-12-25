@@ -2,6 +2,7 @@
 #include "rime_engine.h"
 
 #include <algorithm>
+#include <map>
 #include <psapi.h>
 #include <sstream>
 
@@ -16,6 +17,19 @@ struct Sample {
     std::string code;
 };
 
+struct GroupStats {
+    size_t n = 0;
+    size_t top1 = 0;
+    size_t top8 = 0;
+    size_t top64 = 0;
+    size_t disambig = 0;
+    size_t empty = 0;
+    size_t solved = 0;
+    size_t inputKeys = 0;
+    size_t selectKeys = 0;
+    double elapsedMs = 0.0;
+};
+
 std::vector<Sample> ReadSamples() {
     std::vector<Sample> samples;
     FILE* input = nullptr;
@@ -23,7 +37,9 @@ std::vector<Sample> ReadSamples() {
     wchar_t line[1024];
     while (fgetws(line, ARRAYSIZE(line), input)) {
         std::wstring record(line);
-        record.erase(record.find_last_not_of(L"\r\n") + 1);
+        const auto end = record.find_last_not_of(L"\r\n");
+        if (end == std::wstring::npos) continue;
+        record.erase(end + 1);
         if (record.empty() || record.front() == L'#') continue;
         std::wistringstream fields(record);
         Sample sample;
@@ -34,9 +50,11 @@ std::vector<Sample> ReadSamples() {
             break;
         }
         sample.spelling.assign(spelling.begin(), spelling.end());
-        if (!std::getline(fields, keys, L'\t')) keys = spelling;
-        for (const wchar_t letter : keys) {
-            if (letter >= L'a' && letter <= L'z') sample.code += kT9[letter - L'a'];
+        if (!std::getline(fields, keys, L'\t') || keys.empty()) keys = spelling;
+        for (const wchar_t ch : keys) {
+            if (ch >= L'a' && ch <= L'z') sample.code += kT9[ch - L'a'];
+            else if (ch >= L'A' && ch <= L'Z') sample.code += kT9[ch - L'A'];
+            else if (ch >= L'2' && ch <= L'9') sample.code += static_cast<char>(ch);
         }
         if (sample.code.empty() || sample.target.empty()) {
             samples.clear();
@@ -71,9 +89,10 @@ int VerifyInputQuality(const wchar_t* root, FILE* log) {
     LARGE_INTEGER hz = {};
     if (!QueryPerformanceFrequency(&hz)) return 3;
     std::vector<double> elapsed;
-    size_t top1 = 0, top8 = 0, found = 0, rankSum = 0, noCandidates = 0;
-    size_t solved = 0, keySum = 0, disambiguated = 0, longTotal = 0, longCorrect = 0;
-    double total = 0;
+    std::map<std::wstring, GroupStats> byGroup;
+    GroupStats overall;
+    size_t rankSum = 0;
+
     for (const auto& sample : samples) {
         engine.Clear();
         LARGE_INTEGER begin, end;
@@ -85,21 +104,14 @@ int VerifyInputQuality(const wchar_t* root, FILE* log) {
         QueryPerformanceCounter(&end);
         const double milliseconds = (end.QuadPart - begin.QuadPart) * 1000.0 / hz.QuadPart;
         elapsed.push_back(milliseconds);
-        total += milliseconds;
 
         const size_t rank = FindRank(engine, sample.target, first);
-        top1 += rank == 1;
-        top8 += rank && rank <= kCandidatePageSize;
-        found += rank != 0;
-        rankSum += rank;
-        noCandidates += first.items.empty();
-        if (sample.group == L"长句") {
-            ++longTotal;
-            longCorrect += rank == 1;
-        }
-        size_t steps = rank ? sample.code.size() + (rank - 1) / kCandidatePageSize + 1 : 0;
+        size_t selectKeys = 0;
         bool usedReading = false;
-        if (!rank && !first.items.empty()) {
+        if (rank) {
+            // Confirming top-1 costs 1 Enter; other candidates cost page turns + 1 digit/confirm.
+            selectKeys = (rank - 1) / kCandidatePageSize + 1;
+        } else if (!first.items.empty()) {
             const auto readings = engine.LoadReadings(true);
             const auto reading = std::find_if(readings.begin(), readings.end(), [&](const PinyinReading& option) {
                 return option.spelling == sample.spelling;
@@ -109,30 +121,67 @@ int VerifyInputQuality(const wchar_t* root, FILE* log) {
                 engine.LoadCandidates(locked);
                 const auto lockedRank = FindRank(engine, sample.target, locked);
                 if (lockedRank) {
-                    steps = sample.code.size() + (reading - readings.begin()) + 3 +
-                            (lockedRank - 1) / kCandidatePageSize;
+                    // Enter pinyin bar (1) + moves + confirm reading (1) + page turns + select (1)
+                    selectKeys = static_cast<size_t>(reading - readings.begin()) + 3 +
+                                 (lockedRank - 1) / kCandidatePageSize;
                     usedReading = true;
                 }
             }
         }
-        if (steps) {
-            ++solved;
-            keySum += steps;
-        }
-        disambiguated += usedReading;
-        fwprintf(log, L"case\t%ls\t%ls\t%hs\t%zu\t%zu\t%d\t%.3f\t%d\n", sample.group.c_str(),
-                 sample.target.c_str(), sample.code.c_str(), rank, steps, usedReading, milliseconds,
-                 first.items.empty());
+        const size_t totalSteps = selectKeys ? sample.code.size() + selectKeys : 0;
+
+        auto update = [&](GroupStats& s) {
+            ++s.n;
+            s.top1 += rank == 1;
+            s.top8 += rank && rank <= kCandidatePageSize;
+            s.top64 += rank != 0;
+            s.disambig += usedReading;
+            s.empty += first.items.empty();
+            s.inputKeys += sample.code.size();
+            if (selectKeys) {
+                ++s.solved;
+                s.selectKeys += selectKeys;
+            }
+            s.elapsedMs += milliseconds;
+        };
+        update(overall);
+        update(byGroup[sample.group]);
+        rankSum += rank;
+
+        fwprintf(log, L"case\t%ls\t%ls\t%hs\t%zu\t%zu\t%zu\t%d\t%.3f\t%d\n", sample.group.c_str(),
+                 sample.target.c_str(), sample.code.c_str(), rank, totalSteps, selectKeys,
+                 usedReading, milliseconds, first.items.empty());
     }
+
+    for (const auto& entry : byGroup) {
+        const auto& s = entry.second;
+        fwprintf(log, L"group\t%ls\tn=%zu\ttop1=%zu(%.1f%%)\ttop8=%zu(%.1f%%)\ttop64=%zu\t"
+                      L"disambig=%zu\tempty=%zu\tselect-mean=%.2f\tmean-ms=%.2f\n",
+                 entry.first.c_str(), s.n, s.top1, s.n ? 100.0 * s.top1 / s.n : 0.0,
+                 s.top8, s.n ? 100.0 * s.top8 / s.n : 0.0, s.top64, s.disambig, s.empty,
+                 s.solved ? static_cast<double>(s.selectKeys) / s.solved : 0.0,
+                 s.n ? s.elapsedMs / s.n : 0.0);
+    }
+
     std::sort(elapsed.begin(), elapsed.end());
     PROCESS_MEMORY_COUNTERS memory = {};
     GetProcessMemoryInfo(GetCurrentProcess(), &memory, sizeof(memory));
-    fwprintf(log, L"summary n=%zu top1=%zu top8=%zu top64=%zu rank-mean=%.2f solved=%zu "
-                  L"keys-mean=%.2f disambiguation=%zu empty=%zu long-top1=%zu/%zu mean-ms=%.3f "
-                  L"p95-ms=%.3f peak-working-set-MiB=%.2f\n",
-             samples.size(), top1, top8, found, found ? static_cast<double>(rankSum) / found : 0.0,
-             solved, solved ? static_cast<double>(keySum) / solved : 0.0, disambiguated, noCandidates,
-             longCorrect, longTotal, total / elapsed.size(), elapsed[(elapsed.size() * 95 + 99) / 100 - 1],
+    const double inputMean = overall.n ? static_cast<double>(overall.inputKeys) / overall.n : 0.0;
+    const double selectMean = overall.solved ? static_cast<double>(overall.selectKeys) / overall.solved : 0.0;
+    const size_t longTotal = byGroup.count(L"长句") ? byGroup[L"长句"].n : 0;
+    const size_t longTop1 = byGroup.count(L"长句") ? byGroup[L"长句"].top1 : 0;
+    fwprintf(log, L"summary n=%zu top1=%zu(%.1f%%) top8=%zu(%.1f%%) top64=%zu rank-mean=%.2f "
+                  L"solved=%zu input-keys-mean=%.2f select-keys-mean=%.2f keys-mean=%.2f "
+                  L"disambiguation=%zu empty=%zu long-top1=%zu/%zu mean-ms=%.3f p95-ms=%.3f "
+                  L"peak-working-set-MiB=%.2f\n",
+             overall.n, overall.top1, overall.n ? 100.0 * overall.top1 / overall.n : 0.0,
+             overall.top8, overall.n ? 100.0 * overall.top8 / overall.n : 0.0,
+             overall.top64, overall.top64 ? static_cast<double>(rankSum) / overall.top64 : 0.0,
+             overall.solved, inputMean, selectMean,
+             overall.solved ? inputMean + selectMean : 0.0,
+             overall.disambig, overall.empty, longTop1, longTotal,
+             overall.elapsedMs / elapsed.size(),
+             elapsed[(elapsed.size() * 95 + 99) / 100 - 1],
              memory.PeakWorkingSetSize / 1048576.0);
     return 0;
 }

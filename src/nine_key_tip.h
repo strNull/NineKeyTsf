@@ -50,6 +50,8 @@ private:
     void Navigate(unsigned scan);
     void EnterReadings();
     void NavigateReading(unsigned scan);
+    void SyncPreviewReading();
+    void DispatchNativeNav(unsigned arrowScan);
     void EditReading(char insertion, bool forward = false);
     bool TurnPage(bool backward);
     void Highlight(size_t index);
@@ -75,7 +77,7 @@ private:
     bool symbols_ = false;
     bool nativeSink_ = false;
     bool secure_ = false;
-    bool minusEditsDocument_ = false;
+    bool zeroEditsDocument_ = false;
     unsigned callbacks_ = 0;
     bool handledDown_[512] = {};
     Candidates candidates_;

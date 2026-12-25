@@ -7,6 +7,7 @@ using Microsoft::WRL::ComPtr;
 namespace {
 const unsigned kExtended = 0x100;
 const unsigned kMainEnterScan = 0x1c;
+const unsigned kNumpadEnterScan = 0x11c;
 const wchar_t* const kSymbols[][kCandidatePageSize] = {
     {L"？", L"！", L"、", L"；", L"：", L"……", L"，", L"。"},
     {L"（", L"）", L"【", L"】", L"“", L"”", L"‘", L"’"},
@@ -39,6 +40,10 @@ bool MainEnter(WPARAM vk, unsigned scan) {
     return vk == VK_RETURN && scan == kMainEnterScan;
 }
 
+bool ConfirmEnter(WPARAM vk, unsigned scan) {
+    return vk == VK_RETURN && (scan == kMainEnterScan || scan == kNumpadEnterScan);
+}
+
 bool MainSpace(WPARAM vk, unsigned scan) {
     return vk == VK_SPACE && scan == 0x39;
 }
@@ -55,8 +60,20 @@ bool EraseKey(unsigned scan) {
     return scan == 0x0e || scan == 0x153;
 }
 
-bool KeypadMinus(WPARAM vk, unsigned scan) {
-    return vk == VK_SUBTRACT && scan == 0x4a;
+bool KeypadZero(WPARAM vk, unsigned scan) {
+    return vk == VK_INSERT && scan == 0x52;
+}
+
+unsigned KeypadArrowScan(WPARAM vk, unsigned scan) {
+    if (vk == VK_DIVIDE && scan == 0x135) return 0x14b;   // / -> Left
+    if (vk == VK_MULTIPLY && scan == 0x37) return 0x14d;  // * -> Right
+    if (vk == VK_SUBTRACT && scan == 0x4a) return 0x148;  // - -> Up
+    if (vk == VK_ADD && scan == 0x4e) return 0x150;       // + -> Down
+    return 0;
+}
+
+bool KeypadOperatorNav(WPARAM vk, unsigned scan) {
+    return KeypadArrowScan(vk, scan) != 0;
 }
 
 char Code(unsigned scan) {
@@ -323,11 +340,13 @@ HRESULT NineKeyTip::OnPopContext(ITfContext* context) {
 void NineKeyTip::ResetFocus() {
     Clear();
     target_ = nullptr;
-    minusEditsDocument_ = false;
+    zeroEditsDocument_ = false;
     // The same held Enter can repeat into another context on this thread.
-    const bool enterHeld = handledDown_[kMainEnterScan];
+    const bool mainEnterHeld = handledDown_[kMainEnterScan];
+    const bool numpadEnterHeld = handledDown_[kNumpadEnterScan];
     ZeroMemory(handledDown_, sizeof(handledDown_));
-    handledDown_[kMainEnterScan] = enterHeld;
+    handledDown_[kMainEnterScan] = mainEnterHeld;
+    handledDown_[kNumpadEnterScan] = numpadEnterHeld;
 }
 
 void NineKeyTip::Observe(const MSG& message, bool numeric, bool modified) {
@@ -378,20 +397,20 @@ bool NineKeyTip::WantsKey(ITfContext* context, WPARAM vk, LPARAM flags) const {
     if (CommitBeforePassthrough(context, vk, flags)) return true;
     if (Repeat(flags) && handledDown_[scan]) return true;
     if (Repeat(flags)) return false;
-    if (MainEnter(vk, scan)) {
+    if (ConfirmEnter(vk, scan)) {
         return composingContext_.Get() == context &&
-               (candidates_.codeCount || !candidates_.preedit.empty()) && IsCurrent(context);
+               (candidates_.codeCount || !candidates_.preedit.empty() || symbols_) && IsCurrent(context);
     }
     if (numeric_ || modified_ || !IsCurrent(context)) return false;
-    if (scan == 0x37 || scan == 0x47 || scan == 0x52 || scan == 0x4e || scan == 0x53 ||
-        Code(scan) || KeypadMinus(vk, scan)) return true;
+    if (scan == 0x47 || scan == 0x53 || Code(scan) || KeypadZero(vk, scan) ||
+        KeypadOperatorNav(vk, scan)) return true;
     if (composingContext_.Get() != context) return false;
     if (CandidateNumber(vk, scan)) return !symbols_ && !candidates_.items.empty();
     if (MainSpace(vk, scan))
         return !symbols_ && !candidates_.readingActive &&
                candidates_.highlighted < candidates_.items.size();
     return (!symbols_ && candidates_.codeCount && (scan == 0x147 || scan == 0x14f)) ||
-           EraseKey(scan) || scan == 0x01 || scan == 0x11c ||
+           EraseKey(scan) || scan == 0x01 ||
            scan == 0x14b || scan == 0x14d || scan == 0x148 ||
            scan == 0x150 || scan == 0x149 || scan == 0x151;
 }
@@ -422,7 +441,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
     }
     *eaten = WantsKey(context, vk, flags);
     if (native_ && *eaten && !Repeat(flags)) {
-        const bool enter = MainEnter(vk, scan);
+        const bool enter = ConfirmEnter(vk, scan);
         if (enter) handledDown_[scan] = true;
         if (!native_->Editable(context, client_) || !IsCurrent(context)) {
             // Even a rejected edit must not send the application's message.
@@ -435,29 +454,37 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
         if (native_ && !Modifier(vk) && !Repeat(flags) && composingContext_) Clear();
         return S_OK;
     }
+    const unsigned keypadArrow = KeypadArrowScan(vk, scan);
     if (Repeat(flags)) {
-        if ((Arrow(scan) || (candidates_.readingActive && (scan == 0x149 || scan == 0x151))) &&
+        const unsigned effectiveArrow = keypadArrow ? keypadArrow : (Arrow(scan) ? scan : 0);
+        if (keypadArrow && composingContext_.Get() != context && !numeric_ && !modified_ && IsCurrent(context)) {
+            DispatchNativeNav(keypadArrow);
+        } else if ((effectiveArrow || (candidates_.readingActive && (scan == 0x149 || scan == 0x151))) &&
             !numeric_ && !modified_ && composingContext_.Get() == context &&
             IsCurrent(context)) {
-            Navigate(scan);
+            Navigate(effectiveArrow ? effectiveArrow : scan);
             if (native_) fwprintf(log_, L"TIP move repeat page=%zu index=%zu count=%zu\n",
                                  candidates_.page, candidates_.highlighted, candidates_.items.size());
             if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
-        } else if ((KeypadMinus(vk, scan) || (candidates_.readingActive && EraseKey(scan))) &&
+        } else if ((KeypadZero(vk, scan) || (candidates_.readingActive && EraseKey(scan))) &&
                    !numeric_ && !modified_ && IsCurrent(context) &&
                    (!native_ || native_->Editable(context, client_))) {
-            if (KeypadMinus(vk, scan) && minusEditsDocument_) EditDocument(context, {});
+            if (KeypadZero(vk, scan) && zeroEditsDocument_) EditDocument(context, {});
             else if (composingContext_.Get() == context) EraseCode(scan == 0x153);
             if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
         }
         return S_OK;
     }
     handledDown_[scan] = true;
-    if (KeypadMinus(vk, scan)) {
-        minusEditsDocument_ = composingContext_.Get() != context;
-        if (minusEditsDocument_) EditDocument(context, {});
+    if (KeypadZero(vk, scan)) {
+        zeroEditsDocument_ = composingContext_.Get() != context;
+        if (zeroEditsDocument_) EditDocument(context, {});
         else EraseCode();
         if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
+        return S_OK;
+    }
+    if (keypadArrow && composingContext_.Get() != context) {
+        DispatchNativeNav(keypadArrow);
         return S_OK;
     }
     const bool composing = composingContext_.Get() == context;
@@ -465,7 +492,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
     composingContext_ = context;
     const char digit = Code(scan);
 
-    if (scan == 0x01 || scan == 0x37) {
+    if (scan == 0x01) {
         Clear();
     } else if (CandidateNumber(vk, scan)) {
         const auto index = vk - '1';
@@ -479,17 +506,14 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
             savedChinese_ = std::move(candidates_);
             ShowSymbols(0);
         }
-    } else if (scan == 0x4e || scan == 0x53) {
-        const bool exclamation = symbols_ && scan == 0x53;
+    } else if (scan == 0x53) {
+        const bool exclamation = symbols_;
         if (symbols_) RestoreChinese();
-        InsertPunctuation(context, exclamation ? L"！" : scan == 0x4e ? L"，" : L"。");
-    } else if (scan == 0x52 && !composing) {
-        EditDocument(context, L" ");
-        Clear();
+        InsertPunctuation(context, exclamation ? L"！" : L"。");
     } else if (scan == 0x147 || scan == 0x14f) {
         EnterReadings();
         NavigateReading(scan);
-    } else if (scan == 0x52 || scan == 0x11c || MainEnter(vk, scan) || MainSpace(vk, scan)) {
+    } else if (ConfirmEnter(vk, scan) || MainSpace(vk, scan)) {
         if (candidates_.readingActive) {
             if (candidates_.readingIndex < candidates_.readings.size()) {
                 const auto reading = candidates_.readings[candidates_.readingIndex];
@@ -514,8 +538,8 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
         else TurnPage(scan == 0x149);
         if (native_) fwprintf(log_, L"TIP page=%zu index=%zu count=%zu\n",
                              candidates_.page, candidates_.highlighted, candidates_.items.size());
-    } else if (Arrow(scan)) {
-        Navigate(scan);
+    } else if (Arrow(scan) || keypadArrow) {
+        Navigate(keypadArrow ? keypadArrow : scan);
         if (native_) fwprintf(log_, L"TIP move page=%zu index=%zu count=%zu\n",
                              candidates_.page, candidates_.highlighted, candidates_.items.size());
     } else if (EraseKey(scan)) {
@@ -553,7 +577,7 @@ HRESULT NineKeyTip::OnKeyUp(ITfContext*, WPARAM vk, LPARAM flags, BOOL* eaten) {
     const auto scan = Scan(flags);
     *eaten = handledDown_[scan];
     handledDown_[scan] = false;
-    if (KeypadMinus(vk, scan)) minusEditsDocument_ = false;
+    if (KeypadZero(vk, scan)) zeroEditsDocument_ = false;
     Trace(nativeSink_ ? L"TSF up" : L"host up", vk, flags, *eaten);
     return S_OK;
 }
@@ -577,12 +601,14 @@ bool NineKeyTip::SetCodeCaret(size_t position, size_t reading) {
     if (symbols_ || !candidates_.codeCount || numeric_ ||
         (native_ && (GetKeyState(VK_NUMLOCK) & 1) != 0) ||
         !IsCurrent(composingContext_.Get())) return false;
+    const auto prevIndex = candidates_.readingIndex;
     if (reading < candidates_.readings.size()) candidates_.readingIndex = reading;
     EnterReadings();
     const auto index = candidates_.readingIndex;
     if (index < candidates_.readings.size()) {
         const auto& selected = candidates_.readings[index];
         position = std::max(selected.codeOffset, std::min(position, selected.CodeEnd()));
+        if (index != prevIndex || index > 0 || engine_.HasReadingPreview()) SyncPreviewReading();
     }
     candidates_.codeCaret = std::min(position, candidates_.codeCount);
     return true;
@@ -785,10 +811,49 @@ void NineKeyTip::EnterReadings() {
     }
 }
 
+void NineKeyTip::SyncPreviewReading() {
+    if (!candidates_.readingActive || candidates_.readingIndex >= candidates_.readings.size()) return;
+    const auto reading = candidates_.readings[candidates_.readingIndex];
+    if (!engine_.PreviewReading(reading)) return;
+    auto readings = std::move(candidates_.readings);
+    const auto readingIndex = candidates_.readingIndex;
+    const auto caret = candidates_.codeCaret;
+    const bool expanded = candidates_.readingsExpanded;
+    const auto initialLetters = candidates_.initialLetters;
+    engine_.LoadCandidates(candidates_);
+    candidates_.readings = std::move(readings);
+    candidates_.readingIndex = readingIndex;
+    candidates_.readingActive = true;
+    candidates_.readingsExpanded = expanded;
+    candidates_.codeCaret = std::min(caret, candidates_.codeCount);
+    if (candidates_.initialLetters.empty()) candidates_.initialLetters = initialLetters;
+    if (native_) fwprintf(log_, L"TIP pinyin preview=%hs page=%zu count=%zu\n",
+                         reading.spelling.c_str(), candidates_.page, candidates_.items.size());
+}
+
+void NineKeyTip::DispatchNativeNav(unsigned arrowScan) {
+    WORD vk = 0;
+    switch (arrowScan) {
+    case 0x14b: vk = VK_LEFT; break;
+    case 0x14d: vk = VK_RIGHT; break;
+    case 0x148: vk = VK_UP; break;
+    case 0x150: vk = VK_DOWN; break;
+    default: return;
+    }
+    if (native_) {
+        NativeSession::SendNavigationKey(vk);
+    } else if (target_) {
+        const auto flags = static_cast<LPARAM>((arrowScan << 16) | 1);
+        PostMessageW(target_, WM_KEYDOWN, vk, flags);
+        PostMessageW(target_, WM_KEYUP, vk, flags | 0xc0000000);
+    }
+}
+
 void NineKeyTip::NavigateReading(unsigned scan) {
     const auto& options = candidates_.readings;
     auto& index = candidates_.readingIndex;
     auto& caret = candidates_.codeCaret;
+    const auto beforeIndex = index;
     const size_t start = index < options.size() ? options[index].codeOffset : 0;
     const size_t end = index < options.size() ? options[index].CodeEnd() : candidates_.codeCount;
     switch (scan) {
@@ -808,8 +873,15 @@ void NineKeyTip::NavigateReading(unsigned scan) {
         break;
     case 0x147: caret = start; break;
     case 0x14f: caret = end; break;
-    case 0x150: candidates_.readingActive = false; break;
+    case 0x150:
+        candidates_.readingActive = false;
+        if (engine_.HasReadingPreview()) {
+            engine_.CommitReadingPreview();
+            Refresh(true);
+        }
+        return;
     }
+    if (index != beforeIndex) SyncPreviewReading();
 }
 
 bool NineKeyTip::EditDocument(ITfContext* context, const std::wstring& text) {

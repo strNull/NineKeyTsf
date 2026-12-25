@@ -1,0 +1,15 @@
+# Rime dictionary wrapper keeping dictionary name luna_pinyin for userdb continuity.
+# Source tables: rime-wanxiang-base v18.4.2 (CC-BY-4.0), stripped to plain ASCII pinyin.
+---
+name: luna_pinyin
+version: "wanxiang-18.4.2-clean"
+sort: by_weight
+use_preset_vocabulary: false
+import_tables:
+  - wx_dicts/zi
+  - wx_dicts/jichu
+  - wx_dicts/duoyin
+  - wx_dicts/diming
+  - wx_dicts/mingren
+  - wx_dicts/yiren
+...

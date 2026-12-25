@@ -47,6 +47,10 @@ public:
     void Clear();
     void LoadCandidates(Candidates& candidates);
     std::vector<PinyinReading> LoadReadings(bool browse);
+    bool PreviewReading(const PinyinReading& reading);
+    void CommitReadingPreview();
+    void CancelReadingPreview();
+    bool HasReadingPreview() const { return !readingBaseInput_.empty(); }
     bool ConstrainReading(const PinyinReading& reading);
     bool Select(size_t index);
     bool Confirm(size_t index, bool learn, const std::function<bool(const std::wstring&)>& write);
@@ -74,5 +78,6 @@ private:
     std::wstring learningLockPath_;
     HANDLE learningLock_ = INVALID_HANDLE_VALUE;
     bool selectedPrefix_ = false;
+    std::string readingBaseInput_;
     std::vector<Choice> chosenSegments_;
 };
