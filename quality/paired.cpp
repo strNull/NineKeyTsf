@@ -1,0 +1,77 @@
+// Console worker for run-paired.py. Build this same file against each engine.
+#include "rime_engine.h"
+#include <algorithm>
+#include <chrono>
+#include <cstdio>
+#include <memory>
+
+namespace {
+using Clock = std::chrono::steady_clock;
+
+// Leave the matching page active so training can explicitly select that item.
+size_t FindRank(RimeEngine& engine, Candidates page, const std::wstring& target) {
+    for (size_t p = 0; p < 64 / kCandidatePageSize; ++p) {
+        if (p) {
+            if (page.lastPage || !engine.GoToPage(p)) break;
+            engine.LoadCandidates(page);
+        }
+        if (page.page != p) break;
+        auto found = std::find(page.items.begin(), page.items.end(), target);
+        if (found != page.items.end()) return p * kCandidatePageSize + (found - page.items.begin()) + 1;
+    }
+    return 0;
+}
+
+bool CommitExact(RimeEngine& engine, size_t index, bool train, const std::wstring& target) {
+    size_t writes = 0;
+    const bool committed = engine.Confirm(index, train, [&](const std::wstring& text) {
+        return ++writes == 1 && text == target;
+    });
+    Candidates after;
+    engine.LoadCandidates(after);
+    return committed && writes == 1 && !after.codeCount && after.preedit.empty() && after.items.empty();
+}
+
+void Probe(RimeEngine& engine, bool train, const std::wstring& code, const std::wstring& target) {
+    engine.Clear();
+    const auto start = Clock::now();
+    bool typed = true;
+    for (wchar_t digit : code) {
+        if (!engine.Key(digit)) {
+            typed = false;
+            break;
+        }
+    }
+    Candidates first;
+    engine.LoadCandidates(first);
+    if (typed && first.codeCount) engine.LoadReadings(false);
+    const auto micros = std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - start);
+    const size_t rank = typed ? FindRank(engine, first, target) : 0;
+    const bool selected = rank && (train || (rank == 1 && first.highlighted == 0));
+    const bool confirmed = selected && CommitExact(engine, (rank - 1) % kCandidatePageSize, train, target);
+    printf("%zu\t%d\t%d\t%lld\n", rank, confirmed, typed, static_cast<long long>(micros.count()));
+}
+}
+
+int wmain(int argc, wchar_t** argv) {
+    if (argc != 3) return 2;
+    const bool train = wcscmp(argv[2], L"train") == 0;
+    if (!train && wcscmp(argv[2], L"measure")) return 2;
+    wchar_t cwd[MAX_PATH] = {};
+    const auto n = GetCurrentDirectoryW(ARRAYSIZE(cwd), cwd);
+    if (!n || n >= ARRAYSIZE(cwd)) return 2;
+    FILE* input = nullptr;
+    if (_wfopen_s(&input, L"queries.tsv", L"r, ccs=UTF-8") || !input) return 2;
+    const std::unique_ptr<FILE, decltype(&fclose)> closeInput(input, &fclose);
+    RimeEngine engine;
+    if (!engine.StartPrepared(argv[1], std::wstring(cwd) + L"\\paired-profile", true)) return 3;
+    wchar_t line[1024];
+    while (fgetws(line, ARRAYSIZE(line), input)) {
+        const std::wstring row(line, wcscspn(line, L"\r\n"));
+        const auto sep = row.find(L'\t');
+        if (sep == 0 || sep == std::wstring::npos || sep + 1 == row.size() ||
+            row.find_first_not_of(L"23456789") != sep) return 4;
+        Probe(engine, train, row.substr(0, sep), row.substr(sep + 1));
+    }
+    return ferror(input) ? 4 : 0;
+}

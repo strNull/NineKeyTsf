@@ -1,0 +1,120 @@
+tech	diao du qi	调度器
+tech	ji cun qi	寄存器
+tech	ruan zhong duan	软中断
+tech	nei cun ying she	内存映射
+tech	xu ni di zhi	虚拟地址
+tech	jin cheng ge li	进程隔离
+tech	wen jian ju bing	文件句柄
+tech	nei he mo kuai	内核模块
+tech	huan jing bian liang biao	环境变量表
+tech	xi tong diao yong jie kou	系统调用接口
+tech	lu you biao	路由表
+tech	duan kou hao	端口号
+tech	wang guan di zhi	网关地址
+tech	yu ming jie xi	域名解析
+tech	xin tiao jian ce	心跳检测
+tech	diu bao lv	丢包率
+tech	qing qiu chao shi	请求超时
+tech	fan xiang dai li	反向代理
+tech	zi wang yan ma	子网掩码
+tech	wang luo shi pei qi	网络适配器
+tech	zhu jian chong tu	主键冲突
+tech	suo yin lie	索引列
+tech	shi wu hui gun	事务回滚
+tech	biao kong jian	表空间
+tech	shu ju qian yi	数据迁移
+tech	cha xun ji hua	查询计划
+tech	zeng liang bei fen	增量备份
+tech	fen ku fen biao	分库分表
+tech	huan cun ming zhong lv	缓存命中率
+tech	guan xi xing shu ju ku	关系型数据库
+tech	xia la kuang	下拉框
+tech	dao hang lan	导航栏
+tech	fu xuan kuang	复选框
+tech	jiao dian diu shi	焦点丢失
+tech	chuang kou ju bing	窗口句柄
+tech	shu ru jiao dian	输入焦点
+tech	jie mian suo fang	界面缩放
+tech	shi jian jian ting qi	事件监听器
+tech	jian tie ban li shi	剪贴板历史
+tech	tu xing yong hu jie mian	图形用户界面
+tech	lian jie qi	链接器
+tech	dan bu zhi xing	单步执行
+tech	yi lai guan li	依赖管理
+tech	ti jiao ji lu	提交记录
+tech	da bao jiao ben	打包脚本
+tech	he bing chong tu	合并冲突
+tech	fa bu shuo ming	发布说明
+tech	ban ben kong zhi xi tong	版本控制系统
+tech	ce shi fu gai lv	测试覆盖率
+tech	chi xu ji cheng ping tai	持续集成平台
+tech	cai yang lv	采样率
+tech	cuo wu ma	错误码
+tech	jian kong mian ban	监控面板
+tech	gao jing gui ze	告警规则
+tech	yi chang dui zhan	异常堆栈
+tech	qing qiu ri zhi	请求日志
+tech	lian lu zhui zong	链路追踪
+tech	gu zhang pai cha	故障排查
+tech	xing neng fen xi qi	性能分析器
+tech	fu wu jian kang jian cha	服务健康检查
+daily	gang dao jia	刚到家
+daily	you dian du	有点堵
+daily	wo qing ke	我请客
+daily	man dian zou	慢点走
+daily	kai men ba	开门吧
+daily	cha bu duo le	差不多了
+daily	zao dian xiu xi	早点休息
+daily	bang wo liu ge zuo	帮我留个座
+daily	bie wang dai san	别忘带伞
+daily	ming zao chu fa	明早出发
+daily	kuai di gui	快递柜
+daily	chong dian xian	充电线
+daily	zao can dian	早餐店
+daily	ti jian bao gao	体检报告
+daily	di tie huan cheng	地铁换乘
+daily	ting che shou fei	停车收费
+daily	zhou mo an pai	周末安排
+daily	qu jian tong zhi	取件通知
+daily	fu jin de chao shi	附近的超市
+daily	xiao qu men kou	小区门口
+daily	huan ge shi jian	换个时间
+daily	xie xie ti xing	谢谢提醒
+daily	ji de bao nuan	记得保暖
+daily	fa zhang zhao pian	发张照片
+daily	xia ci zai yue	下次再约
+daily	yi jing ding hao le	已经订好了
+daily	shun lu dai hui lai	顺路带回来
+daily	xia wu you kong ma	下午有空吗
+daily	wo zai xiang xiang	我再想想
+daily	deng wo liang fen zhong	等我两分钟
+sentence	wo ba yao shi fang zai xie gui shang le	我把钥匙放在鞋柜上了
+sentence	xia ban shun lu qu mai dian shui guo ba	下班顺路去买点水果吧
+sentence	wai mian hai zai xia yu ni bie ji zhe zou	外面还在下雨你别急着走
+sentence	ming tian de che piao gai dao xia wu le	明天的车票改到下午了
+sentence	ni dao lou xia yi hou gei wo da ge dian hua	你到楼下以后给我打个电话
+sentence	na jia dian zhou yi hao xiang bu kai men	那家店周一好像不开门
+sentence	bing xiang li hai you zuo tian sheng xia de mi fan	冰箱里还有昨天剩下的米饭
+sentence	wo jin tian ke neng yao wan ban ge xiao shi	我今天可能要晚半个小时
+sentence	ba shou huo di zhi gai cheng gong si jiu xing	把收货地址改成公司就行
+sentence	zhou mo xiang qu he bian qi hui er che	周末想去河边骑会儿车
+sentence	ma fan ba hui yi shi zai duo ding ban ge xiao shi	麻烦把会议室再多订半个小时
+sentence	wo ba gai guo de di fang dou biao chu lai le	我把改过的地方都标出来了
+sentence	zhe fen biao ge shao le shang ge yue de shu ju	这份表格少了上个月的数据
+sentence	deng da jia dou dao qi le wo men zai kai shi	等大家都到齐了我们再开始
+sentence	wo xiang xian ting ting ni dui zhe ge fang an de kan fa	我想先听听你对这个方案的看法
+sentence	xia wu neng chou dian shi jian yi qi kan yi xia ma	下午能抽点时间一起看一下吗
+sentence	zhou wu zhi qian ba sheng xia de wen ti zheng li chu lai	周五之前把剩下的问题整理出来
+sentence	zhe ge xu qiu xian fang dao xia ge ban ben ba	这个需求先放到下个版本吧
+sentence	deng ke hu que ren yi hou zai an pai fa huo	等客户确认以后再安排发货
+sentence	zhe duan shuo ming neng bu neng xie de zai jian dan yi dian	这段说明能不能写得再简单一点
+sentence	qie huan chuang kou yi hou guang biao jiu bu jian le	切换窗口以后光标就不见了
+sentence	xian kan kan ri zhi li you mei you bao cuo	先看看日志里有没有报错
+sentence	zhe ge jie kou ou er hui fan hui kong zhi	这个接口偶尔会返回空值
+sentence	wo zai ben di shi le ji ci dou mei fu xian	我在本地试了几次都没复现
+sentence	gang cai shang chuan de wen jian hao xiang sun huai le	刚才上传的文件好像损坏了
+sentence	chong xin da kai yi hou she zhi you hui fu le	重新打开以后设置又恢复了
+sentence	zhe duan dai ma ke yi dan du chai chu lai ma	这段代码可以单独拆出来吗
+sentence	xian ba jiu shu ju dao chu lai zai sheng ji	先把旧数据导出来再升级
+sentence	ye mian jia zai wan yi hou an niu hai shi hui se de	页面加载完以后按钮还是灰色的
+sentence	ba zhe ci gai dong fang dao ling yi ge fen zhi shang	把这次改动放到另一个分支上
