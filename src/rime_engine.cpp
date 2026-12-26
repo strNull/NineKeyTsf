@@ -207,10 +207,9 @@ bool RimeEngine::Key(int key, const std::wstring& preceding) {
     const char* raw = api_->get_input(session_);
     if (raw && PhoneDigit(key)) {
         if (!*raw) {
-            // Production creates a fresh session for each composition. The
-            // isolated host reuses one, so explicitly clear any stale hint.
-            if (!preceding.empty() || learningLockPath_.empty())
-                api_->set_property(session_, "nine_key_left", ToUtf8(preceding).c_str());
+            // Erasing the last digit can leave a live session. Always
+            // overwrite its one-composition hint, even when starting empty.
+            api_->set_property(session_, "nine_key_left", ToUtf8(preceding).c_str());
             const char first[] = {kInitialGroupCodes[key - '2'], '\0'};
             return api_->set_input(session_, first) != False;
         }
@@ -254,6 +253,8 @@ bool RimeEngine::EditCode(size_t offset, char insertion) {
     if (at < input.size() && input[at] == '\'') ++at;
     if (offset || (!insertion && at >= input.size())) return false;
     ++inputGeneration_;
+    // A caller can also restart via an insertion into a now empty code.
+    if (input.empty()) api_->set_property(session_, "nine_key_left", "");
 
     const bool rightLocked = at < input.size() && UpperSpelling(input[at]);
     const bool leftLocked = at && UpperSpelling(input[at - 1]);

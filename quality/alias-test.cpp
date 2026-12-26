@@ -209,6 +209,45 @@ auto context(Engine& engine, const std::wstring& action, int) -> decltype(engine
     CHECK(base.items.front() == L"气质" && ranked.items.size() >= 2 &&
           ranked.items[0] == L"日志" && ranked.items[1] == L"气质");
     CHECK(std::is_permutation(base.items.begin(), base.items.end(), ranked.items.begin(), ranked.items.end()));
+    if (action == L"reset") {
+        engine.Highlight(1);
+        CHECK(commitAt(engine, ranked.items[1].c_str(), L"reject", 1));
+        CHECK(type(engine, "74944") && menu(engine).items == base.items);
+        for (bool edit : {false, true}) {
+            CHECK(withHint() && menu(engine).items == ranked.items);
+            for (size_t i = ranked.codeCount; i; --i) {
+                if (edit) CHECK(engine.EditCode(i - 1, 0));
+                else engine.EraseLastCode();
+            }
+            const auto erased = menu(engine);
+            CHECK(!erased.codeCount && erased.items.empty() && erased.preedit.empty());
+            // Do not call type(): its extra Clear would mask stale session properties.
+            if (edit) CHECK(engine.EditCode(0, '7'));
+            else CHECK(engine.Key('7'));
+            for (const char* p = "4944"; *p; ++p) CHECK(engine.Key(*p));
+            const auto fresh = menu(engine);
+            CHECK(fresh.items == base.items && fresh.preedit == base.preedit && !fresh.highlighted && !fresh.page);
+        }
+        return true;
+    }
+    if (action == L"long") {
+        const char code[] = "74685426736943748492";
+        CHECK(type(engine, code));
+        const auto control = menu(engine);
+        const auto readings = engine.LoadReadings(true);
+        CHECK(!readings.empty());
+        engine.Clear();
+        CHECK(engine.Key(code[0], L"查看"));
+        for (const char* p = code + 1; *p; ++p) CHECK(engine.Key(*p));
+        CHECK(menu(engine).items == control.items);
+        const auto after = engine.LoadReadings(true);
+        CHECK(after.size() == readings.size());
+        for (size_t i = 0; i < after.size(); ++i)
+            CHECK(after[i].label == readings[i].label && after[i].spelling == readings[i].spelling &&
+                  after[i].codeOffset == readings[i].codeOffset);
+        CHECK(type(engine, "74944") && menu(engine).items == base.items);
+        return true;
+    }
     if (action == L"cold") {
         const PinyinReading reading{L"qi zhi", "qi zhi", 0};
         CHECK(engine.PreviewReading(reading));

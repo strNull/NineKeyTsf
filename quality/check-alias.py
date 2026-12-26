@@ -60,7 +60,8 @@ def main():
         (inferred / "profile").mkdir(parents=True)
         invoke(inferred, "context_infer")
         invoke(inferred, "context_guard")
-        for action in ("reject", "private", "interrupt", "train", "correct", "retry", "custom", "limit", "pages"):
+        for action in ("reject", "private", "interrupt", "train", "correct", "retry",
+                       "custom", "limit", "pages", "reset", "long"):
             folder = work / ("context_" + action)
             profile = folder / "profile"
             profile.mkdir(parents=True)

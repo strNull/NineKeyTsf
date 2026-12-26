@@ -1,0 +1,145 @@
+"""Pair Beta.7 and Beta.8 with identical synthetic prefixes and isolated profiles."""
+import argparse
+import csv
+import hashlib
+import math
+import os
+import runpy
+from pathlib import Path
+
+ROOT = Path(__file__).resolve().parent
+OLD = runpy.run_path(str(ROOT.parent / "beta7/compare.py"))
+HASHES = {
+    "natural": "0d076f84e4790eb51225caa7ddf85789a46267f4031a11769f1379cd0bd99a44",
+    "switch": "304962eabb24710e4c207393a6fb3a0585b808362c637179810d48d4a190d840",
+}
+VERSIONS = ("beta7", "beta8")
+
+
+def cases_for(name):
+    if name in OLD["HASHES"]:
+        return OLD["samples"](name)
+    data = (ROOT / (name + ".tsv")).read_bytes()
+    if hashlib.sha256(data).hexdigest() != HASHES[name]:
+        raise ValueError("Changed samples")
+    cases = []
+    for line in data.decode("utf-8").splitlines():
+        group, prior, left, code, target = line.split("\t")
+        cases.append(OLD["Case"](group, prior.replace(" ", "").translate(OLD["T9"]), left,
+                                 code.replace(" ", "").translate(OLD["T9"]), target))
+    return cases
+
+
+def run(args, version, key, cases, shift=None, chain=False):
+    app = argparse.Namespace(exe=getattr(args, version + "_exe"), work=args.work)
+    return OLD["run"](app, getattr(args, version), f"{key}-{version}", cases, shift, chain)
+
+
+def subsets(name, cases):
+    indices = range(len(cases))
+    yield "all", indices
+    if name == "switch":
+        yield "ordinary", [i for i in indices if i % 60 < 50]
+        yield "adversarial", [i for i in indices if i % 60 >= 50]
+    elif name == "natural":
+        for group in ("daily", "tech"):
+            yield group, [i for i, case in enumerate(cases) if case.group == group]
+
+
+def score(out, name, cases, mode, version, empty, a, rows):
+    for group, ids in subsets(name, cases):
+        ranks = [rows[i].rank for i in ids]
+        nav = sum((r - 1) // 4 + (r - 1) % 4 for r in ranks if 0 < r <= 8)
+        written = sum(rows[i].written for i in ids)
+        digits = sum(len(cases[i].code) for i in ids if rows[i].written)
+        deltas = []
+        for ref in (empty, a):
+            deltas.extend((sum(ref[i].rank != 1 and rows[i].rank == 1 for i in ids),
+                           sum(ref[i].rank == 1 and rows[i].rank != 1 for i in ids)))
+        out.writerow([name, group, mode, version, len(ids), ranks.count(1), written,
+                      sum(r > 0 for r in ranks), *deltas, nav, digits + written + nav])
+
+
+def quality(args, out):
+    out.writerow(("set group context version n top1 top8 top64 gains_vs_empty losses_vs_empty "
+                  "gains_vs_beta7 losses_vs_beta7 nav success_keys").split())
+    for name in (OLD["HASHES"] if args.mode == "legacy" else HASHES):
+        cases = cases_for(name)
+        conditions = [("empty", None), ("given", 0)]
+        if name != "switch":
+            conditions.extend((f"shift{s}", s) for s in (17, 37, 53))
+        if name == "challenge":
+            conditions.append(("swap", "swap"))
+        for mode, shift in conditions:
+            for version in VERSIONS:
+                rows = run(args, version, f"{name}-{mode}", cases, shift)
+                if version == "beta7":
+                    baseline = rows
+                    if shift is None:
+                        empty = rows
+                for old, new in zip(empty, rows, strict=True):
+                    if sorted(old.menu) != sorted(new.menu) or (
+                            old.rank != new.rank and not (0 < old.rank <= 8 and 0 < new.rank <= 8)):
+                        raise RuntimeError(f"Recall changed in {name}/{mode}/{version}")
+                    if shift is None and (old.menu != new.menu or old.rank != new.rank):
+                        raise RuntimeError(f"Unassisted order changed in {name}")
+                score(out, name, cases, mode, version, empty, baseline, rows)
+
+
+def chains(args, out):
+    out.writerow("set group version n prev1 prev64 both1 both8 both64 gains_vs_beta7 losses_vs_beta7".split())
+    for name in HASHES:
+        cases = cases_for(name)
+        for version in VERSIONS:
+            rows = [run(args, version, f"{name}-{i}", [case], 0, chain=True)[0]
+                    for i, case in enumerate(cases)]
+            if version == "beta7":
+                baseline = rows
+            if any(a.prior != b.prior for a, b in zip(baseline, rows, strict=True)):
+                raise RuntimeError("Unexpected change to first turn")
+            for group, ids in subsets(name, cases):
+                pairs = [(baseline[i].prior == baseline[i].rank == 1,
+                          rows[i].prior == rows[i].rank == 1) for i in ids]
+                out.writerow([name, group, version, len(ids), sum(rows[i].prior == 1 for i in ids),
+                              sum(rows[i].prior > 0 for i in ids),
+                              *(sum(0 < rows[i].prior <= n and 0 < rows[i].rank <= n
+                                    for i in ids) for n in (1, 8, 64)),
+                              pairs.count((False, True)), pairs.count((True, False))])
+
+
+def timing(args, out):
+    out.writerow("version context n p50_us p95_us max_us peak_ws_bytes max_private_bytes".split())
+    cases = cases_for("natural") + cases_for("switch")
+    blocks = [("beta7", None), ("beta8", None), ("beta7", 0), ("beta8", 0)]
+    records = {key: [] for key in blocks}
+    for i, key in enumerate(blocks + blocks[::-1]):
+        version, shift = key
+        records[key].extend(run(args, version, str(i), cases, shift))
+    for (version, shift), rows in records.items():
+        times = sorted(r.us for r in rows)
+        out.writerow([version, "empty" if shift is None else "given", len(rows),
+                      times[(len(times) - 1) // 2], times[math.ceil(len(times) * .95) - 1],
+                      times[-1], max(r.peak for r in rows), max(r.private for r in rows)])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("mode", choices=("quality", "legacy", "chains", "timing"))
+    for field in ("beta7_exe", "beta8_exe", "beta7", "beta8", "work"):
+        parser.add_argument(field, type=lambda path: Path(path).resolve())
+    args = parser.parse_args()
+    for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
+        if key in os.environ:
+            for app in ("NineKeyTsf", "NineKeyTsfBeta"):
+                reserved = (Path(os.environ[key]) / app).resolve()
+                if any(path == reserved or reserved in path.parents for path in vars(args).values()
+                       if isinstance(path, Path)):
+                    parser.error("Use disposable test builds only")
+    if args.work.exists() or args.beta7 == args.beta8 or any(
+            runtime in args.work.parents or not (runtime / "user/build/nine_key_probe.schema.yaml").is_file()
+            for runtime in (args.beta7, args.beta8)):
+        parser.error("Use two prepared builds and a new, separate work directory")
+    args.work.mkdir(parents=True)
+    with (args.work / (args.mode + ".tsv")).open("x", encoding="utf8", newline="") as report:
+        operation = {"quality": quality, "legacy": quality, "chains": chains, "timing": timing}
+        operation[args.mode](args, csv.writer(report, delimiter="\t", lineterminator="\n"))

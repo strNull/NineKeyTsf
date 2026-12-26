@@ -161,6 +161,18 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
     const bool continuous = startContext() && nextChoice(L"日志") &&
         ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) && editorEquals(L"查看日志") &&
         tip.Options().items.empty() && !tip.Options().codeCount;
+    // A pause before typing should forget the hint. A pause after the first
+    // digit must not reshuffle an active composition. Replay host only.
+    bool paused = startContext();
+    Sleep(4100);
+    paused = paused && nextChoice(L"气质") && editorEquals(L"查看");
+    bool slow = startContext();
+    ReplayCode(tip, keys, edit, L"7");
+    Sleep(4100);
+    ReplayCode(tip, keys, edit, L"4944");
+    slow = slow && !tip.Options().items.empty() && tip.Options().items.front() == L"日志" &&
+        ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) && editorEquals(L"查看日志");
+    fwprintf(log, L"REPLAY context-paused=%d slow=%d\n", paused, slow);
     const bool idleZero = startContext() && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
         editorEquals(L"查看 ") && nextChoice(L"气质");
     const bool idleEnter = startContext() && !ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false) &&
@@ -211,7 +223,7 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
              cancel, refocus, caretMoved, rangeSelected);
     const bool contextReplay = contextBase && continuous && idleZero && idleEnter && latin && handoff &&
         period && attached && erase && modeChange && cancel && refocus && caretMoved && rangeSelected &&
-        movedEnter && movedLatin && movedZero && movedDigit;
+        movedEnter && movedLatin && movedZero && movedDigit && paused && slow;
     tip.Clear();
     SetWindowTextW(edit, expected.c_str());
     const wchar_t* const letters[] = {L"abc", L"def", L"ghi", L"jkl", L"mno", L"pqrs", L"tuv", L"wxyz"};

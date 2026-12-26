@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8" standalone="yes"?>
 <assembly xmlns="urn:schemas-microsoft-com:asm.v1" manifestVersion="1.0">
-  <assemblyIdentity type="win32" name="NineKeyTsfBeta.LocalComProbe" version="2.2.0.7"
+  <assemblyIdentity type="win32" name="NineKeyTsfBeta.LocalComProbe" version="2.2.0.8"
                     processorArchitecture="amd64"/>
   <file name="NineKeyTip.dll">
     <comClass clsid="{9D71FD1C-8852-4D83-BB9A-F06601503C44}" threadingModel="Apartment"/>

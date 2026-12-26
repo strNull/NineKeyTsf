@@ -8,6 +8,8 @@ namespace {
 const unsigned kExtended = 0x100;
 const unsigned kMainEnterScan = 0x1c;
 const unsigned kNumpadEnterScan = 0x11c;
+// Only the gap between a successful commit and the next first digit counts.
+constexpr ULONGLONG kContextWindowMs = 4000;
 const wchar_t* const kSymbols[][kCandidatePageSize] = {
     {L"？", L"！", L"、", L"；", L"：", L"……", L"，", L"。"},
     {L"（", L"）", L"【", L"】", L"“", L"”", L"‘", L"’"},
@@ -443,7 +445,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
     PreviousCommit last;
     if (!Repeat(flags) && previous_.context) {
         if (*eaten && Code(scan) && !composingContext_ && previous_.context.Get() == context &&
-            GetTickCount64() - previous_.when <= 12000) last = std::move(previous_);
+            GetTickCount64() - previous_.when <= kContextWindowMs) last = std::move(previous_);
         previous_ = {};
     }
     if (*eaten && !Repeat(flags)) {

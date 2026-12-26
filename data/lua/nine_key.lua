@@ -453,9 +453,7 @@ local function suggestion(env, ctx, code)
     end
 end
 
-local function advise(env, first, code, left)
-    local base = plainWord(first, code)
-    if not base then return end
+local function advise(env, code, left)
     local ctx = env.engine.context
     local history = ctx.commit_history
     -- Rime consults latest_text(). Borrow that field during this synchronous
@@ -466,47 +464,79 @@ local function advise(env, first, code, left)
     if last then last.text = left else history:push("phrase", left) end
     local ok, word, score = pcall(suggestion, env, ctx, code)
     if last then last.text = saved else history:pop_back() end
-    if ok and word and word ~= first.text and score > base then return word, score, base end
+    if ok then return word, score end
+end
+
+-- Single-character alternatives are common even at incidental prefixes.
+-- Require a public triple spanning the boundary before asking the grammar.
+local function supported(left, first, text)
+    if #first > 3 and #text > 3 then return true end
+    openTerms()
+    if not contexts then return false end
+    local hits = coverage(left:sub(-6) .. text:sub(1,6))
+    return hits and hits > 0
+end
+
+local function promote(page, env, code, left)
+    local first = page[1]
+    local base = plainWord(first, code)
+    if not base then return end
+    local target, score
+    local weights = {base}
+    for i=2,#page do
+        local item = page[i]
+        local weight = plainWord(item, code)
+        weights[i] = weight
+        if weight and item.text ~= first.text and base - weight <= 4 and
+           (not target or item.text == target) and supported(left, first.text, item.text) then
+            if not target then
+                target, score = advise(env, code, left)
+                if not target or target == first.text or score <= base then return end
+            end
+            if item.text == target then
+                -- A large lead over the context runner-up can just mean
+                -- that it was penalized. Require the word's own gain too.
+                if score - weight < 3 then return end
+                -- A previous shortcut with identical text must remain the
+                -- object selected by Rime's downstream uniquifier.
+                for j=2,i-1 do
+                    if page[j].text == target then return end
+                end
+                local moving = item
+                for j=1,i-1 do
+                    if weights[j] then page[j], moving = moving, page[j] end
+                end
+                page[i] = moving
+                return
+            end
+        end
+    end
 end
 
 function M.context.func(input, env)
     local ctx = env.engine.context
     local left = ctx:get_property("nine_key_left")
     local code = ctx.input
-    local page, target, score, base
+    local page
     if left and left ~= "" and #code >= 2 and #code <= 16 and code:match("^[2-9]+$") then
         page = {}
     end
     for cand in input:iter() do
-        if page and #page == 0 then
-            local ok
-            ok, target, score, base = pcall(advise, env, cand, code, left)
-            if not ok or not target then page = nil end
-        end
         if not page then
             yield(cand)
         else
             page[#page+1] = cand
-            if cand.text == target or #page == 8 then
-                if cand.text == target then
-                    local ok, weight = pcall(plainWord, cand, code)
-                    if ok and weight and score - weight >= 2 and base - weight <= 4 then
-                        -- Rotate only ordinary full-spelling slots. A learned
-                        -- alias in the middle must retain its number key.
-                        local moving = cand
-                        for i=1,#page-1 do
-                            local valid, ordinary = pcall(plainWord, page[i], code)
-                            if valid and ordinary then page[i], moving = moving, page[i] end
-                        end
-                        page[#page] = moving
-                    end
-                end
+            if #page == 8 or (#page == 1 and cand.type ~= "phrase") then
+                if #page > 1 then pcall(promote, page, env, code, left) end
                 for _,item in ipairs(page) do yield(item) end
                 page = nil
             end
         end
     end
-    if page then for _,item in ipairs(page) do yield(item) end end
+    if page and #page > 0 then
+        pcall(promote, page, env, code, left)
+        for _,item in ipairs(page) do yield(item) end
+    end
 end
 
 function M.context.fini(env)
