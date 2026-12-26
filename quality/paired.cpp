@@ -11,18 +11,29 @@ using Clock = std::chrono::steady_clock;
 
 // Measure the foreground work that accompanies each physical digit. Keep
 // output outside the timed region. The standard rank probe stays unchanged.
-bool TimeKeys(RimeEngine& engine, const std::wstring& code) {
+bool TimeKeys(RimeEngine& engine, const std::wstring& code, bool stages) {
     engine.Clear();
     std::vector<long long> times;
-    times.reserve(code.size());
+    times.reserve(code.size() * (stages ? 3 : 1));
     Candidates page;
+    size_t count = 0;
+    const auto micros = [](Clock::time_point from, Clock::time_point to) {
+        return std::chrono::duration_cast<std::chrono::microseconds>(to - from).count();
+    };
     for (const auto digit : code) {
         const auto begin = Clock::now();
         if (!engine.Key(digit)) return false;
+        const auto decoded = stages ? Clock::now() : begin;
         engine.LoadCandidates(page);
+        const auto listed = stages ? Clock::now() : begin;
         if (page.codeCount) engine.LoadReadings(false);
-        times.push_back(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - begin).count());
-        if (page.codeCount != times.size()) return false;
+        const auto end = Clock::now();
+        if (stages) {
+            times.push_back(micros(begin, decoded));
+            times.push_back(micros(decoded, listed));
+        }
+        times.push_back(micros(listed, end));
+        if (page.codeCount != ++count) return false;
     }
     for (size_t i = 0; i < times.size(); ++i)
         printf("%s%lld", i ? "\t" : "", times[i]);
@@ -78,7 +89,8 @@ void Probe(RimeEngine& engine, bool train, const std::wstring& code, const std::
 int wmain(int argc, wchar_t** argv) {
     if (argc != 3) return 2;
     const bool train = wcscmp(argv[2], L"train") == 0;
-    const bool timing = wcscmp(argv[2], L"timing") == 0;
+    const bool stages = wcscmp(argv[2], L"stages") == 0;
+    const bool timing = stages || wcscmp(argv[2], L"timing") == 0;
     if (!timing && !train && wcscmp(argv[2], L"measure")) return 2;
     wchar_t cwd[MAX_PATH] = {};
     const auto n = GetCurrentDirectoryW(ARRAYSIZE(cwd), cwd);
@@ -95,7 +107,7 @@ int wmain(int argc, wchar_t** argv) {
         if (sep == 0 || sep == std::wstring::npos || sep + 1 == row.size() ||
             row.find_first_not_of(L"23456789") != sep) return 4;
         if (timing) {
-            if (!TimeKeys(engine, row.substr(0, sep))) return 5;
+            if (!TimeKeys(engine, row.substr(0, sep), stages)) return 5;
         } else {
             Probe(engine, train, row.substr(0, sep), row.substr(sep + 1));
         }

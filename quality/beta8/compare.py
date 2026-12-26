@@ -131,6 +131,47 @@ def learned(args, out):
                             for group in (same, other))])
 
 
+def joined(args, out):
+    """Compare one uninterrupted code to the same two turns from chains."""
+    out.writerow(("group version n prev_only_missed next_only_missed both_missed "
+                  "split1 joined1 split_only joined_only split8 joined8 joined64 "
+                  "common8 split_keys joined_keys").split())
+    cases = cases_for("natural")
+    whole = [c._replace(code=c.prev+c.code, target=c.left+c.target) for c in cases]
+
+    def cost(rank):
+        return 1 + (rank-1)//4 + (rank-1)%4
+
+    for version in VERSIONS:
+        split = []
+        for i, c in enumerate(cases):
+            folder = args.split / f"natural-{i}-{version}"
+            query = (folder / "queries.tsv").read_text(encoding="utf8").split()
+            if query != [c.prev, c.left, c.code, c.target]:
+                raise ValueError("Mismatched chains input")
+            row, = (folder / "results.tsv").read_text(encoding="utf-8-sig").splitlines()
+            split.append(tuple(map(int, row.split("\t")[:2])))
+        rows = run(args, version, "joined", whole)
+        if version == VERSIONS[0]:
+            original = rows
+        if any((x.rank, x.menu) != (y.rank, y.menu) for x, y in zip(original, rows, strict=True)):
+            raise RuntimeError("Unassisted order changed in joined input")
+        for group, ids in subsets("natural", cases):
+            turns = [(split[i][0], split[i][1], rows[i].rank, len(whole[i].code)) for i in ids]
+            ok = [(a == b == 1, r == 1) for a, b, r, _ in turns]
+            page = [(a, b, r, n) for a, b, r, n in turns if 0 < a <= 8 and 0 < b <= 8 and 0 < r <= 8]
+            out.writerow([group, version, len(ids),
+                          sum(a != 1 and b == 1 for a, b, _, _ in turns),
+                          sum(a == 1 and b != 1 for a, b, _, _ in turns),
+                          sum(a != 1 and b != 1 for a, b, _, _ in turns),
+                          sum(a for a, _ in ok), sum(b for _, b in ok),
+                          ok.count((True, False)), ok.count((False, True)),
+                          sum(0 < a <= 8 and 0 < b <= 8 for a, b, _, _ in turns),
+                          sum(0 < r <= 8 for _, _, r, _ in turns), sum(r > 0 for _, _, r, _ in turns),
+                          len(page), sum(n + cost(a) + cost(b) for a, b, _, n in page),
+                          sum(n + cost(r) for _, _, r, n in page)])
+
+
 def timing(args, out):
     out.writerow("version context n p50_us p95_us max_us peak_ws_bytes max_private_bytes".split())
     cases = cases_for("natural") + cases_for("switch")
@@ -146,7 +187,7 @@ def timing(args, out):
         for trial in range(3):
             for start in range(0, len(sentences), 6):
                 chunk = sentences[start:start+6]
-                order = blocks[::-1] if (trial + start//6) % 2 == 0 else blocks
+                order = blocks[::-1] if (trial + start//6 + args.reverse) % 2 == 0 else blocks
                 for version, shift in order:
                     name = f"{trial}-{start}-{'empty' if shift is None else 'given'}"
                     records[version, shift].extend(run(args, version, name, chunk, shift))
@@ -164,13 +205,21 @@ def timing(args, out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     operation = {"quality": quality, "legacy": quality, "chains": chains, "learned": learned,
-                 "timing": timing, "sentences": timing}
+                 "timing": timing, "sentences": timing, "joined": joined}
     parser.add_argument("mode", choices=operation)
     parser.add_argument("--beta9", action="store_true", help="compare Beta.8 with Beta.9")
     parser.add_argument("--prior", action="store_true", help="reuse Beta.8 samples with --beta9")
+    parser.add_argument("--split", type=Path, help="completed chains directory for joined")
+    parser.add_argument("--reverse", action="store_true", help="reverse every sentences block")
     for field in ("a_exe", "b_exe", "a", "b", "work"):
         parser.add_argument(field, type=lambda path: Path(path).resolve())
     args = parser.parse_args()
+    if args.reverse and args.mode != "sentences":
+        parser.error("--reverse applies to sentences only")
+    if args.mode == "joined":
+        if not args.split or not (args.split / "chains.tsv").is_file():
+            parser.error("joined needs --split pointing at a completed chains directory")
+        args.split = args.split.resolve()
     if args.prior and (not args.beta9 or args.mode == "legacy"):
         parser.error("--prior requires --beta9 and a non-legacy mode")
     if args.beta9:
