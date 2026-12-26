@@ -323,12 +323,25 @@ bool NativeSession::Editable(ITfContext* context, TfClientId client, ITfRange* p
     return CheckOpenCodeEdit(focus);
 }
 
-bool NativeSession::InsertStandardEdit(HWND window, const std::wstring& text) {
-    if (!window || GetFocus() != window || !IsWindowUnicode(window) ||
-        GetWindowThreadProcessId(window, nullptr) != GetCurrentThreadId() ||
-        !IsWritableStandardEdit(window)) return false;
+NativeSession::EditResult NativeSession::TryStandardEdit(HWND window, const std::wstring& text, bool direct) {
+    if (!window || GetFocus() != window) return EditResult::Rejected;
+    if (GetWindowThreadProcessId(window, nullptr) != GetCurrentThreadId() ||
+        !IsWindowUnicode(window) || !IsStandardEdit(window)) return EditResult::UseTsf;
+    if (!IsUnprotectedEdit(window)) return EditResult::Rejected;
+
+    // EM_REPLACESEL can silently truncate a commit. A TSF text store backed
+    // by this Edit may still return S_OK. Preflight both routes using lengths
+    // only, counting the space freed by the current selection.
+    DWORD start = MAXDWORD, end = MAXDWORD;
+    SendMessageW(window, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+    const auto limit = static_cast<DWORD>(SendMessageW(window, EM_GETLIMITTEXT, 0, 0));
+    const auto length = static_cast<DWORD>(GetWindowTextLengthW(window));
+    if (start > end || end > length || GetFocus() != window) return EditResult::Rejected;
+    const DWORD retained = length - (end - start);
+    if (retained > limit || text.size() > limit - retained) return EditResult::Rejected;
+    if (!direct) return EditResult::UseTsf;
     SendMessageW(window, EM_REPLACESEL, TRUE, reinterpret_cast<LPARAM>(text.c_str()));
-    return true;
+    return EditResult::Inserted;
 }
 
 bool NativeSession::SendNavigationKey(WORD vk) {

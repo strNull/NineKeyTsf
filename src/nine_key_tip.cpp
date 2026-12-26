@@ -756,7 +756,9 @@ bool NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrou
         const auto insertion = text + pendingPunctuation_;
         // Avoid starting a transitory composition when a classic Edit must
         // still receive the same physical key after the Chinese text.
-        const bool inserted = (passthrough && native_ && NativeSession::InsertStandardEdit(target_, insertion)) ||
+        const auto result = NativeSession::TryStandardEdit(target_, insertion, passthrough && native_);
+        if (result == NativeSession::EditResult::Rejected) return false;
+        const bool inserted = result == NativeSession::EditResult::Inserted ||
                               EditDocument(context, insertion, carry ? next.anchor.caret.GetAddressOf() : nullptr);
         if (inserted) pendingPunctuation_.clear();
         return inserted;

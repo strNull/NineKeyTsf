@@ -992,7 +992,8 @@ int Run(HINSTANCE instance, bool replay, bool local, bool deploy, const wchar_t*
             HWND edit = GetFocus();
             if (IsEditor(edit, main)) {
                 const bool richEdit = ProbeRichEdit(instance, main, client, log);
-                const bool inserted = NativeSession::InsertStandardEdit(edit, L"你好");
+                const bool inserted = NativeSession::TryStandardEdit(edit, L"你好", true) ==
+                                      NativeSession::EditResult::Inserted;
                 SendMessageW(edit, WM_CHAR, L'A', 1);
                 wchar_t actual[16] = {};
                 GetWindowTextW(edit, actual, ARRAYSIZE(actual));

@@ -14,7 +14,8 @@ public:
     static LONG EditCaret(HWND window);
     bool AllowsLearning() const { return allowsLearning_; }
     static bool BackspaceStandardEdit(HWND window);
-    static bool InsertStandardEdit(HWND window, const std::wstring& text);
+    enum class EditResult { UseTsf, Inserted, Rejected };
+    static EditResult TryStandardEdit(HWND window, const std::wstring& text, bool direct);
     static bool SendNavigationKey(WORD vk);
     static bool CaretRect(ITfContext* context, TfClientId client, RECT& rect);
 
