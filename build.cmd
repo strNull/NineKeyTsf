@@ -17,6 +17,7 @@ if not exist build mkdir build
 if not exist run\shared mkdir run\shared
 if not exist run\shared\wx_dicts mkdir run\shared\wx_dicts
 if not exist run\shared\opencc mkdir run\shared\opencc
+if not exist run\shared\lua mkdir run\shared\lua
 if not exist run\user mkdir run\user
 fc /b deps\rime\dist\lib\rime.dll run\rime.dll >nul 2>nul
 if errorlevel 1 (
@@ -26,6 +27,14 @@ if errorlevel 1 (
 if exist run\shared\essay.txt del /q run\shared\essay.txt >nul 2>nul
 copy /y deps\wanxiang\clean_dicts\*.dict.yaml run\shared\wx_dicts\ >nul
 if errorlevel 1 goto failed
+copy /y data\lua\nine_key.lua run\shared\lua\ >nul
+if errorlevel 1 goto failed
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Build-Terms.ps1 -Source deps\wanxiang\clean_dicts\jichu.dict.yaml -Destination run\shared\nine_key_terms.tsv
+if not "%errorlevel%"=="0" goto failed
+for %%f in (run\shared\lua\nine_key.lua run\shared\nine_key_terms.tsv) do (
+    if not exist "%%f" goto failed
+    if %%~zf EQU 0 goto failed
+)
 if not exist run\shared\wanxiang-lts-zh-hans.gram (
     copy /y deps\gram\wanxiang-lts-zh-hans.gram run\shared\ >nul
     if errorlevel 1 goto failed

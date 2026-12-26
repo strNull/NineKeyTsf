@@ -89,10 +89,11 @@ bool CheckPayload(const std::wstring& root) {
     for (const auto& entry : kBaseDataFiles) {
         if (!VerifyFileSha256(root + entry.relative, entry.size, entry.sha256)) return false;
     }
-    // Rime builds its binary tables locally. Check presence, not a previous build's digest.
+    // Check build-specific resources and locally compiled Rime tables for nonempty regular files.
     const wchar_t* required[] = {
         L"rime.dll", L"shared\\default.yaml", L"shared\\nine_key_probe.schema.yaml",
         L"shared\\luna_pinyin.dict.yaml", L"shared\\opencc\\t2s.json",
+        L"shared\\lua\\nine_key.lua", L"shared\\nine_key_terms.tsv",
         L"shared\\opencc\\TSCharacters.ocd2", L"shared\\opencc\\TSPhrases.ocd2",
         L"user\\build\\default.yaml", L"user\\build\\luna_pinyin.reverse.bin",
         L"user\\build\\luna_pinyin.table.bin", L"user\\build\\nine_key_probe.prism.bin",

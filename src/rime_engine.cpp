@@ -111,7 +111,10 @@ bool RimeEngine::StartPrepared(const std::wstring& root, const std::wstring& use
     const auto shared = ToUtf8(root + L"\\shared");
     const auto user = ToUtf8(userData);
     const auto prebuilt = ToUtf8(root + L"\\user\\build");
-    if (sharedLearning) learningLockPath_ = userData + L"\\composition.lock";
+    if (sharedLearning) {
+        learningLockPath_ = userData + L"\\composition.lock";
+        aliasDictionaryPath_ = userData + L"\\nine_key_alias.userdb";
+    }
     return !shared.empty() && !user.empty() && !prebuilt.empty() &&
            Start(root + L"\\rime.dll", shared.c_str(), user.c_str(), prebuilt.c_str(), false);
 }
@@ -167,6 +170,11 @@ bool RimeEngine::OpenSession() {
     session_ = api_->create_session();
     if (session_ && EnsureNineKeySchema(api_, session_)) {
         api_->set_option(session_, "private_mode", learningLockPath_.empty());
+        // Check under composition.lock. Don't create a second LevelDB just
+        // because someone typed three digits or cancelled a composition.
+        if (!aliasDictionaryPath_.empty() &&
+            GetFileAttributesW(aliasDictionaryPath_.c_str()) != INVALID_FILE_ATTRIBUTES)
+            api_->set_option(session_, "nine_key_has_aliases", True);
         return true;
     }
     CloseSession();
@@ -642,8 +650,12 @@ bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(cons
         // to learn it only after the application has accepted identical text.
         if (learn) {
             prefix.push_back(choice);
-            if (ReplayChoices(prefix, false) && ReadCommit() == text)
+            if (ReplayChoices(prefix, false) && ReadCommit() == text) {
+                // Only this verified replay may add personal abbreviations.
+                // CloseSession immediately below discards the permission.
+                api_->set_option(session_, "nine_key_learn", True);
                 ReplayChoices(prefix, true);
+            }
         }
         CloseSession();
     }

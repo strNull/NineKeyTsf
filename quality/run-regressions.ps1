@@ -4,8 +4,10 @@ $ErrorActionPreference = 'Stop'
 $root = Split-Path $PSScriptRoot -Parent
 $run = Join-Path $root 'run'
 $work = Join-Path ([IO.Path]::GetTempPath()) ('NineKeyTsf-' + [guid]::NewGuid().ToString('N'))
-if (!(Test-Path -LiteralPath "$run\user\build\nine_key_probe.schema.yaml")) {
-    throw 'Run build.cmd and NineKeyTsf.exe --deploy before testing.'
+foreach ($file in 'user\build\nine_key_probe.schema.yaml','shared\lua\nine_key.lua','shared\nine_key_terms.tsv') {
+    if (!(Test-Path -LiteralPath "$run\$file" -PathType Leaf)) {
+        throw "Missing $file. Run build.cmd and NineKeyTsf.exe --deploy before testing."
+    }
 }
 New-Item -ItemType Directory -Path "$work\custom" | Out-Null
 Write-Output "Test directory: $work"
@@ -21,9 +23,11 @@ try {
 
     if ($Measure) {
         # Give --quality a separate root. Only copy deployed resources, never a profile.
-        New-Item -ItemType Directory -Path "$work\shared","$work\user\build" | Out-Null
+        New-Item -ItemType Directory -Path "$work\shared\lua","$work\user\build" | Out-Null
         Copy-Item -LiteralPath "$run\rime.dll" -Destination $work
         Copy-Item -LiteralPath "$run\shared\opencc" -Destination "$work\shared" -Recurse
+        Copy-Item -LiteralPath "$run\shared\lua\nine_key.lua" -Destination "$work\shared\lua"
+        Copy-Item -LiteralPath "$run\shared\nine_key_terms.tsv" -Destination "$work\shared"
         Copy-Item -LiteralPath "$run\shared\wanxiang-lts-zh-hans.gram" -Destination "$work\shared"
         foreach ($file in 'default.yaml','luna_pinyin.reverse.bin','luna_pinyin.table.bin',
                          'nine_key_probe.prism.bin','nine_key_probe.schema.yaml') {

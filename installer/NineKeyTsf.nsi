@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
 SetCompressor zlib
-!define APP_VERSION "2.2.0-beta.1"
+!define APP_VERSION "2.2.0-beta.2"
 Name "九键拼音 Beta ${APP_VERSION}"
 OutFile "..\run\NineKeyTsf-${APP_VERSION}-Setup-x64.exe"
 InstallDir "$PROGRAMFILES64\NineKeyTsfBeta"
@@ -118,9 +118,12 @@ Section "九键拼音 Beta"
     File "..\run\shared\default.yaml"
     File "..\run\shared\nine_key_probe.schema.yaml"
     File "..\run\shared\luna_pinyin.dict.yaml"
+    File "..\run\shared\nine_key_terms.tsv"
     SetCompress off
     File "..\run\shared\wanxiang-lts-zh-hans.gram"
     SetCompress auto
+    SetOutPath "$INSTDIR\${RUNTIME}\shared\lua"
+    File "..\run\shared\lua\nine_key.lua"
     SetOutPath "$INSTDIR\${RUNTIME}\shared\wx_dicts"
     File "..\run\shared\wx_dicts\zi.dict.yaml"
     File "..\run\shared\wx_dicts\jichu.dict.yaml"

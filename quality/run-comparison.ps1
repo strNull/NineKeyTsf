@@ -8,17 +8,22 @@ $datasets = 'default.yaml','luna_pinyin.reverse.bin','luna_pinyin.table.bin',
 $work = Join-Path $root ('build\quality-' + [guid]::NewGuid().ToString())
 Write-Output "Comparison directory: $work"
 
-# Group A: v2.1.0 (Wanxiang base v18.4.2 + wanxiang-lts-zh-hans.gram + abbrev)
-$stageA = Join-Path $work 'v210-wanxiang-lts'
+# Group A: current Beta with the Wanxiang model, Lua and offline term index.
+$stageA = Join-Path $work 'beta-wanxiang-lts'
 New-Item -ItemType Directory -Force "$stageA\user\build" | Out-Null
 Copy-Item .\run\NineKeyTsf.exe,.\run\rime.dll $stageA
 Copy-Item .\run\shared "$stageA\shared" -Recurse
+foreach ($file in 'lua\nine_key.lua','nine_key_terms.tsv') {
+    if (!(Test-Path -LiteralPath "$stageA\shared\$file" -PathType Leaf)) {
+        throw "Missing $file. Run build.cmd and NineKeyTsf.exe --deploy before testing."
+    }
+}
 foreach ($file in $datasets) { Copy-Item ".\run\user\build\$file" "$stageA\user\build" }
 Copy-Item .\quality\corpus.tsv "$stageA\quality.tsv"
 
 $probe = Start-Process "$stageA\NineKeyTsf.exe" -ArgumentList '--quality' -Wait -PassThru
-if ($probe.ExitCode -ne 0) { throw "Quality probe v210 failed: $($probe.ExitCode)" }
-"Group v210 compiled bytes: $(($datasets | ForEach-Object { (Get-Item "$stageA\user\build\$_").Length } | Measure-Object -Sum).Sum)"
+if ($probe.ExitCode -ne 0) { throw "Quality probe Beta failed: $($probe.ExitCode)" }
+"Group Beta compiled bytes: $(($datasets | ForEach-Object { (Get-Item "$stageA\user\build\$_").Length } | Measure-Object -Sum).Sum)"
 Select-String -Path "$stageA\quality.log" -Pattern '^(group|summary|memory|timing)' | ForEach-Object { $_.Line }
 
 # Group B: Optional Luna baseline comparison (requires deps\data\luna_pinyin.dict.yaml and essay.txt)
@@ -81,8 +86,8 @@ simplifier:
     Select-String -Path "$stageB\quality.log" -Pattern '^(group|summary|memory|timing)' | ForEach-Object { $_.Line }
 }
 
-# Group C: Isolated learning checks on v2.1.0 compiled tables
-$stageC = Join-Path $work 'v210-learning'
+# Group C: isolated learning checks on the same Beta resources.
+$stageC = Join-Path $work 'beta-learning'
 New-Item -ItemType Directory -Force "$stageC\user\build" | Out-Null
 Copy-Item "$stageA\NineKeyTsf.exe","$stageA\rime.dll","$stageA\quality.tsv" $stageC
 Copy-Item "$stageA\shared" "$stageC\shared" -Recurse

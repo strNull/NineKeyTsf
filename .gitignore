@@ -8,6 +8,9 @@
 *.user
 Thumbs.db
 *.userdb/
+*.userdb-backup-*/
+*.userdb.txt
+nine_key_terms.tsv
 nine_key_phrases.txt
 *.private.tsv
 *.gram

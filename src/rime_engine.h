@@ -77,6 +77,7 @@ private:
     RimeSessionId session_ = 0;
     RimeSessionId readingSession_ = 0;
     std::wstring learningLockPath_;
+    std::wstring aliasDictionaryPath_;
     HANDLE learningLock_ = INVALID_HANDLE_VALUE;
     bool selectedPrefix_ = false;
     unsigned long long inputGeneration_ = 0;

@@ -1,0 +1,61 @@
+r"""Offline regression test, run with disposable profiles only.
+
+Build from an x64 MSVC developer prompt in a scratch directory:
+  cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline]
+
+RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
+for beta.1, where all three short forms remain off the first page even after
+successful full spelling commits. This fixture is not an accuracy corpus.
+"""
+import argparse
+import os
+from pathlib import Path
+import subprocess
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    for name in ("exe", "run", "work"):
+        parser.add_argument(name, type=Path)
+    parser.add_argument("--baseline", action="store_true")
+    args = parser.parse_args()
+    exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
+    for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
+        if key in os.environ:
+            for app in ("NineKeyTsf", "NineKeyTsfBeta"):
+                reserved = (Path(os.environ[key]) / app).resolve()
+                if any(p == reserved or reserved in p.parents for p in (exe, run, work)):
+                    parser.error("Use isolated build and test directories")
+    if work == run or run in work.parents or work in run.parents or work.exists():
+        parser.error("Work must be a new directory separate from the prepared build")
+    if not all(p.is_file() for p in (exe, run / "rime.dll", run / "user/build/nine_key_probe.schema.yaml")):
+        parser.error("Missing worker or prepared runtime")
+    work.mkdir(parents=True)
+
+    def invoke(folder, action):
+        print(f"{folder.name}: {action}", flush=True)
+        with (folder / "rime.log").open("ab") as log:
+            subprocess.run([exe, run, action], cwd=folder, check=True, stderr=log, timeout=90)
+
+    for action in ("reject", "private", "interrupt", "train"):
+        folder = work / action
+        profile = folder / "profile"
+        profile.mkdir(parents=True)
+        invoke(folder, action)
+        # Always cross a process boundary, including for the negative controls.
+        invoke(folder, "learned" if action == "train" and not args.baseline else "cold")
+        if not args.baseline and (profile / "nine_key_alias.userdb").exists() != (action == "train"):
+            raise RuntimeError(f"Unexpected alias storage after {action}")
+        if action == "train":
+            if not args.baseline:
+                invoke(folder, "correct")
+                invoke(folder, "corrected")
+            with (profile / "nine_key_phrases.txt").open("x", encoding="utf-8") as phrases:
+                phrases.write("固定短语\t2526\t1\n")
+            invoke(folder, "custom")
+    print("Alias regression checks passed")
+
+
+if __name__ == "__main__":
+    main()

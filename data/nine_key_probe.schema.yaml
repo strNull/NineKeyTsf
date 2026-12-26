@@ -3,7 +3,7 @@
 schema:
   schema_id: nine_key_probe
   name: Nine-key TSF probe
-  version: "2.1"
+  version: "2.2.0-beta.2"
 
 switches:
   - name: simplification
@@ -13,7 +13,7 @@ engine:
   processors: [speller, selector, navigator, express_editor]
   segmentors: [abc_segmentor, fallback_segmentor]
   translators: [script_translator, table_translator@nine_key_phrases]
-  filters: [simplifier, uniquifier]
+  filters: [simplifier, "lua_filter@*nine_key", uniquifier]
 
 grammar:
   language: wanxiang-lts-zh-hans
@@ -69,6 +69,13 @@ nine_key_phrases:
   enable_completion: false
   enable_sentence: false
   initial_quality: 10
+
+# Auxiliary Rime memory for accepted 3–6 character words. Keep numeric
+# aliases out of the normal pinyin lexicon and manual stabledb phrases.
+nine_key_alias:
+  dictionary: ""
+  user_dict: nine_key_alias
+  enable_user_dict: true
 
 simplifier:
   option_name: simplification
