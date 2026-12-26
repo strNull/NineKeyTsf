@@ -45,6 +45,12 @@ def section(text, mode, licenses, files):
                 output.append(f'File /oname={name} placeholder.txt')
         elif line == r'WriteUninstaller "$INSTDIR\Uninstall.exe"':
             output.append('File /oname=Uninstall.exe placeholder.txt')
+        elif line == r'WriteUninstaller "$INSTDIR\${RUNTIME}\Uninstall.exe"':
+            files.add(Path("Uninstall.exe"))
+            output.extend([r'SetOutPath "$INSTDIR\${RUNTIME}"', 'File /oname=Uninstall.exe placeholder.txt',
+                           'SetOutPath "$INSTDIR"'])
+        elif line == r'Delete "$INSTDIR\${RUNTIME}\Uninstall.exe"':
+            output.append(r'Rename "$INSTDIR\${RUNTIME}\Uninstall.exe" "$EXEDIR\failed-${RUNTIME}.exe"')
         elif line == r'RMDir /r /REBOOTOK "$INSTDIR\${RUNTIME}"':
             # Quarantine instead of deleting files or scheduling reboot work.
             output.append(r'Rename "$INSTDIR\${RUNTIME}" "$EXEDIR\removed-${RUNTIME}"')
@@ -70,6 +76,7 @@ def section(text, mode, licenses, files):
             if match[2]:
                 output.append(f'StrCpy {match[2]} $Result')
         elif line in (r'ExecShellWait "runas" "$EXEPATH" "/MACHINE /S" SW_SHOWNORMAL',
+                      r'ExecShellWait "runas" "$INSTDIR\${RUNTIME}\Uninstall.exe" "/MACHINE /S _?=$INSTDIR" SW_SHOWNORMAL',
                       r'ExecShellWait "runas" "$INSTDIR\Uninstall.exe" "/MACHINE /S _?=$INSTDIR" SW_SHOWNORMAL'):
             output.append('!insertmacro MachineCall ' + mode)
         else:
@@ -148,7 +155,9 @@ class Scenario:
         assert self.config["APP"]["displayversion"] == version
         assert self.config["APP"]["installlocation"] == str(self.beta)
         assert self.config["tip"]["path"] == str(runtime / "NineKeyTip-ui.dll")
-        assert (self.beta / "Uninstall.exe").exists()
+        uninstaller = runtime / "Uninstall.exe" if Path("Uninstall.exe") in files else self.beta / "Uninstall.exe"
+        assert uninstaller.exists()
+        assert self.config["APP"]["uninstallstring"].strip('"') == str(uninstaller)
         return runtime
 
 
@@ -195,6 +204,21 @@ def main(work, baseline):
     assert not test.invoke(new, "remove") and not test.enabled and not test.beta.exists()
     assert "APP" not in test.config and "tip" not in test.config
 
+    if not baseline:
+        test = Scenario(work, "reboot", nonce)
+        old_path = test.beta / "Uninstall.exe"
+        old_path.parent.mkdir(parents=True)
+        old_path.write_bytes(b"queued-by-beta1")
+        assert not test.invoke(new)
+        runtime = test.installed(new)
+        assert old_path.read_bytes() == b"queued-by-beta1"
+        assert not test.invoke(new, "remove")
+        runtime.mkdir(parents=True, exist_ok=True)
+        icon = runtime / "Uninstall.exe"
+        icon.write_bytes(b"pending-removal")
+        assert test.invoke(new) and not test.calls and not test.enabled
+        assert icon.read_bytes() == b"pending-removal"
+
     faults = ["cancel", "check", "register", "metadata", "enable"]
     if not baseline:
         faults.append("generation")
@@ -237,7 +261,8 @@ def main(work, baseline):
         if fault == "cancel":
             assert not test.enabled and "unregister" not in test.calls
             assert not test.invoke(new) and test.enabled
-        retryable = rc and "APP" in test.config and (test.beta / "Uninstall.exe").is_file()
+        retryable = (rc and "APP" in test.config and
+                     Path(test.config["APP"]["uninstallstring"].strip('"')).is_file())
         expect(retryable, "Failed uninstall lost its recovery entry: " + fault)
         if retryable:
             assert not test.invoke(new, "remove") and not test.enabled and not test.beta.exists()

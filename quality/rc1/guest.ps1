@@ -1,5 +1,5 @@
 # Restricted to the throwaway VM. Never use this for a personal installation.
-param([Parameter(Mandatory)][ValidateSet('Prepare','Previous','Upgrade','Finish')][string]$Stage)
+param([Parameter(Mandatory)][ValidateSet('Prepare','Previous','Upgrade','Fresh','Finish')][string]$Stage)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
     $env:GITHUB_REPOSITORY -ne 'strNull/NineKeyTsf' -or $env:GITHUB_REF -ne 'refs/heads/qa/rc1-acceptance' -or
@@ -30,12 +30,26 @@ function Invoke-GuestProgram([string]$File, [string]$Options, [int]$Expected = 0
     if ($proc.ExitCode -ne $Expected) { throw 'Unexpected installer result' }
     Assert-Retention
 }
+function Get-RemovalPath([string]$Expected) {
+    if ($Expected -eq $old) { return "$root\Uninstall.exe" }
+    return "$root\v$Expected\Uninstall.exe"
+}
+function Get-Queue {
+    $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+    $pending = (Get-ItemProperty $key -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations
+    @($pending) -like "*\NineKeyTsfBeta*"
+}
 function Assert-Registration([string]$Expected) {
     $info = Get-ItemProperty -LiteralPath $reg
     $dir = "$root\v$Expected"
+    $remove = Get-RemovalPath $Expected
     if ($info.DisplayVersion -ne $Expected -or $info.InstallLocation -ne $root -or
         (Get-Item -LiteralPath $com).GetValue('') -ne "$dir\NineKeyTip-ui.dll" -or
-        !(Test-Path -LiteralPath "$root\Uninstall.exe")) { throw 'Registration mismatch' }
+        $info.UninstallString -ne ('"' + $remove + '"') -or
+        !(Test-Path -LiteralPath $remove)) { throw 'Registration mismatch' }
+    if ((Get-Queue) -like "*$remove" -or (Get-Queue) -like "*$dir\*") {
+        throw 'A registered file is queued for removal'
+    }
     Invoke-GuestProgram "$dir\TipSetupActions.exe" /check
     Write-Host "RC_REGISTERED version=$Expected"
 }
@@ -50,22 +64,25 @@ function Remove-GuestBeta([string]$Expected) {
             }
         }
     }
-    Invoke-GuestProgram "$root\Uninstall.exe" /S
+    Invoke-GuestProgram (Get-RemovalPath $Expected) /S
     if ((Test-Path $reg) -or (Test-Path $com)) { throw 'Uninstall left registration in place' }
-    $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
-    $pending = @((Get-ItemProperty $key -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations)
-    foreach ($p in ($pending -like "*\NineKeyTsfBeta*")) { Write-Host "RC_QUEUED item=$p" }
+    $pending = @(Get-Queue)
+    foreach ($p in $pending) { Write-Host "RC_QUEUED item=$p" }
+    $remove = Get-RemovalPath $Expected
+    if ((Test-Path $remove) -and !($pending -like "*$remove")) { throw 'Uninstaller left without cleanup' }
     if (Test-Path $runtime) {
         $left = @(Get-ChildItem $runtime -Recurse -File -Force)
         Write-Host "RC_REMAINS count=$($left.Count) names=$($left.Name -join ',')"
         $queued = @($pending | Where-Object { $_ -like "*\NineKeyTsfBeta\v$Expected*" })
         Write-Host "RC_REBOOT deferred=$($queued.Count)"
         foreach ($f in $left) {
+            if ($f.Name -notin 'NineKeyTip-ui.dll','rime.dll','Uninstall.exe') {
+                throw 'An unexpected runtime file remains'
+            }
             if (!($queued -like "*$($f.FullName)")) { throw 'Unscheduled runtime file remains' }
         }
         if (!$queued.Count) { throw 'Runtime left in place' }
         Write-Host '::warning::Guest has deferred cleanup. Verify on reboot before release.'
-        [IO.File]::WriteAllText("$flag-reboot", $Expected)
     }
     Write-Host "RC_REMOVED version=$Expected sentinels=preserved"
 }
@@ -93,6 +110,10 @@ Assert-Retention
 if ($Stage -eq 'Previous') {
     Invoke-GuestProgram $prior /S
     Assert-Registration $old
+} elseif ($Stage -eq 'Fresh') {
+    Invoke-GuestProgram $candidate /S
+    Assert-Registration $version
+    [IO.File]::WriteAllText("$flag-fresh", $version)
 } elseif ($Stage -eq 'Upgrade') {
     Assert-Registration $old
     Invoke-GuestProgram $candidate /S 1
@@ -116,15 +137,24 @@ if ($Stage -eq 'Previous') {
     Write-Host 'RC_RETRY missing-model=blocked valid-retry=passed'
     [IO.File]::WriteAllText("$flag-upgraded", $version)
 } else {
-    if (!(Test-Path "$flag-upgraded")) {
+    if (!(Test-Path "$flag-upgraded") -and !(Test-Path "$flag-fresh")) {
         if (Test-Path $reg) { Remove-GuestBeta (Get-ItemProperty $reg).DisplayVersion }
         throw 'Upgrade did not complete'
     }
     Remove-GuestBeta $version
-    if (Test-Path "$flag-reboot") { throw 'Reboot cleanup requires separate verification before rollback' }
-    Invoke-GuestProgram $prior /S
-    Assert-Registration $old
-    Remove-GuestBeta $old
-    if (Test-Path "$flag-reboot") { throw 'Reboot cleanup requires separate verification' }
-    Write-Host 'RC_LIFECYCLE PASS'
+    if (Test-Path (Get-RemovalPath $version)) {
+        Invoke-GuestProgram $candidate /S 1
+        if ((Test-Path $reg) -or (Test-Path $com)) { throw 'Reused pending files' }
+        Write-Host 'RC_PENDING same-version-install=blocked'
+    }
+    if (Test-Path "$flag-fresh") {
+        # A machine where Beta.1 has never been installed has no pending
+        # deletions for its legacy uninstaller. Never reuse queued paths.
+        if ((Get-Queue) -like "*\NineKeyTsfBeta\Uninstall.exe") { throw 'Unsafe rollback path' }
+        Invoke-GuestProgram $prior /S
+        Assert-Registration $old
+        Remove-GuestBeta $old
+        Write-Host 'RC_ROLLBACK checked'
+    }
+    Write-Host 'RC_LIFECYCLE registration-and-removal=PASS reboot=unverified'
 }

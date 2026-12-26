@@ -36,7 +36,6 @@ struct Target {
             TerminateProcess(process.hProcess, 0);
             WaitForSingleObject(process.hProcess, 2000);
         }
-        CloseHandle(process.hThread);
         CloseHandle(process.hProcess);
     }
     bool mine(HWND w) const {
@@ -47,7 +46,7 @@ struct Target {
     bool focused() const {
         GUITHREADINFO gui{ sizeof(GUITHREADINFO) };
         if (!mine(main) || GetForegroundWindow() != main ||
-            !GetGUIThreadInfo(0, &gui) || !mine(gui.hwndFocus) ||
+            !GetGUIThreadInfo(0, &gui) || !gui.hwndFocus || !mine(gui.hwndFocus) ||
             GetAncestor(gui.hwndFocus, GA_ROOT) != main) return false;
         if (!browser) return gui.hwndFocus == edit;
         wchar_t title[128]{};
@@ -65,7 +64,7 @@ struct Target {
         if (GetForegroundWindow() != main) SetForegroundWindow(main);
         if (!browser) {
             GUITHREADINFO gui{ sizeof(GUITHREADINFO) };
-            if (!GetGUIThreadInfo(0, &gui) || !mine(gui.hwndFocus)) return false;
+            if (!GetGUIThreadInfo(0, &gui) || !gui.hwndFocus || !mine(gui.hwndFocus)) return false;
             wchar_t cls[64]{};
             GetClassNameW(gui.hwndFocus, cls, ARRAYSIZE(cls));
             if (_wcsicmp(cls, L"Edit") && _wcsicmp(cls, L"RICHEDIT50W") && _wcsicmp(cls, L"RichEdit20W"))
@@ -157,6 +156,8 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
         printf("RC_UI reason=launch error=%lu\n", GetLastError());
         return 2;
     }
+    CloseHandle(test.process.hThread);
+    test.process.hThread = nullptr;
     for (int i = 0; i < 60 && !test.ready(); ++i) pump(100);
     if (!test.matches(L"", L"blank")) { puts("RC_UI reason=no-focused-empty-control"); return 2; }
 

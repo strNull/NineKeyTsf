@@ -58,6 +58,13 @@ FunctionEnd
 Section "九键拼音 Beta"
     ${If} $Machine != 1
     ${AndIf} $Machine != 2
+        ReadRegStr $0 HKLM "${APP_KEY}" "InstallLocation"
+        ${If} $0 == ""
+        ${AndIf} ${FileExists} "$INSTDIR\${RUNTIME}\Uninstall.exe"
+            MessageBox MB_ICONSTOP "该版本仍有待清理的文件，请先重启 Windows 再安装。若重启后仍有此提示，请保留文件并反馈。" /SD IDOK
+            SetErrorLevel 1
+            Abort
+        ${EndIf}
         ; ExecShellWait only tells us that the elevated process launched.
         ; Registry paths can already match a failed same-version retry.
         ReadRegStr $3 HKLM "${APP_KEY}" "InstallGeneration"
@@ -96,6 +103,14 @@ Section "九键拼音 Beta"
     ReadRegStr $0 HKLM "${APP_KEY}" "InstallLocation"
     ReadRegStr $1 HKLM "${APP_KEY}" "DisplayVersion"
     StrCpy $5 0
+    ; The running machine uninstaller remains here until Windows reboots.
+    ; A new installation must never reuse its pending deletion path.
+    ${If} $Machine == 1
+    ${AndIf} $0 == ""
+    ${AndIf} ${FileExists} "$INSTDIR\${RUNTIME}\Uninstall.exe"
+        SetErrorLevel 1
+        Abort
+    ${EndIf}
     ${If} $Machine == 1
     ${AndIf} $0 != ""
         ${If} $0 != "$INSTDIR"
@@ -176,14 +191,21 @@ RegisterTip:
         Abort
     ${EndIf}
     ClearErrors
-    WriteUninstaller "$INSTDIR\Uninstall.exe"
+    ; Pre-RC uninstallers queue the unversioned path for removal on reboot.
+    WriteUninstaller "$INSTDIR\${RUNTIME}\Uninstall.exe"
     ${If} ${Errors}
+        ${If} $5 == 0
+            Delete "$INSTDIR\${RUNTIME}\Uninstall.exe"
+        ${EndIf}
         SetErrorLevel 1
         Abort
     ${EndIf}
     StrCpy $0 -1
     ExecWait '"$INSTDIR\${RUNTIME}\TipSetupActions.exe" /register' $0
     ${If} $0 != 0
+        ${If} $5 == 0
+            Delete "$INSTDIR\${RUNTIME}\Uninstall.exe"
+        ${EndIf}
         SetErrorLevel 1
         Abort
     ${EndIf}
@@ -193,7 +215,7 @@ RegisterTip:
     WriteRegStr HKLM "${APP_KEY}" "DisplayName" "九键拼音 Beta"
     WriteRegStr HKLM "${APP_KEY}" "DisplayVersion" "${APP_VERSION}"
     WriteRegStr HKLM "${APP_KEY}" "InstallLocation" "$INSTDIR"
-    WriteRegStr HKLM "${APP_KEY}" "UninstallString" '"$INSTDIR\Uninstall.exe"'
+    WriteRegStr HKLM "${APP_KEY}" "UninstallString" '"$INSTDIR\${RUNTIME}\Uninstall.exe"'
     WriteRegDWORD HKLM "${APP_KEY}" "NoModify" 1
     WriteRegDWORD HKLM "${APP_KEY}" "NoRepair" 1
     ${If} ${Errors}
@@ -207,6 +229,7 @@ RegisterTip:
         ${If} $5 == 0
             ExecWait '"$INSTDIR\${RUNTIME}\TipSetupActions.exe" /unregister'
             DeleteRegKey HKLM "${APP_KEY}"
+            Delete "$INSTDIR\${RUNTIME}\Uninstall.exe"
         ${EndIf}
         SetErrorLevel 1
         Abort
@@ -245,7 +268,7 @@ Section "Uninstall"
         ClearErrors
         ; Avoid the normal uninstaller's temp-copy handoff so the process
         ; handle stays valid until system removal has finished.
-        ExecShellWait "runas" "$INSTDIR\Uninstall.exe" "/MACHINE /S _?=$INSTDIR" SW_SHOWNORMAL
+        ExecShellWait "runas" "$INSTDIR\${RUNTIME}\Uninstall.exe" "/MACHINE /S _?=$INSTDIR" SW_SHOWNORMAL
         ${If} ${Errors}
             MessageBox MB_ICONSTOP "未能启动管理员卸载。当前用户的 Beta 已停用，可以重试卸载，或重新运行同版安装程序恢复启用。" /SD IDOK
             SetErrorLevel 1
@@ -258,6 +281,9 @@ Section "Uninstall"
             MessageBox MB_ICONSTOP "未完成系统卸载，可以稍后重试。" /SD IDOK
             SetErrorLevel 1
             Abort
+        ${EndIf}
+        ${If} ${FileExists} "$INSTDIR\${RUNTIME}\Uninstall.exe"
+            MessageBox MB_ICONINFORMATION "九键拼音 Beta 已注销。部分文件将在重启后清理，请先重启 Windows 再重装同一版本。个人词库已保留。" /SD IDOK
         ${EndIf}
         Return
     ${EndIf}
@@ -277,6 +303,5 @@ Section "Uninstall"
         Abort
     ${EndIf}
     RMDir /r /REBOOTOK "$INSTDIR\${RUNTIME}"
-    Delete /REBOOTOK "$INSTDIR\Uninstall.exe"
     RMDir /REBOOTOK "$INSTDIR"
 SectionEnd
