@@ -53,9 +53,17 @@ class Worker:
         self.send(command)
         return self.reply(command.split(" ", 1)[0])
 
-    def finish(self, crash=False):
-        self.send("crash" if crash else "quit")
-        if self.child.wait(timeout=30) != (42 if crash else 0):
+    def finish(self, crash=False, force=False):
+        if force and crash:
+            if self.child.poll() is not None:
+                raise RuntimeError("Worker exited before interruption")
+            # Only the synthetic child we own, while holding the lease.
+            self.child.kill()
+            expected = 1  # Windows subprocess.kill uses TerminateProcess.
+        else:
+            self.send("crash" if crash else "quit")
+            expected = 42 if crash else 0
+        if self.child.wait(timeout=30) != expected:
             raise RuntimeError(f"Unexpected exit from worker {self.slot}")
         self.close()
 
@@ -98,7 +106,7 @@ def run(args):
         a, b, c = workers
         preference(c, "hold")
         action(a, "blocked")
-        c.finish(crash=True)
+        c.finish(crash=True, force=args.force_exit)
         crashes += 1
         preference(a, "check")  # Immediately try again in the same previously denied process.
         preference(b, "check")
@@ -176,7 +184,8 @@ def run(args):
             out.writerow([name, len(values), *(values[math.ceil(len(values) * p) - 1] for p in (.5, .95, .99, 1)),
                           sum(t > 50000 for t in values)])
     summary = dict(elapsed_s=round(elapsed, 3), rounds=rounds, digits=digits, crashes=crashes,
-                   preference_checks=probes, pause_ms=args.pause_ms, interrupt_s=args.interrupt)
+                   preference_checks=probes, pause_ms=args.pause_ms, interrupt_s=args.interrupt,
+                   method="terminate" if args.force_exit else "crt_exit")
     with (args.work / "summary.tsv").open("x", encoding="ascii", newline="") as stream:
         out = csv.writer(stream, delimiter="\t", lineterminator="\n")
         out.writerow(summary)
@@ -191,7 +200,10 @@ if __name__ == "__main__":
     parser.add_argument("--seconds", type=int, default=30)
     parser.add_argument("--interrupt", type=int, default=900, help="seconds between simulated exits of C")
     parser.add_argument("--pause-ms", type=int, default=0, help="extra idle time after each test composition")
+    parser.add_argument("--force-exit", action="store_true", help="terminate the held child from the harness")
     args = parser.parse_args()
+    if args.force_exit and os.name != "nt":
+        parser.error("Forced exit is only supported on Windows")
     for var in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432", "ProgramFiles(x86)"):
         if var in os.environ:
             for app in ("NineKeyTsf", "NineKeyTsfBeta"):
