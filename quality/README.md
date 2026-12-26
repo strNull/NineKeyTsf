@@ -1,10 +1,43 @@
-# 可重复的九键输入质量实验（v2.1.0）
+# 九键输入回归与质量评测
 
-先按项目 README 准备依赖并运行 `build.cmd`。本目录包含 300 条 9 类固定测试语料（[corpus.tsv](corpus.tsv)）和独立个人学习样本（[personal.tsv](personal.tsv)），两者互不重叠：
+## v2.2.0-beta.1 引擎回归
+
+按项目 README 准备依赖，在 x64 MSVC 开发者命令行中打开 PowerShell，进入仓库根目录。先构建并部署仓库内的测试资源，无需注册 TSF 或安装输入法。
+
+```powershell
+.\build.cmd
+if ($LASTEXITCODE) { throw 'Build failed' }
+& .\run\NineKeyTsf.exe --deploy | Out-Null
+if ($LASTEXITCODE) { throw 'Deploy failed' }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\quality\run-regressions.ps1 -Measure
+```
+
+[引擎回归](recovery.cpp)使用单独的会话词库、共享学习词库和一条合成短语。检查拒绝写入后的页码与高亮、分段确认、拼音约束和预览、写入回调期间的新输入、拒写与成功写入对词频的影响，以及短语的精确匹配。源码中 `64426` 等数字是 Rime 内部电话编码。该测试通过回调模拟宿主写入，无法代替真实应用的兼容性测试。
+
+脚本每次在 `%TEMP%` 下新建随机目录，输出目录名，结束后可删除该目录。省略 `-Measure` 可只跑引擎回归。加上此参数会额外复制模型和预编译资源，在独立进程中用项目的 `VerifyInputQuality` 评测 [126 条合成语料](holdout.tsv)，明细见该目录的 `quality.log`。两项测试都不读取已安装输入法的个人词库。
+
+| 组别 | 样本 | 首选确认 | 首行 | 首屏 |
+| --- | ---: | ---: | ---: | ---: |
+| 聊天短语 | 18 | 14 | 16 | 17 |
+| 日常句子 | 18 | 13 | 13 | 13 |
+| 技术讨论 | 18 | 9 | 9 | 9 |
+| 长句 | 18 | 7 | 7 | 7 |
+| 编程术语 | 18 | 16 | 18 | 18 |
+| 技术简拼 | 18 | 0 | 2 | 4 |
+| 技术混拼 | 18 | 3 | 4 | 7 |
+| 合计 | 126 | 62 | 69 | 75 |
+
+上表为 v2.2.0-beta.1 使用全新词库的结果，前五组采用全拼。各组使用不同目标，不能据此直接比较同一词的不同拼法。语料在首次评测前独立编写，每组等权，不能推算个人日常免导航比例。后续若据此调参，应保留本集做回归，另取新样本评估泛化。
+
+可选运行 `python -X utf8 .\quality\validate_holdout.py`，用项目中的万象单字读音表检查拼音、简拼、混拼规则，同时检查分组和与另外两份测试集的目标去重。多音字在具体语境中的读音仍需人工核对。
+
+## 词库对照与学习测试
+
+完成上面的构建与部署后，可使用 300 条 9 类固定测试语料（[corpus.tsv](corpus.tsv)）和独立学习样本（[personal.tsv](personal.tsv)）。两者互不重叠。
 
 - `高频`（60）、`长词`（40）、`短句`（35）、`长句`（30）、`开发`（40）、`简拼`（30）、`混拼`（20）、`歧义`（25）、`低频`（20）。
 
-运行基线与对照实验：
+以下命令运行基线与对照实验。脚本沿用历史目录名 `v210`，实际运行当前构建的程序和词库。
 
 ```powershell
 powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\quality\run-comparison.ps1
@@ -13,6 +46,12 @@ powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\quality\run-comparison
 脚本在 `build\quality-<随机值>` 中创建隔离测试目录，不访问已安装输入法的个人词库（`%LOCALAPPDATA%\NineKeyTsf\profile`）。编译和推理均在本地离线完成。每组 TSV 明细写入 `quality.log`，按组及总体输出 `top1`、`top8`、`top64`、`input-keys-mean`、`select-keys-mean`、`keys-mean`、`disambiguation`、`empty`、`mean-ms`、`p95-ms` 和 `peak-working-set-MiB`。
 
 ## 指标口径
+
+v2.2.0-beta.1 新增 `keypad` 汇总行。保留原来 `case` 的十列，方便与旧报告逐项对照。
+
+- `confirmed` 要求目标排第一、默认高亮在首项、解码器仅写入一次且内容完全一致、提交后无剩余编码或候选。此项使用模拟写入回调，不会训练个人词库。
+- `top4` 是第一行，`second-row` 是第 5 至 8 项，`first-screen` 是两行合计，`outside` 为首屏未找到的样本数。
+- `nav-keys-on-first-screen` 是首屏命中样本用右手从第 1 项出发、按需用一次加号再按乘号移动到目标列的额外按键总数，未计最后的确认。除以 `first-screen` 得条件平均值。首屏外的样本单列，不能按零次计入平均。
 
 - 排名从 1 开始，`0` 表示直接候选前 64 项未命中；平均排名只统计命中样本。
 - 估算按键为编码、翻页和数字确认之和；未直接命中时尝试一次可见拼音约束并计入移动/确认开销。

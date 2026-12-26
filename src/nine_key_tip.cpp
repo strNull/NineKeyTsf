@@ -152,9 +152,9 @@ public:
             }
         }
         const HRESULT end = composition ? composition->EndComposition(cookie) : S_FALSE;
-        fwprintf(log_, L"edit-session start=0x%08lx composition=%d insert=0x%08lx "
-                      L"end=0x%08lx chars=%zu\n",
-                 start, !!composition, hr, end, text_.size());
+        if (log_) fwprintf(log_, L"edit-session start=0x%08lx composition=%d insert=0x%08lx "
+                                 L"end=0x%08lx chars=%zu\n",
+                           start, !!composition, hr, end, text_.size());
         return FAILED(hr) ? hr : end;
     }
 
@@ -225,8 +225,9 @@ private:
 
 NineKeyTip::NineKeyTip(RimeEngine& engine, FILE* log) : engine_(engine), log_(log) {}
 
+// Only the diagnostic host supplies a log. The in-process TIP has no trace sink.
 NineKeyTip::NineKeyTip(std::shared_ptr<NativeSession> session)
-    : native_(std::move(session)), engine_(native_->engine), log_(native_->log) {}
+    : native_(std::move(session)), engine_(native_->engine), log_(nullptr) {}
 
 NineKeyTip::~NineKeyTip() = default;
 
@@ -263,10 +264,7 @@ HRESULT NineKeyTip::ActivateEx(ITfThreadMgr* manager, TfClientId client, DWORD f
     if (!manager || client == TF_CLIENTID_NULL) return E_INVALIDARG;
     if (manager_) return E_UNEXPECTED;
     secure_ = (flags & (TF_TMAE_SECUREMODE | TF_TMAE_UIELEMENTENABLEDONLY)) != 0;
-    if (native_ && secure_) {
-        fwprintf(log_, L"TIP activation declined: flags=0x%08lx\n", flags);
-        return E_FAIL;
-    }
+    if (native_ && secure_) return E_FAIL;
     if (native_ && !native_->Start()) return E_FAIL;
     manager_ = manager;
     client_ = client;
@@ -278,8 +276,8 @@ HRESULT NineKeyTip::ActivateEx(ITfThreadMgr* manager, TfClientId client, DWORD f
             IID_ITfThreadMgrEventSink, static_cast<ITfThreadMgrEventSink*>(this), &focusCookie_);
     }
     if (SUCCEEDED(hr)) hr = keys_->AdviseKeyEventSink(client_, this, TRUE);
-    fwprintf(log_, L"%ls AdviseKeyEventSink=0x%08lx client=%lu flags=0x%08lx\n",
-             native_ ? L"TIP ActivateEx" : L"TSF", hr, client_, flags);
+    if (log_) fwprintf(log_, L"TSF AdviseKeyEventSink=0x%08lx client=%lu flags=0x%08lx\n",
+                       hr, client_, flags);
     nativeSink_ = SUCCEEDED(hr);
     if (native_ && nativeSink_) {
         native_->panel.SetAnchorProvider([this](RECT& rect) {
@@ -313,7 +311,7 @@ HRESULT NineKeyTip::Deactivate() {
 }
 
 HRESULT NineKeyTip::OnSetFocus(BOOL foreground) {
-    fwprintf(log_, L"TSF sink focus=%d\n", foreground);
+    if (log_) fwprintf(log_, L"TSF sink focus=%d\n", foreground);
     if (!foreground) ResetFocus();
     return S_OK;
 }
@@ -406,8 +404,8 @@ bool NineKeyTip::WantsKey(ITfContext* context, WPARAM vk, LPARAM flags) const {
     if (composingContext_.Get() != context) return false;
     if (CandidateNumber(vk, scan)) return !symbols_ && !candidates_.items.empty();
     if (MainSpace(vk, scan))
-        return !symbols_ && !candidates_.readingActive &&
-               candidates_.highlighted < candidates_.items.size();
+        return !symbols_ && (candidates_.readingActive ||
+                             candidates_.highlighted < candidates_.items.size());
     return (!symbols_ && candidates_.codeCount && (scan == 0x147 || scan == 0x14f)) ||
            EraseKey(scan) || scan == 0x01 ||
            scan == 0x14b || scan == 0x14d || scan == 0x148 ||
@@ -431,11 +429,16 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
     const auto scan = Scan(flags);
     if (native_) ObserveNative(context, vk);
     if (CommitBeforePassthrough(context, vk, flags)) {
-        if (!native_ || native_->Editable(context, client_)) {
-            SelectChinese(context, candidates_.highlighted, true);
+        *eaten = FALSE;
+        if (!native_ || (native_->Editable(context, client_) && IsCurrent(context))) {
+            // Keep the restored choice ahead of the Latin key. A rejected
+            // edit must not let that key (or auto-repeat) jump the queue.
+            if (!SelectChinese(context, candidates_.highlighted, true)) {
+                *eaten = TRUE;
+                handledDown_[scan] = true;
+            }
             if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
         } else Clear();
-        *eaten = FALSE;
         return S_OK;
     }
     *eaten = WantsKey(context, vk, flags);
@@ -463,8 +466,6 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
             !numeric_ && !modified_ && composingContext_.Get() == context &&
             IsCurrent(context)) {
             Navigate(effectiveArrow ? effectiveArrow : scan);
-            if (native_) fwprintf(log_, L"TIP move repeat page=%zu index=%zu count=%zu\n",
-                                 candidates_.page, candidates_.highlighted, candidates_.items.size());
             if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
         } else if ((KeypadMinus(vk, scan) || (candidates_.readingActive && EraseKey(scan))) &&
                    !numeric_ && !modified_ && IsCurrent(context) &&
@@ -520,7 +521,6 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
             if (candidates_.readingIndex < candidates_.readings.size()) {
                 const auto reading = candidates_.readings[candidates_.readingIndex];
                 const bool constrained = engine_.ConstrainReading(reading);
-                if (native_) fwprintf(log_, L"TIP pinyin constraint=%d\n", constrained);
                 if (constrained) {
                     candidates_.readingActive = false;
                     Refresh(true);
@@ -538,12 +538,8 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
     } else if (scan == 0x149 || scan == 0x151) {
         if (candidates_.readingActive) NavigateReading(scan);
         else TurnPage(scan == 0x149);
-        if (native_) fwprintf(log_, L"TIP page=%zu index=%zu count=%zu\n",
-                             candidates_.page, candidates_.highlighted, candidates_.items.size());
     } else if (Arrow(scan) || keypadArrow) {
         Navigate(keypadArrow ? keypadArrow : scan);
-        if (native_) fwprintf(log_, L"TIP move page=%zu index=%zu count=%zu\n",
-                             candidates_.page, candidates_.highlighted, candidates_.items.size());
     } else if (EraseKey(scan)) {
         EraseCode(scan == 0x153);
     } else if (digit) {
@@ -674,7 +670,6 @@ void NineKeyTip::EraseCode(bool forward) {
         engine_.EraseLastCode();
         Refresh(true);
     }
-    if (native_) fwprintf(log_, L"TIP erase remaining-preedit=%d\n", !candidates_.preedit.empty());
 }
 
 void NineKeyTip::EditReading(char insertion, bool forward) {
@@ -686,10 +681,11 @@ void NineKeyTip::EditReading(char insertion, bool forward) {
     Refresh(true);
 }
 
-void NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrough) {
-    if (index >= candidates_.items.size()) return;
-    const bool learn = !passthrough && (!native_ || native_->AllowsLearning());
-    engine_.Confirm(index, learn, [&](const std::wstring& text) {
+bool NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrough) {
+    if (index >= candidates_.items.size()) return false;
+    bool attempted = false;
+    const auto write = [&](const std::wstring& text) {
+        attempted = true;
         if (!IsCurrent(context)) return false;
         const auto insertion = text + pendingPunctuation_;
         // Avoid starting a transitory composition when a classic Edit must
@@ -698,8 +694,17 @@ void NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrou
                               EditDocument(context, insertion);
         if (inserted) pendingPunctuation_.clear();
         return inserted;
-    });
-    if (composingContext_.Get() == context) Refresh(true);
+    };
+    const bool learn = !passthrough && (!native_ || native_->AllowsLearning());
+    const bool accepted = engine_.Confirm(index, learn, write);
+    if (composingContext_.Get() == context) {
+        Refresh(true);
+        if (!accepted && candidates_.codeCount) {
+            if (attempted) candidates_.notice = L"未写入，请重试";
+            else if (passthrough) candidates_.notice = L"请选完中文后重按原键";
+        }
+    }
+    return accepted;
 }
 
 void NineKeyTip::InsertPunctuation(ITfContext* context, const std::wstring& punctuation) {
@@ -829,8 +834,6 @@ void NineKeyTip::SyncPreviewReading() {
     candidates_.readingsExpanded = expanded;
     candidates_.codeCaret = std::min(caret, candidates_.codeCount);
     if (candidates_.initialLetters.empty()) candidates_.initialLetters = initialLetters;
-    if (native_) fwprintf(log_, L"TIP pinyin preview=%hs page=%zu count=%zu\n",
-                         reading.spelling.c_str(), candidates_.page, candidates_.items.size());
 }
 
 void NineKeyTip::DispatchNativeNav(unsigned arrowScan) {
@@ -894,24 +897,23 @@ bool NineKeyTip::EditDocument(ITfContext* context, const std::wstring& text) {
     const HRESULT hr = context->RequestEditSession(client_, edit.Get(),
                                                    TF_ES_SYNC | TF_ES_READWRITE, &result);
     if (native_) {
-        fwprintf(log_, L"TSF %ls RequestEditSession=0x%08lx result=0x%08lx\n",
-                 text.empty() ? L"backspace" : L"commit", hr, result);
         if (text.empty() && hr == S_OK && result == S_FALSE && edit->HasNoPrecedingRange() &&
             IsCurrent(context)) {
-            const bool deleted = NativeSession::BackspaceStandardEdit(target_);
-            fwprintf(log_, L"TIP standard-Edit backspace=%d\n", deleted);
+            NativeSession::BackspaceStandardEdit(target_);
         }
-    } else {
+    } else if (log_) {
         fwprintf(log_, L"TSF RequestEditSession=0x%08lx result=0x%08lx editor-length=%d\n",
                  hr, result, GetWindowTextLengthW(target_));
     }
-    return SUCCEEDED(hr) && edit->Inserted();
+    // The insertion can succeed even if subsequent caret placement or
+    // composition cleanup fails. Never offer already inserted text twice.
+    return edit->Inserted();
 }
 
 void NineKeyTip::Trace(const wchar_t* phase, WPARAM vk, LPARAM flags, BOOL eaten) {
+    if (!log_) return;
     const unsigned scan = Scan(flags);
     if (!DiagnosticKey(vk, scan)) return;
-    if (native_ && ((scan >= 0x02 && scan <= 0x0b) || scan == 0x1c || scan == 0x35)) return;
     fwprintf(log_, L"%llu %ls vk=%02Ix scan=%02x e0=%d lock=%d repeat=%d up=%d eat=%d\n",
              GetTickCount64(), phase, vk, scan & 0xff, (scan & kExtended) != 0, numeric_, Repeat(flags),
              (static_cast<unsigned long>(flags) >> 31) != 0, eaten);

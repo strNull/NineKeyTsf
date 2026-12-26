@@ -8,6 +8,8 @@
 *.user
 Thumbs.db
 *.userdb/
+nine_key_phrases.txt
+*.private.tsv
 *.gram
 *.exe
 *.dll

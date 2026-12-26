@@ -510,6 +510,35 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
                      ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && tip.Options().highlighted == 0 &&
                      ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) && tip.Options().readingActive &&
                      ReplayKey(tip, keys, edit, VK_ADD, 0x4e, false) && !tip.Options().readingActive;
+    // From the unfiltered Chinese list, + then zero to three * taps must
+    // reach choices 5..8. Verify actual output, not just the highlight.
+    for (size_t col = 0; col < kCandidateColumns; ++col) {
+        tip.Clear();
+        SetWindowTextW(edit, L"");
+        ReplayCode(tip, keys, edit, L"64");
+        const auto unfiltered = tip.Options().items;
+        const auto index = kCandidateColumns + col;
+        bool reached = !tip.Options().readingActive && tip.Options().highlighted == 0 &&
+                       unfiltered.size() == kCandidatePageSize &&
+                       ReplayKey(tip, keys, edit, VK_ADD, 0x4e, false);
+        for (size_t step = 0; step < col && reached; ++step)
+            reached = ReplayKey(tip, keys, edit, VK_MULTIPLY, 0x37, false);
+        reached = reached && tip.Options().items == unfiltered && !tip.Options().readingActive &&
+                  tip.Options().highlighted == index &&
+                  ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+                  editorEquals(unfiltered[index].c_str()) && !tip.Options().codeCount;
+        fwprintf(log, L"REPLAY one-hand-position-%zu=%d\n", index + 1, reached);
+        numpadNav = reached && numpadNav;
+    }
+    tip.Clear();
+    SetWindowTextW(edit, L"");
+    ReplayCode(tip, keys, edit, L"2");
+    const bool readingSpace = ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) &&
+        tip.Options().readingActive && ReplayKey(tip, keys, edit, VK_SPACE, 0x39, false, 2) &&
+        !tip.Options().readingActive && tip.Options().codeCount == 1 &&
+        tip.Options().preedit == L"a" && editorEquals(L"");
+    fwprintf(log, L"REPLAY reading-space-no-loss=%d\n", readingSpace);
+    pass = pass && readingSpace;
     // Idle numpad / * + are routed as native arrows; NumLock ON / * - + . 0 pass through natively
     tip.Clear();
     numpadNav = numpadNav &&
@@ -659,6 +688,18 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
     const bool partialPunctuation = focusWord(L"进") && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
         editorEquals(L"") && tip.Options().codeCount != 0 && focusWord(L"货") &&
         ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) && editorEquals(L"进货");
+    tip.Clear();
+    SetWindowTextW(edit, L"");
+    ReplayCode(tip, keys, edit, L"546486");
+    unsigned latinForwarded = 0;
+    const bool partialLatin = focusWord(L"进") &&
+        ReplayKey(tip, keys, edit, 'A', 0x1e, false, 3, false, &latinForwarded) &&
+        !latinForwarded && editorEquals(L"") && tip.Options().codeCount &&
+        !tip.Options().notice.empty() && focusWord(L"货") &&
+        !ReplayKey(tip, keys, edit, 'A', 0x1e, false) && !tip.Options().codeCount &&
+        editorEquals(L"进货");
+    fwprintf(log, L"REPLAY partial-before-latin=%d\n", partialLatin);
+    pass = pass && partialLatin;
     tip.Clear();
     fwprintf(log, L"REPLAY indexed-select-page-short-page-mix=%d keypad-symbols-punctuation=%d "
                   L"partial-punctuation-kept=%d\n", indices, punctuation, partialPunctuation);

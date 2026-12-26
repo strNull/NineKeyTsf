@@ -34,6 +34,7 @@ struct Candidates {
     size_t codeCaret = 0;
     size_t codeCount = 0;
     bool readingsExpanded = false;
+    std::wstring notice;
 };
 
 class RimeEngine {
@@ -68,16 +69,17 @@ private:
         std::string input;
         size_t index = 0;
     };
-    Choice CurrentChoice(size_t index);
+    Choice CurrentChoice(size_t index, size_t* highlighted = nullptr);
     bool SelectChoice(const Choice& choice);
     std::wstring ReadCommit();
-    std::wstring ReplayChoices(const std::vector<Choice>& choices, bool learn);
+    bool ReplayChoices(const std::vector<Choice>& choices, bool learn);
     RimeApi* api_ = nullptr;
     RimeSessionId session_ = 0;
     RimeSessionId readingSession_ = 0;
     std::wstring learningLockPath_;
     HANDLE learningLock_ = INVALID_HANDLE_VALUE;
     bool selectedPrefix_ = false;
+    unsigned long long inputGeneration_ = 0;
     std::string readingBaseInput_;
     std::vector<Choice> chosenSegments_;
 };

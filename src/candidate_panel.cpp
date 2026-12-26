@@ -277,7 +277,7 @@ void CandidatePanel::Layout(RECT work, UINT dpi) {
     if (!pinyin_.empty() && !candidates_.items.empty()) top += Px(7);
 
     SelectObject(dc, chineseFont_ ? chineseFont_ : GetStockObject(DEFAULT_GUI_FONT));
-    const bool showPage = candidates_.page != 0 || !candidates_.lastPage;
+    const bool showPage = !candidates_.notice.empty() || candidates_.page != 0 || !candidates_.lastPage;
     const int footerHeight = showPage ? pinyinLine_ + Px(6) : 0;
     const int rowCount = static_cast<int>((candidates_.items.size() + kCandidateColumns - 1) / kCandidateColumns);
     const int budget = std::max(1, static_cast<int>(work.bottom - work.top) - top - pad -
@@ -308,6 +308,7 @@ void CandidatePanel::Layout(RECT work, UINT dpi) {
     if (showPage) {
         page_ = L"第 " + std::to_wstring(candidates_.page + 1) + L" 页";
         if (!candidates_.lastPage) page_ += L"  ›";
+        if (!candidates_.notice.empty()) page_ = candidates_.notice;
         footer_ = {pad, top, width - pad, top + pinyinLine_};
         top += footerHeight;
     }

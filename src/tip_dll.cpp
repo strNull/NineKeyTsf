@@ -46,7 +46,6 @@ public:
                 delete state;
                 InterlockedDecrement(&liveObjects);
             });
-            if (!session->log) return E_ACCESSDENIED;
             ComPtr<ITfTextInputProcessorEx> tip;
             tip.Attach(new NineKeyTip(std::move(owner)));
             return tip->QueryInterface(iid, out);

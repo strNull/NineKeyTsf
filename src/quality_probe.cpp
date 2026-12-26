@@ -20,7 +20,10 @@ struct Sample {
 struct GroupStats {
     size_t n = 0;
     size_t top1 = 0;
+    size_t top4 = 0;
     size_t top8 = 0;
+    size_t confirmed = 0;
+    size_t navigationKeys = 0;
     size_t top64 = 0;
     size_t disambig = 0;
     size_t empty = 0;
@@ -49,7 +52,11 @@ std::vector<Sample> ReadSamples() {
             samples.clear();
             break;
         }
-        sample.spelling.assign(spelling.begin(), spelling.end());
+        if (std::any_of(spelling.begin(), spelling.end(), [](wchar_t ch) { return ch > 127; })) {
+            samples.clear();
+            break;
+        }
+        for (const wchar_t ch : spelling) sample.spelling += static_cast<char>(ch);
         if (!std::getline(fields, keys, L'\t') || keys.empty()) keys = spelling;
         for (const wchar_t ch : keys) {
             if (ch >= L'a' && ch <= L'z') sample.code += kT9[ch - L'a'];
@@ -106,6 +113,20 @@ int VerifyInputQuality(const wchar_t* root, FILE* log) {
         elapsed.push_back(milliseconds);
 
         const size_t rank = FindRank(engine, sample.target, first);
+        bool confirmed = false;
+        if (rank == 1 && first.highlighted == 0) {
+            // FindRank does not move the cursor for rank 1. Require one
+            // complete write, no pending segment, and no userdb training.
+            size_t writes = 0;
+            const bool written = engine.Confirm(0, false, [&](const std::wstring& text) {
+                ++writes;
+                return text == sample.target;
+            });
+            Candidates remaining;
+            engine.LoadCandidates(remaining);
+            confirmed = written && writes == 1 && !remaining.codeCount &&
+                        remaining.preedit.empty() && remaining.items.empty();
+        }
         size_t selectKeys = 0;
         bool usedReading = false;
         if (rank) {
@@ -133,7 +154,12 @@ int VerifyInputQuality(const wchar_t* root, FILE* log) {
         auto update = [&](GroupStats& s) {
             ++s.n;
             s.top1 += rank == 1;
+            s.top4 += rank && rank <= kCandidateColumns;
             s.top8 += rank && rank <= kCandidatePageSize;
+            s.confirmed += confirmed;
+            // From item 1: optionally + to row two, then * to the column.
+            if (rank && rank <= kCandidatePageSize)
+                s.navigationKeys += (rank - 1) / kCandidateColumns + (rank - 1) % kCandidateColumns;
             s.top64 += rank != 0;
             s.disambig += usedReading;
             s.empty += first.items.empty();
@@ -153,8 +179,16 @@ int VerifyInputQuality(const wchar_t* root, FILE* log) {
                  usedReading, milliseconds, first.items.empty());
     }
 
+    const auto keypad = [&](const wchar_t* group, const GroupStats& s) {
+        fwprintf(log, L"keypad\t%ls\tn=%zu\tconfirmed=%zu\ttop4=%zu\tsecond-row=%zu\t"
+                      L"nav-keys-on-first-screen=%zu\tfirst-screen=%zu\toutside=%zu\n",
+                 group, s.n, s.confirmed, s.top4, s.top8 - s.top4,
+                 s.navigationKeys, s.top8, s.n - s.top8);
+    };
+    keypad(L"ALL", overall);
     for (const auto& entry : byGroup) {
         const auto& s = entry.second;
+        keypad(entry.first.c_str(), s);
         fwprintf(log, L"group\t%ls\tn=%zu\ttop1=%zu(%.1f%%)\ttop8=%zu(%.1f%%)\ttop64=%zu\t"
                       L"disambig=%zu\tempty=%zu\tselect-mean=%.2f\tmean-ms=%.2f\n",
                  entry.first.c_str(), s.n, s.top1, s.n ? 100.0 * s.top1 / s.n : 0.0,

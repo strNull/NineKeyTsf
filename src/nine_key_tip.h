@@ -57,7 +57,7 @@ private:
     void Highlight(size_t index);
     void EraseCode(bool forward = false);
     void Refresh(bool newInput = false);
-    void SelectChinese(ITfContext*, size_t index, bool passthrough = false);
+    bool SelectChinese(ITfContext*, size_t index, bool passthrough = false);
     void InsertPunctuation(ITfContext*, const std::wstring&);
     void ShowSymbols(size_t page);
     void RestoreChinese();

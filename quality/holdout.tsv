@@ -1,0 +1,128 @@
+# 分组	完整拼音	目标文本	可选实际输入
+# 离线留出集，按预定分组手工撰写，运行评测前冻结。
+聊天短语	zhen de ma	真的吗
+聊天短语	na dang ran	那当然
+聊天短语	ji dian le	几点了
+聊天短语	wo ye shi	我也是
+聊天短语	ni zai ma	你在吗
+聊天短语	you dao li	有道理
+聊天短语	na suan le	那算了
+聊天短语	hen you yi si	很有意思
+聊天短语	xia ci yi ding	下次一定
+聊天短语	zao shang hao	早上好
+聊天短语	gei wo liu dian	给我留点
+聊天短语	bu tai dui	不太对
+聊天短语	kan qing kuang	看情况
+聊天短语	lu shang du che	路上堵车
+聊天短语	yi yan nan jin	一言难尽
+聊天短语	hui tou jian	回头见
+聊天短语	fa ge ding wei	发个定位
+聊天短语	ming bai le	明白了
+日常句子	ni xiang he dian shen me	你想喝点什么
+日常句子	wo zai lou xia deng ni	我在楼下等你
+日常句子	na wo jiu bu guo qu le	那我就不过去了
+日常句子	wo ba yao shi wang zai jia li le	我把钥匙忘在家里了
+日常句子	wan shang hui lai de shi hou mai dian cai	晚上回来的时候买点菜
+日常句子	wo men yao bu yao huan ge di fang	我们要不要换个地方
+日常句子	jin tian zen me zhe me leng	今天怎么这么冷
+日常句子	wo gang zai kai che mei kan dao	我刚在开车没看到
+日常句子	zhe jia dian de mian ting hao chi de	这家店的面挺好吃的
+日常句子	qian yi jing zhuan guo qu le	钱已经转过去了
+日常句子	ni men xian chi bu yong deng wo	你们先吃不用等我
+日常句子	ming tian ji dian chu men bi jiao hao	明天几点出门比较好
+日常句子	zhe bian xin hao bu tai hao	这边信号不太好
+日常句子	wo de kuai di dao le ma	我的快递到了吗
+日常句子	bang wo na yi xia chong dian qi	帮我拿一下充电器
+日常句子	wo hai shi xi huan yuan lai na ge	我还是喜欢原来那个
+日常句子	xing qi tian ni you shen me da suan	星期天你有什么打算
+日常句子	jin tian ke neng yao wan yi dian	今天可能要晚一点
+技术讨论	zhe li yao jia suo ma	这里要加锁吗
+技术讨论	ben di pao bu qi lai	本地跑不起来
+技术讨论	ni na bian neng fu xian ma	你那边能复现吗
+技术讨论	qing tie yi xia bao cuo xin xi	请贴一下报错信息
+技术讨论	zhe ge jie kou shi shui xie de	这个接口是谁写的
+技术讨论	shu ju zen me dou shi kong de	数据怎么都是空的
+技术讨论	xian ba dai ma la xia lai	先把代码拉下来
+技术讨论	wo huai yi shi huan cun de wen ti	我怀疑是缓存的问题
+技术讨论	mo ren zhi she cheng duo shao	默认值设成多少
+技术讨论	zhe liang ge fen zhi you chong tu	这两个分支有冲突
+技术讨论	wo qu kan kan hou tai ri zhi	我去看看后台日志
+技术讨论	zhe ge can shu ke yi sheng lve ma	这个参数可以省略吗
+技术讨论	xian bu yao he bing	先不要合并
+技术讨论	xin jiu ban ben dou shi guo le	新旧版本都试过了
+技术讨论	wei shen me hui chu fa liang ci	为什么会触发两次
+技术讨论	zhe li bu xu yao deng dai	这里不需要等待
+技术讨论	shu ru kuang shi qu jiao dian le	输入框失去焦点了
+技术讨论	zi ti da xiao neng diao ma	字体大小能调吗
+长句	wo jin tian ke neng yao jia ban ni men bu yong gei wo liu fan	我今天可能要加班你们不用给我留饭
+长句	ru guo ni yi jing chu men le jiu zhi jie zai che zhan deng wo ba	如果你已经出门了就直接在车站等我吧
+长句	zhe ji tian yi zhi zai xia yu chu men de shi hou bie wang le dai san	这几天一直在下雨出门的时候别忘了带伞
+长句	wo da suan zhou liu shang wu dai hai zi qu tu shu guan jie ji ben shu	我打算周六上午带孩子去图书馆借几本书
+长句	ni shang ci tui jian de na bu dian ying wo zuo tian wan shang kan wan le	你上次推荐的那部电影我昨天晚上看完了
+长句	yao shi lu shang bu du che de hua wo ying gai neng ti qian shi fen zhong dao	要是路上不堵车的话我应该能提前十分钟到
+长句	wo men ke yi ba xing qi wu xia wu de hui yi gai dao xia zhou yi ma	我们可以把星期五下午的会议改到下周一吗
+长句	ni xian ba da gai de fei yong suan yi xia wo zai jue ding mai na yi kuan	你先把大概的费用算一下我再决定买哪一款
+长句	wo gang fa xian zuo tian fa gei ni de biao ge li shao le yi hang shu ju	我刚发现昨天发给你的表格里少了一行数据
+长句	mei ci qie huan chuang kou zhi hou dou yao chong xin shu ru yi bian	每次切换窗口之后都要重新输入一遍
+长句	zhe ge wen ti zhi you zai di yi ci da kai ye mian de shi hou cai hui chu xian	这个问题只有在第一次打开页面的时候才会出现
+长句	ke bu ke yi ba zhe liang ci yun xing de jie guo fang zai yi qi bi jiao	可不可以把这两次运行的结果放在一起比较
+长句	wo xiang zhi dao guan bi zhe ge xuan xiang yi hou hai hui bu hui ka	我想知道关闭这个选项以后还会不会卡
+长句	ru guo chao shi le jiu xian fan hui yi ge mo ren zhi ran hou zai chong shi	如果超时了就先返回一个默认值然后再重试
+长句	jian yi ba bu jing chang shi yong de gong neng fang dao she zhi li mian	建议把不经常使用的功能放到设置里面
+长句	gan jue zhe ci gai wan yi hou bi yi qian shao an le hao ji ci jian	感觉这次改完以后比以前少按了好几次键
+长句	wo men xu yao que ren lao yong hu de she zhi neng bu neng bao liu xia lai	我们需要确认老用户的设置能不能保留下来
+长句	zui hao neng zai mei you wang luo de qing kuang xia ye zheng chang shi yong	最好能在没有网络的情况下也正常使用
+编程术语	hui diao han shu	回调函数
+编程术语	nei cun fen pei	内存分配
+编程术语	du xie suo	读写锁
+编程术语	duan dian tiao shi	断点调试
+编程术语	bian jie tiao jian	边界条件
+编程术语	yi lai zhu ru	依赖注入
+编程术语	yin yong ji shu	引用计数
+编程术语	shi jian xun huan	事件循环
+编程术语	liu shi chu li	流式处理
+编程术语	dui zhan yi chu	堆栈溢出
+编程术语	luo ji yun suan fu	逻辑运算符
+编程术语	bu er zhi	布尔值
+编程术语	ju bu bian liang	局部变量
+编程术语	sheng chan huan jing	生产环境
+编程术语	lian biao	链表
+编程术语	shu ju ku shi wu	数据库事务
+编程术语	you xian dui lie	优先队列
+编程术语	chong shi ji zhi	重试机制
+技术简拼	yuan dai ma	源代码	ydm
+技术简拼	ming ming kong jian	命名空间	mmkj
+技术简拼	shu ju lei xing	数据类型	sjlx
+技术简拼	fan hui zhi	返回值	fhz
+技术简拼	gong chang mo shi	工厂模式	gcms
+技术简拼	wen jian xi tong	文件系统	wjxt
+技术简拼	duo xian cheng	多线程	dxc
+技术简拼	gou zao han shu	构造函数	gzhs
+技术简拼	bian cheng yu yan	编程语言	bcyy
+技术简拼	ri zhi wen jian	日志文件	rzwj
+技术简拼	kai fa gong ju	开发工具	kfgj
+技术简拼	mo ren she zhi	默认设置	mrsz
+技术简拼	shu ju ku lian jie	数据库连接	sjklj
+技术简拼	xi tong she zhi	系统设置	xtsz
+技术简拼	cao zuo jie mian	操作界面	czjm
+技术简拼	zhi neng ti	智能体	znt
+技术简拼	ren wu guan li qi	任务管理器	rwglq
+技术简拼	duo tai xing	多态性	dtx
+技术混拼	quan ju bian liang	全局变量	quanjbl
+技术混拼	zi fu chuan	字符串	zifuc
+技术混拼	diao yong zhan	调用栈	diaoyongz
+技术混拼	han shu can shu	函数参数	hanshucs
+技术混拼	jin cheng jian tong xin	进程间通信	jinchengjtx
+技术混拼	shi jian fu za du	时间复杂度	shijianfzd
+技术混拼	ruan jian gong cheng	软件工程	ruanjgc
+技术混拼	nei cun guan li	内存管理	neicungl
+技术混拼	fan xu lie hua	反序列化	fanxlh
+技术混拼	xi tong bian liang	系统变量	xtbianliang
+技术混拼	du li bu shu	独立部署	dulibs
+技术混拼	dan li mo shi	单例模式	dlmoshi
+技术混拼	nei lian han shu	内联函数	neilianhs
+技术混拼	wei yi yue shu	唯一约束	weiyiys
+技术混拼	wen ben bian ji qi	文本编辑器	wenbenbjq
+技术混拼	an zhuang mu lu	安装目录	anzhuangml
+技术混拼	yuan zi cao zuo	原子操作	yuanzcz
+技术混拼	fu wu duan	服务端	fwduan

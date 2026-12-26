@@ -9,6 +9,9 @@ param(
 $ErrorActionPreference = 'Stop'
 if (![Environment]::Is64BitProcess) { throw 'Run this script in 64-bit PowerShell.' }
 $dll = (Resolve-Path (Join-Path $PSScriptRoot "run\$DllName")).Path
+if ([Diagnostics.FileVersionInfo]::GetVersionInfo($dll).ProductName -ne 'NineKeyTsf Beta') {
+    throw 'Expected a NineKeyTsf Beta DLL. Rebuild before changing registration.'
+}
 $registrar = Join-Path $env:WINDIR 'System32\regsvr32.exe'
 $arguments = switch ($Action) {
     Register          { @('/s') }

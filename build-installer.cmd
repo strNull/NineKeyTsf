@@ -21,7 +21,7 @@ if errorlevel 1 goto fail
 start "" /wait run\NineKeyTsf.exe --deploy
 if errorlevel 1 goto fail
 cl /nologo /EHsc /W4 /O2 /MT /utf-8 /Fo:build\setup_actions.obj installer\setup_actions.cpp ^
-    /link /subsystem:windows /out:run\TipSetupActions.exe user32.lib ole32.lib shell32.lib advapi32.lib rstrtmgr.lib
+    /link /subsystem:windows /out:run\TipSetupActions.exe user32.lib ole32.lib shell32.lib advapi32.lib
 if errorlevel 1 goto fail
 start "" /wait run\TipSetupActions.exe /check
 if errorlevel 1 goto fail

@@ -17,6 +17,16 @@ bool InitialLetter(char ch) { return ch >= 'a' && ch <= 'z'; }
 
 bool UpperSpelling(char ch) { return ch >= 'A' && ch <= 'Z'; }
 
+bool EnsureNineKeySchema(RimeApi* api, RimeSessionId session) {
+    // create_session already loads the default schema. Re-selecting it
+    // tears down the translator and reopens the dictionary on each word.
+    const char schema[] = "nine_key_probe";
+    char current[128] = {};
+    if (api->get_current_schema(session, current, sizeof(current)) &&
+        std::strcmp(current, schema) == 0) return true;
+    return api->select_schema(session, schema) != False;
+}
+
 char InitialPhoneDigit(char token) {
     if (InitialLetter(token)) return kPhoneCode[token - 'a'];
     const auto group = token ? std::strchr(kInitialGroupCodes, token) : nullptr;
@@ -155,7 +165,7 @@ bool RimeEngine::OpenSession() {
         }
     }
     session_ = api_->create_session();
-    if (session_ && api_->select_schema(session_, "nine_key_probe")) {
+    if (session_ && EnsureNineKeySchema(api_, session_)) {
         api_->set_option(session_, "private_mode", learningLockPath_.empty());
         return true;
     }
@@ -183,6 +193,7 @@ void RimeEngine::CloseSession() {
 bool RimeEngine::Key(int key) {
     std::lock_guard<std::mutex> lock(rimeLock);
     if (!OpenSession()) return false;
+    ++inputGeneration_;
     readingBaseInput_.clear();
     const char* raw = api_->get_input(session_);
     if (raw && PhoneDigit(key)) {
@@ -210,6 +221,7 @@ bool RimeEngine::Key(int key) {
 
 bool RimeEngine::EditCode(size_t offset, char insertion) {
     std::lock_guard<std::mutex> lock(rimeLock);
+    ++inputGeneration_;
     if (!readingBaseInput_.empty()) {
         api_->set_input(session_, readingBaseInput_.c_str());
         readingBaseInput_.clear();
@@ -304,6 +316,7 @@ void RimeEngine::EraseLastCode() {
 
 void RimeEngine::Clear() {
     std::lock_guard<std::mutex> lock(rimeLock);
+    ++inputGeneration_;
     if (!learningLockPath_.empty()) CloseSession();
     else if (session_) api_->clear_composition(session_);
     selectedPrefix_ = false;
@@ -436,7 +449,7 @@ std::vector<PinyinReading> RimeEngine::LoadReadings(bool browse) {
         input.find_first_not_of("23456789", firstDigit) == std::string::npos) {
         if (!readingSession_) {
             readingSession_ = api_->create_session();
-            if (readingSession_ && !api_->select_schema(readingSession_, "nine_key_probe")) {
+            if (readingSession_ && !EnsureNineKeySchema(api_, readingSession_)) {
                 api_->destroy_session(readingSession_);
                 readingSession_ = 0;
             }
@@ -549,7 +562,7 @@ bool RimeEngine::Select(size_t index) {
     return SelectChoice(CurrentChoice(index));
 }
 
-RimeEngine::Choice RimeEngine::CurrentChoice(size_t index) {
+RimeEngine::Choice RimeEngine::CurrentChoice(size_t index, size_t* highlighted) {
     Choice choice;
     if (!session_) return choice;
     RIME_STRUCT(RimeContext, context);
@@ -557,7 +570,9 @@ RimeEngine::Choice RimeEngine::CurrentChoice(size_t index) {
     if (index < static_cast<size_t>(context.menu.num_candidates)) {
         const char* raw = api_->get_input(session_);
         if (raw) choice.input = raw;
-        choice.index = context.menu.page_no * kCandidatePageSize + index;
+        const auto pageStart = context.menu.page_no * kCandidatePageSize;
+        choice.index = pageStart + index;
+        if (highlighted) *highlighted = pageStart + context.menu.highlighted_candidate_index;
     }
     api_->free_context(&context);
     return choice;
@@ -571,47 +586,68 @@ bool RimeEngine::SelectChoice(const Choice& choice) {
     return true;
 }
 
-std::wstring RimeEngine::ReplayChoices(const std::vector<Choice>& choices, bool learn) {
+bool RimeEngine::ReplayChoices(const std::vector<Choice>& choices, bool learn) {
     api_->clear_composition(session_);
     api_->set_option(session_, "private_mode", !learn);
     for (const auto& choice : choices) {
         if (!api_->set_input(session_, choice.input.c_str()) ||
-            !api_->select_candidate(session_, choice.index)) return {};
+            !api_->select_candidate(session_, choice.index)) return false;
     }
-    return ReadCommit();
+    return true;
 }
 
 bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(const std::wstring&)>& write) {
-    std::vector<Choice> choices;
-    std::wstring text;
-    RimeSessionId original = 0;
-    {
-        std::lock_guard<std::mutex> lock(rimeLock);
-        readingBaseInput_.clear();
-        const auto choice = CurrentChoice(index);
-        if (choice.input.empty()) return false;
-        api_->set_option(session_, "private_mode", True);
-        if (!SelectChoice(choice)) return false;
-        text = ReadCommit();
-        if (text.empty()) return false;
-        original = session_;
-        if (learn && !learningLockPath_.empty()) {
-            choices = chosenSegments_;
-            choices.push_back(choice);
+    std::unique_lock<std::mutex> lock(rimeLock);
+    size_t highlighted = 0;
+    const auto choice = CurrentChoice(index, &highlighted);
+    if (choice.input.empty()) return false;
+    const auto original = session_;
+    const auto generation = inputGeneration_;
+    const auto preview = readingBaseInput_;
+    auto prefix = chosenSegments_;
+    const auto restore = [&]() {
+        // Selecting a complete candidate consumes the input. Restore the
+        // pre-existing segments privately, never the newly attempted choice.
+        const bool replayed = ReplayChoices(prefix, false);
+        if (!ReadCommit().empty() || !replayed || !api_->set_input(session_, choice.input.c_str())) {
+            // If the old segments no longer resolve, keep at least the codes.
+            api_->clear_composition(session_);
+            prefix.clear();
+            api_->set_input(session_, choice.input.c_str());
         }
-        chosenSegments_.clear();
-    }
+        chosenSegments_ = std::move(prefix);
+        selectedPrefix_ = !chosenSegments_.empty();
+        readingBaseInput_ = preview;
+        api_->highlight_candidate(session_, highlighted);
+        return false;
+    };
+
+    api_->set_option(session_, "private_mode", True);
+    if (!SelectChoice(choice)) return false;
+    readingBaseInput_.clear();
+    const auto text = ReadCommit();
+    if (text.empty() && selectedPrefix_) return false;
+    if (text.empty() || selectedPrefix_) return restore();
+    chosenSegments_.clear();
+
+    // Calling the application can re-enter the TIP, including a focus change
+    // that cancels the composition without changing the Rime session ID.
+    lock.unlock();
     const bool accepted = write(text);
-    std::lock_guard<std::mutex> lock(rimeLock);
-    const char* remaining = session_ == original ? api_->get_input(session_) : nullptr;
-    if (remaining && !*remaining && !learningLockPath_.empty()) {
+    lock.lock();
+    if (session_ != original || inputGeneration_ != generation) return accepted;
+    if (!accepted) return restore();
+    if (!learningLockPath_.empty()) {
         // Verify the full reconstructed conversion privately, then allow Rime
         // to learn it only after the application has accepted identical text.
-        if (accepted && !choices.empty() && ReplayChoices(choices, false) == text)
-            ReplayChoices(choices, true);
+        if (learn) {
+            prefix.push_back(choice);
+            if (ReplayChoices(prefix, false) && ReadCommit() == text)
+                ReplayChoices(prefix, true);
+        }
         CloseSession();
     }
-    return accepted;
+    return true;
 }
 
 void RimeEngine::Highlight(size_t index) {

@@ -1,7 +1,6 @@
 #include <windows.h>
 #include <initguid.h>
 #include <inputscope.h>
-#include <share.h>
 #include <shlobj.h>
 #include <uiautomation.h>
 #include <limits>
@@ -252,27 +251,8 @@ NativeSession::NativeSession(HMODULE module) {
     wchar_t path[MAX_PATH];
     const DWORD length = GetModuleFileNameW(module, path, ARRAYSIZE(path));
     if (!length || length >= ARRAYSIZE(path)) return;
-    directory_.assign(path, length);
-    directory_.resize(directory_.find_last_of(L'\\'));
-    nativeDirectory_ = directory_ + L"\\native";
-    wchar_t local[MAX_PATH];
-    if (FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, nullptr,
-                                SHGFP_TYPE_CURRENT, local))) return;
-    auto base = std::wstring(local) + L"\\NineKeyTsf";
-    if (!CreateDirectoryW(base.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return;
-    profileDirectory_ = base + L"\\profile";
-    if (GetFileAttributesW((directory_ + L"\\installed-runtime.ini").c_str()) != INVALID_FILE_ATTRIBUTES) {
-        nativeDirectory_ = base + L"\\native";
-    }
-    const auto name = std::to_wstring(GetCurrentProcessId()) + L"-" +
-                      std::to_wstring(GetCurrentThreadId()) + L"-" + std::to_wstring(GetTickCount64());
-    CreateDirectoryW(nativeDirectory_.c_str(), nullptr);
-    log = _wfsopen((nativeDirectory_ + L"\\tip-" + name + L".log").c_str(), L"w, ccs=UTF-8", _SH_DENYWR);
-    if (log) setvbuf(log, nullptr, _IONBF, 0);
-}
-
-NativeSession::~NativeSession() {
-    if (log) fclose(log);
+    const auto separator = wcsrchr(path, L'\\');
+    if (separator) directory_.assign(path, separator - path);
 }
 
 bool NativeSession::CaretRect(ITfContext* context, TfClientId client, RECT& rect) {
@@ -287,41 +267,40 @@ bool NativeSession::CaretRect(ITfContext* context, TfClientId client, RECT& rect
 }
 
 bool NativeSession::Start() {
-    if (!log) return false;
-    if (!CreateDirectoryW(profileDirectory_.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS)
+    if (directory_.empty()) return false;
+    wchar_t local[MAX_PATH];
+    if (FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, nullptr,
+                                SHGFP_TYPE_CURRENT, local))) return false;
+    const auto base = std::wstring(local) + L"\\NineKeyTsfBeta";
+    if (!CreateDirectoryW(base.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS) return false;
+    const auto profile = base + L"\\profile";
+    if (!CreateDirectoryW(profile.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS)
         return false;
-    const bool ready = engine.StartPrepared(directory_, profileDirectory_, true);
-    fwprintf(log, L"TIP prepared librime=%d\n", ready);
-    return ready;
+    return engine.StartPrepared(directory_, profile, true);
 }
 
 bool NativeSession::Editable(ITfContext* context, TfClientId client) const {
     allowsLearning_ = false;
-    const auto deny = [this](const wchar_t* reason) {
-        if (log) fwprintf(log, L"TIP input unavailable: %ls\n", reason);
-        return false;
-    };
     TF_STATUS status = {};
-    if (!context || FAILED(context->GetStatus(&status))) return deny(L"context-status");
+    if (!context || FAILED(context->GetStatus(&status))) return false;
     if ((status.dwDynamicFlags & TF_SD_READONLY) ||
         CompartmentFlag(context, GUID_COMPARTMENT_KEYBOARD_DISABLED) ||
-        CompartmentFlag(context, GUID_COMPARTMENT_EMPTYCONTEXT)) return deny(L"context-disabled");
+        CompartmentFlag(context, GUID_COMPARTMENT_EMPTYCONTEXT)) return false;
 
     const HWND focus = GetFocus();
-    if (!focus) return deny(L"no-focus");
+    if (!focus) return false;
     const bool windowsEdit = IsStandardEdit(focus) || IsRichEdit(focus);
-    if (windowsEdit && !IsUnprotectedEdit(focus)) return deny(L"protected-edit");
+    if (windowsEdit && !IsUnprotectedEdit(focus)) return false;
     ComPtr<ScopeRead> read;
     read.Attach(new ScopeRead(context));
     HRESULT outcome = E_FAIL;
     const HRESULT request = context->RequestEditSession(client, read.Get(), TF_ES_SYNC | TF_ES_READ, &outcome);
-    if (FAILED(request) || FAILED(outcome)) return deny(L"selection-unavailable");
-    if (read->blocked) return deny(L"protected-input-scope");
+    if (FAILED(request) || FAILED(outcome) || read->blocked) return false;
     if (windowsEdit || read->declared) {
         allowsLearning_ = true;
         return true;
     }
-    return CheckOpenCodeEdit(focus) || deny(L"unknown-input-scope");
+    return CheckOpenCodeEdit(focus);
 }
 
 bool NativeSession::InsertStandardEdit(HWND window, const std::wstring& text) {
