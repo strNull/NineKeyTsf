@@ -97,16 +97,26 @@ struct Target {
         pump(130);
         return focused();
     }
-    bool num(bool on) const {
-        if (((GetKeyState(VK_NUMLOCK) & 1) != 0) != on && !key(0x45, true)) return false;
-        return ((GetKeyState(VK_NUMLOCK) & 1) != 0) == on;
-    }
     bool typed(const wchar_t* text, const wchar_t* marker) const {
         for (int i = 0; i < 20 && focused(); ++i) {
             if (matches(text, marker)) return true;
             pump(100);
         }
         return false;
+    }
+};
+
+// Restore the guest's original profile before closing the editor. Keep the
+// keyboard service from remaining active in other processes during uninstall.
+struct RestoreProfile {
+    ITfInputProcessorProfileMgr* profiles;
+    TF_INPUTPROCESSORPROFILE prior{};
+    ~RestoreProfile() {
+        const auto hr = profiles->ActivateProfile(prior.dwProfileType, prior.langid,
+            prior.clsid, prior.guidProfile, prior.hkl,
+            TF_IPPMF_FORSESSION | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE);
+        pump(800);
+        printf("RC_UI restore=%08lx\n", hr);
     }
 };
 
@@ -129,7 +139,7 @@ int probe(const std::wstring& app) {
             fputs(R"HTML(<!doctype html><meta charset=utf-8><input id=box autofocus>
 <script>const box1=document.getElementById('box');
 function mark(){document.title=(document.hasFocus() && document.activeElement===box1)
-?'NineKeyRC-focused-'+({'':'blank','你好':'text','你好a60':'mixed'}[box1.value]||'other'):'inactive'}
+?'NineKeyRC-focused-'+({'':'blank','你好':'text','你好a':'latin','你好a60':'mixed','你好a60你好':'again'}[box1.value]||'other'):'inactive'}
 setInterval(mark,40);box1.focus()</script>)HTML", file);
             fclose(file);
             args = L" --no-first-run --disable-sync --disable-background-networking --disable-extensions"
@@ -150,6 +160,15 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
     ComPtr<ITfInputProcessorProfileMgr> profiles;
     if (FAILED(CoCreateInstance(CLSID_TF_InputProcessorProfiles, nullptr, CLSCTX_INPROC_SERVER,
                                 IID_PPV_ARGS(&langs))) || FAILED(langs.As(&profiles))) return 2;
+    RestoreProfile restore{ profiles.Get() };
+    if (profiles->GetActiveProfile(GUID_TFCAT_TIP_KEYBOARD, &restore.prior) != S_OK ||
+        restore.prior.clsid == kNineKeyClass) {
+        restore.prior.dwProfileType = TF_PROFILETYPE_KEYBOARDLAYOUT;
+        restore.prior.langid = 0x0409;
+        restore.prior.clsid = GUID_NULL;
+        restore.prior.guidProfile = GUID_NULL;
+        restore.prior.hkl = LoadKeyboardLayoutW(L"00000409", 0);
+    }
     const auto layout = LoadKeyboardLayoutW(L"00000804", KLF_ACTIVATE);
     if (layout && test.focused())
         PostMessageW(test.main, WM_INPUTLANGCHANGEREQUEST, 0, reinterpret_cast<LPARAM>(layout));
@@ -163,7 +182,8 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
     const auto lookup = profiles->GetActiveProfile(GUID_TFCAT_TIP_KEYBOARD, &active);
     const bool matched = lookup == S_OK && active.clsid == kNineKeyClass && active.guidProfile == kNineKeyProfile;
     printf("RC_UI lang=%04x change=%08lx activate=%08lx driverProfile=%d\n", language, change, activate, matched);
-    if (activate != S_OK || !test.focused() || !test.num(false)) {
+    if (activate != S_OK || !matched || !test.focused() ||
+        ((GetKeyState(VK_NUMLOCK) & 1) && !test.key(0x45, true))) {
         puts("RC_UI reason=activation-or-keyboard");
         return 2;
     }
@@ -175,10 +195,31 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
         return test.focused() && matched && language == kNineKeyLanguage ? 1 : 2;
     }
     puts("RC_UI chinese=1");
-    if (!test.key(0x4d) || !test.key(0x01) || !test.key(0x1e) || !test.num(true) ||
-        !test.key(0x4d) || !test.key(0x52) || !test.num(false)) return 2;
-    const bool ok = test.typed(L"你好a60", L"mixed");
-    printf("RC_UI cancel_english_numeric=%d\n", ok);
+    if (!test.key(0x4d) || !test.key(0x01) || !test.key(0x1e)) {
+        puts("RC_UI reason=escape-or-focus");
+        return 2;
+    }
+    if (!test.typed(L"你好a", L"latin")) {
+        puts("RC_UI cancel_english=0");
+        return test.focused() ? 1 : 2;
+    }
+    puts("RC_UI cancel_english=1");
+    // GetKeyState reflects the driver's queue, not the foreground app's.
+    // Observe the actual field after a toggled pair instead.
+    if (!test.key(0x45, true) || !test.key(0x4d) || !test.key(0x52) ||
+        !test.key(0x45, true)) { puts("RC_UI reason=numeric-or-focus"); return 2; }
+    if (!test.typed(L"你好a60", L"mixed")) {
+        puts("RC_UI numeric=0");
+        return test.focused() ? 1 : 2;
+    }
+    puts("RC_UI numeric=1");
+    // Encode again, erase and replace the last digit, confirm with keypad Enter.
+    constexpr WORD retry[]{0x4d, 0x4b, 0x4b, 0x48, 0x4d, 0x4a, 0x4d};
+    for (WORD scan : retry)
+        if (!test.key(scan)) return 2;
+    if (!test.key(0x1c, true)) return 2;
+    const bool ok = test.typed(L"你好a60你好", L"again");
+    printf("RC_UI resumed_backspace_enter=%d\n", ok);
     return ok ? 0 : test.focused() ? 1 : 2;
 }
 }

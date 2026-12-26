@@ -42,8 +42,21 @@ function Assert-Registration([string]$Expected) {
 function Remove-GuestBeta([string]$Expected) {
     Assert-Registration $Expected
     Invoke-GuestProgram "$root\Uninstall.exe" /S
-    if ((Test-Path $reg) -or (Test-Path $com) -or (Test-Path "$root\v$Expected")) {
-        throw 'Uninstall left the registration or runtime in place'
+    if ((Test-Path $reg) -or (Test-Path $com)) { throw 'Uninstall left registration in place' }
+    $runtime = "$root\v$Expected"
+    if (Test-Path $runtime) {
+        $left = @(Get-ChildItem $runtime -Recurse -File -Force)
+        Write-Host "RC_REMAINS count=$($left.Count) names=$($left.Name -join ',')"
+        $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+        $pending = @((Get-ItemProperty $key -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations)
+        $queued = @($pending | Where-Object { $_ -like "*\NineKeyTsfBeta\v$Expected*" })
+        Write-Host "RC_REBOOT deferred=$($queued.Count)"
+        foreach ($f in $left) {
+            if (!($queued -like "*$($f.FullName)")) { throw 'Unscheduled runtime file remains' }
+        }
+        if (!$queued.Count) { throw 'Runtime left in place' }
+        Write-Host '::warning::Guest has deferred cleanup. Verify on reboot before release.'
+        [IO.File]::WriteAllText("$flag-reboot", $Expected)
     }
     Write-Host "RC_REMOVED version=$Expected sentinels=preserved"
 }
@@ -99,8 +112,10 @@ if ($Stage -eq 'Previous') {
         throw 'Upgrade did not complete'
     }
     Remove-GuestBeta $version
+    if (Test-Path "$flag-reboot") { throw 'Reboot cleanup requires separate verification before rollback' }
     Invoke-GuestProgram $prior /S
     Assert-Registration $old
     Remove-GuestBeta $old
+    if (Test-Path "$flag-reboot") { throw 'Reboot cleanup requires separate verification' }
     Write-Host 'RC_LIFECYCLE PASS'
 }
