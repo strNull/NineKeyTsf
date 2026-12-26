@@ -64,6 +64,53 @@ local function digits(spelling)
     return (spelling:gsub("[ ']",""):gsub(".",phone))
 end
 
+-- An abbreviated last syllable can keep abbreviation edges alive across
+-- the entire Rime syllable graph. Use an equally weighted fuzzy spelling
+-- only in the translator's temporary query, so complete earlier syllables
+-- can still prune those edges. The real input, shortcuts and replay stay
+-- numeric. Among these endings only "er" (37) can finish a full syllable.
+local terminal = {["5"]="1", ["7"]="0", ["9"]="~"}
+M.decode = {}
+function M.decode.init(env)
+    env.primary = Component.Translator(env.engine, "translator", "script_translator")
+end
+
+function M.decode.func(input, seg, env)
+    local suffix = #input >= 10 and terminal[input:sub(-1)]
+    local result
+    if suffix and seg.start == 0 and seg._end == #input and
+       input:sub(-2) ~= "37" and input:match("^[2-9]+$") then
+        result = env.primary:query(input:sub(1,-2) .. suffix, seg)
+    end
+    local narrowed = result ~= nil
+    if not result then result = env.primary:query(input, seg) end
+    if result then
+        local count = 0
+        for item in result:iter() do
+            yield(item)
+            count = count + 1
+            -- A full prefix may also encode several deliberate initials.
+            -- Keep the normal page (8 plus lookahead) cheap, then offer
+            -- original whole-input matches before more prefix fragments.
+            -- The existing final uniquifier handles overlaps.
+            if narrowed and count == 12 then
+                local original = env.primary:query(input, seg)
+                if original then
+                    for other in original:iter() do
+                        if other._end ~= #input then break end
+                        yield(other)
+                    end
+                end
+            end
+        end
+    end
+end
+
+function M.decode.fini(env)
+    if env.primary then env.primary:disconnect() end
+    env.primary = nil
+end
+
 -- Derive aliases from verified words, never from zero-count fragments.
 -- A full syllable or just its initial can lead into the next key.
 -- Reject other prefixes before generating any variants. Bound the lookups
@@ -348,40 +395,65 @@ local function coverage(text)
     return hits
 end
 
+-- Read only public terms, once per Lua state. Older indexes have no
+-- segment row and retain the previous scoring rule.
+local segments
+local function loadSegments()
+    if segments ~= nil then return end
+    segments = false
+    local offset = contexts:match("\t@=(%d+)$")
+    if not offset or not terms:seek("set", #contexts + 1 + tonumber(offset)) then return end
+    local row = terms:read("*l")
+    if not row or row:sub(1,3) ~= "@= " or row:sub(-1) ~= " " then return end
+    segments = {}
+    for text in row:gmatch(" ([^ ]+)") do segments[text] = true end
+end
+
 local function unlearned(cand)
     local sentence = cand:to_sentence()
     if not sentence or #cand.text ~= 3 * utf8.len(cand.text) then return end
     local parts = sentence.entrys
+    local count, bytes = 0, 0
     for _,part in ipairs(parts) do
         if part.commit_count > 0 then return end
+        if segments and segments[part.text] then
+            count, bytes = count + 1, bytes + #part.text
+        end
     end
-    return sentence.weight, #parts
+    return sentence.weight, #parts, bytes * 2 >= #cand.text and count or 0
 end
 
 local function betterSentence(first, more)
     openTerms()
     if not contexts then return end
-    local primary, count = unlearned(first)
+    loadSegments()
+    local primary, count, domain = unlearned(first)
     if not primary then return end
     local support = coverage(first.text)
     if not support then return end
     local winner, best = nil, 0
     for i,cand in ipairs(more) do
-        local alt, size = unlearned(cand)
+        local alt, size, matches = unlearned(cand)
         if alt then
             local gain = alt - primary
             local shorter = (#first.text - #cand.text) / 3
-            if shorter == 0 then
-                -- Compare overlapping contexts only across comparable parses.
-                if support == 0 or count == size then
-                    local hits = coverage(cand.text)
-                    if not hits then return end
-                    gain = gain + math.min(2, hits - support)
+            local comparable = shorter == 0 and (support == 0 or count == size)
+            local compact = segments and size < count
+            if comparable or compact then
+                local hits = coverage(cand.text)
+                if not hits then return end
+                if comparable then gain = gain + math.min(2, hits - support) end
+                if compact and hits >= support then
+                    gain = gain + 0.5 * math.min(2, count - size)
                 end
-            else
+            end
+            if shorter ~= 0 then
                 -- A full T9 code can split a single syllable into several.
                 gain = gain + 2 * math.min(2, shorter)
             end
+            -- Technical terms must cover at least half the candidate.
+            -- Cap the difference even if a long sentence contains many.
+            if matches ~= domain then gain = gain + (matches > domain and 2 or -2) end
             if gain > best then winner, best = i, gain end
         end
     end

@@ -2,7 +2,7 @@ r"""Offline regression test, run with disposable profiles only.
 
 Build from an x64 MSVC developer prompt in a scratch directory:
   cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
-  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank | --context | --confidence]
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank | --context | --confidence | --continuous]
 
 RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
 for beta.1, where all three short forms remain off the first page even after
@@ -11,6 +11,7 @@ Use --supplement to also verify Beta.5 sentence selection across processes.
 Use --rerank for both Beta.5 and Beta.6 checks with a Beta.6 runtime.
 Use --context to additionally verify Beta.7 context isolation and correction.
 Use --confidence to include the Beta.9 guard for strong original choices.
+Use --continuous for Beta.10 terminal initials, full er and numeric replay.
 This fixture is not an accuracy corpus.
 """
 import argparse
@@ -31,6 +32,7 @@ def main():
     versions.add_argument("--rerank", action="store_true")
     versions.add_argument("--context", action="store_true")
     versions.add_argument("--confidence", action="store_true")
+    versions.add_argument("--continuous", action="store_true")
     args = parser.parse_args()
     exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -43,7 +45,7 @@ def main():
         parser.error("Work must be a new directory separate from the prepared build")
     if not all(p.is_file() for p in (exe, run / "rime.dll", run / "user/build/nine_key_probe.schema.yaml")):
         parser.error("Missing worker or prepared runtime")
-    context = args.context or args.confidence
+    context = args.context or args.confidence or args.continuous
     rerank = args.rerank or context
     if args.supplement or rerank:
         schema = (run / "user/build/nine_key_probe.schema.yaml").read_text(encoding="utf-8-sig")
@@ -58,6 +60,17 @@ def main():
         with (folder / "rime.log").open("ab") as log:
             subprocess.run([exe, run, action], cwd=folder, check=True, stderr=log, timeout=90)
 
+    if args.continuous:
+        tail = work / "terminal"
+        (tail / "profile").mkdir(parents=True)
+        invoke(tail, "terminal_train")
+        invoke(tail, "terminal_restart")
+        fixed = work / "terminal_custom"
+        (fixed / "profile").mkdir(parents=True)
+        (fixed / "profile/nine_key_phrases.txt").write_text(
+            "固定短语\t326982623744582645\t1\n", encoding="utf-8")
+        invoke(fixed, "terminal_custom")
+
     if context:
         inferred = work / "context_inferred"
         (inferred / "profile").mkdir(parents=True)
@@ -65,7 +78,7 @@ def main():
         invoke(inferred, "context_guard")
         actions = ["reject", "private", "interrupt", "train", "correct", "retry",
                    "custom", "limit", "pages", "reset", "long"]
-        if args.confidence:
+        if args.confidence or args.continuous:
             actions.append("confidence")
         for action in actions:
             folder = work / ("context_" + action)

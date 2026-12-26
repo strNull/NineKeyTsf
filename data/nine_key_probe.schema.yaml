@@ -3,7 +3,7 @@
 schema:
   schema_id: nine_key_probe
   name: Nine-key TSF probe
-  version: "2.2.0-beta.9"
+  version: "2.2.0-beta.10"
 
 switches:
   - name: simplification
@@ -12,7 +12,7 @@ switches:
 engine:
   processors: [speller, selector, navigator, express_editor]
   segmentors: [abc_segmentor, fallback_segmentor]
-  translators: [script_translator, table_translator@nine_key_phrases]
+  translators: ["lua_translator@*nine_key*decode", table_translator@nine_key_phrases]
   # Uniquifier compares against the menu already emitted. Keep it after all
   # filters that can buffer candidates, even a one-item Lua lookahead.
   filters: ["lua_filter@*nine_key*more", simplifier, "lua_filter@*nine_key", "lua_filter@*nine_key*context", uniquifier]
@@ -36,6 +36,11 @@ speller:
     - derive/^([a-z])([a-z]+)$/\U$1\E$2/
     # Enable first-letter abbreviation and mixed full/abbrev pinyin before xlit.
     # Preserve zh/ch/sh as optional two-letter initials alongside z/c/s.
+    # Private terminal spellings for an unfinished syllable. Do not put
+    # these symbols in the keyboard alphabet or apply them to abbreviations.
+    - fuzz/^[jkl][a-z]+$/1/
+    - fuzz/^[pqrs][a-z]+$/0/
+    - fuzz/^[wxyz][a-z]+$/~/
     - abbrev/^([zcs]h).+$/$1/
     - abbrev/^([a-z]).+$/$1/
     - xlit/abcdefghijklmnopqrstuvwxyz/22233344455566677778889999/
@@ -52,6 +57,8 @@ speller:
     - derive/^[wxyz]$/*/
 
 translator:
+  preedit_format:
+    - xlit/10~/579/
   # Keep dictionary name as luna_pinyin so existing userdb upgrades seamlessly.
   dictionary: luna_pinyin
   prism: nine_key_probe

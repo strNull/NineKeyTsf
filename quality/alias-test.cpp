@@ -317,6 +317,54 @@ auto context(Engine& engine, const std::wstring& action, int) -> decltype(engine
 }
 
 bool test(RimeEngine& engine, const std::wstring& action) {
+    if (action.find(L"terminal_") == 0) {
+        // Full pinyin followed by a single initial. The raw code must
+        // survive display, rejection, editing, replay and a new process.
+        const char code[] = "326982623744582645";
+        CHECK(type(engine, code));
+        if (action == L"terminal_custom") return commitAt(engine, custom, L"private");
+        const auto before = menu(engine);
+        CHECK(before.items.front() == L"单元测试框架");
+        if (action == L"terminal_restart") return commitAt(engine, L"单元测试框架", L"private");
+        CHECK(commitAt(engine, L"单元测试框架", L"reject"));
+        CHECK(engine.Key('4') && engine.Key('2'));
+        const auto complete = menu(engine);
+        CHECK(!complete.items.empty() && complete.items.front() == L"单元测试框架");
+        engine.EraseLastCode();
+        engine.EraseLastCode();
+        CHECK(menu(engine).items == before.items && menu(engine).preedit == before.preedit);
+        CHECK(engine.EditCode(17, 0) && engine.EditCode(17, '5'));
+        CHECK(menu(engine).items == before.items);
+        engine.Clear();
+        std::wstring typed;
+        for (const char* p = "54684269267426496524986326"; *p; ++p) {
+            CHECK(engine.Key(*p));
+            typed += static_cast<wchar_t>(*p);
+            const auto page = menu(engine);
+            CHECK(!page.items.empty() && page.codeCount == typed.size());
+            if (typed.size() >= 10) {
+                auto shown = page.preedit;
+                shown.erase(std::remove(shown.begin(), shown.end(), L' '), shown.end());
+                CHECK(shown == typed);
+            }
+            engine.LoadReadings(false);
+        }
+        CHECK(commitAt(engine, L"今天晚上我来做饭", L"private"));
+        CHECK(type(engine, "6494264786237"));
+        const auto readings = engine.LoadReadings(false);
+        CHECK(!readings.empty() && readings.front().spelling == "ni xiang qu na er");
+        CHECK(commitAt(engine, L"你想去哪儿", L"private"));
+        // A second page can recover a deliberate mixed spelling even
+        // when the earlier digits also parse as complete syllables.
+        CHECK(type(engine, "8426582445") && engine.GoToPage(1));
+        const auto next = menu(engine);
+        const auto match = std::find(next.items.begin(), next.items.end(), L"天快黑了");
+        CHECK(match != next.items.end());
+        CHECK(commitAt(engine, L"天快黑了", L"reject", match - next.items.begin()));
+        CHECK(commitAt(engine, L"天快黑了", L"private", match - next.items.begin()));
+        CHECK(type(engine, code));
+        return commitAt(engine, L"单元测试框架", L"train");
+    }
     if (action.find(L"context_") == 0) return context(engine, action.substr(8), 0);
     if (action.find(L"rerank_") == 0) return rerank(engine, action.substr(7));
     if (action.find(L"supplement_") == 0) return supplement(engine, action.substr(11));

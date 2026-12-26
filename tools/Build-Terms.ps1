@@ -105,11 +105,14 @@ public static class NineKeyTerms {
 
     public static void Build(string source, string technical, string characters, string destination) {
         var domain = new Dictionary<string,int>(StringComparer.Ordinal);
+        var segments = new HashSet<string>(StringComparer.Ordinal);
         var fragments = new HashSet<string>(StringComparer.Ordinal);
         foreach (string line in File.ReadLines(technical, Utf8)) {
             var fields = line.Split('\t');
             string word = fields[0].Trim();
-            if (word.Length < 3 || word.Length > 6 || !Han.IsMatch(word)) continue;
+            if (word.Length < 2 || word.Length > 6 || !Han.IsMatch(word)) continue;
+            segments.Add(word);
+            if (word.Length < 3) continue;
             if (fields.Length != 2) throw new InvalidDataException("Invalid THUOCL record.");
             int prior;
             domain.TryGetValue(word, out prior);
@@ -120,6 +123,7 @@ public static class NineKeyTerms {
         if (domain.Count == 0) throw new InvalidDataException("Empty THUOCL term list.");
         var roots = new HashSet<string>(Roots.Split((char[])null, StringSplitOptions.RemoveEmptyEntries),
                                         StringComparer.Ordinal);
+        segments.UnionWith(roots);
         var lexicon = new Dictionary<string,Reading>(StringComparer.Ordinal);
         var terms = new HashSet<string>(domain.Keys, StringComparer.Ordinal);
         // Public three-character contexts only. Repeated words, weights
@@ -201,6 +205,10 @@ public static class NineKeyTerms {
             buckets.Add(bucket);
             offset += Utf8.GetByteCount(bucket);
         }
+        // Exact multi-character segments for scoring only. Append after all
+        // legacy rows so both the existing data and its offsets stay intact.
+        index.Add("@=" + offset);
+        buckets.Add("@= " + String.Join(" ", segments.OrderBy(w => w, StringComparer.Ordinal)) + " \n");
         using (var output = new StreamWriter(destination, false, Utf8)) {
             output.Write(String.Join("\t", index) + "\n");
             foreach (var bucket in buckets) output.Write(bucket);
