@@ -1,6 +1,58 @@
 # 九键输入回归与质量评测
 
+## v2.2.0-beta.3 同词对照
+
+先读 [Beta.3 报告](../docs/BETA3.md)和[留出集协议](beta3-holdout.md)。两份源码都按下方引擎回归说明构建并部署，只在隔离环境中运行。将旧版路径指向 `v2.2.0-beta.2`，在 Beta.3 的 x64 MSVC 开发者 PowerShell 中执行。Python 3.12 只用标准库。每个工作目录只用一次，禁止用已安装的运行时、私人词库或真实输入记录。
+
+~~~powershell
+$old = (Resolve-Path ..\NineKey-beta2).Path
+$new = (Resolve-Path .).Path
+$q = "$new\quality"
+$wx = "$new\deps\wanxiang\clean_dicts"
+$corpus = "$q\beta3-holdout.tsv"
+$work = Join-Path $new ('build\bench-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $work -Force | Out-Null
+Push-Location $work
+try {
+    foreach ($v in 'A','B') {
+        $root = if ($v -eq 'A') { $old } else { $new }
+        $run = "$root\run"
+        foreach ($name in 'paired','practice','perf3','alias-test') {
+            if ($name -eq 'alias-test' -and $v -eq 'A') { continue }
+            & cl.exe /nologo /W4 /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX `
+                "/I$root\src" "/I$root\deps\rime\dist\include" "$q\$name.cpp" `
+                "$root\src\rime_engine.cpp" /link user32.lib psapi.lib
+            if ($LASTEXITCODE) { throw "Build failed for $name" }
+        }
+        python -X utf8 "$q\run-paired.py" .\paired.exe $run $corpus "paired-$v" --passes 1 3
+        if ($LASTEXITCODE) { throw 'Paired run failed' }
+        python -X utf8 "$q\practice.py" .\practice.exe $run "paired-$v" "cold-$v" $corpus --cold
+        if ($LASTEXITCODE) { throw 'Cold replay failed' }
+        python -X utf8 "$q\practice.py" .\practice.exe $run "paired-$v" "practice-$v" $corpus
+        if ($LASTEXITCODE) { throw 'Practice failed' }
+        python -X utf8 "$q\collisions.py" .\paired.exe $run "paired-$v" "practice-$v" $wx "conflicts-$v"
+        if ($LASTEXITCODE) { throw 'Collision checks failed' }
+        python -X utf8 "$q\perf3.py" .\perf3.exe $run "perf-$v" --rounds 3 --runtime-only
+        if ($LASTEXITCODE) { throw 'Performance checks failed' }
+        python -X utf8 "$q\run-paired.py" .\paired.exe $run "$q\lexicon-holdout.tsv" "extra-$v" --passes
+        if ($LASTEXITCODE) { throw 'Extra corpus failed' }
+    }
+    python -X utf8 "$q\check-alias.py" .\alias-test.exe "$new\run" alias
+    if ($LASTEXITCODE) { throw 'Alias checks failed' }
+    python -X utf8 "$q\lexicon-probe.py" "$q\lexicon-holdout.tsv" `
+        "$wx\jichu.dict.yaml" "$new\run\shared\nine_key_terms.tsv"
+    if ($LASTEXITCODE) { throw 'Lexicon diagnostic failed' }
+} finally { Pop-Location }
+~~~
+
+- 只保留汇总结果。原始记录、词库和工作目录不提交。[配对](beta3-results.tsv)、[追加验证](beta3-extra.tsv)、[按键](beta3-practice.tsv)、[冲突](beta3-conflicts.tsv)、[性能](beta3-perf.tsv)分别对应上述各次运行的 `summary.tsv`，汇总时补版本列，按键表另加 `profile` 区分首次和练习。时间单位为微秒。
+- [按键回放](practice.py)在首屏内逐步移动高亮。练习后另起进程关闭学习再测。`train` 是顺序选词，不能当作静态免导航表现。[冲突探针](collisions.py)使用同码的最高频万象全拼词，复制档案再纠正。`correct` 的 `confirmed` 是成功改选次数，`restart` 才是改选后首选次数。
+- [性能探针](perf3.py)每键刷新菜单。仅在复现 Beta.2 额外用户库成本时省略 `--runtime-only`，会另复制两套测试资源。长句实验的命令和适用范围见[独立说明](../docs/BETA3-SENTENCES.md)。
+- [第二批 96 个目标](lexicon-holdout.tsv)按字数和领域配额独立拟写，未读取词表整词或候选结果。与历史目标去重并核验单字。3、4、5、6 字各有 16 个日常和 8 个技术目标。UTF-8 LF 的 SHA-256 为 `84b958a1d1712ea3afc977bbbc094353104534dd53608d60562b986dff520585`。[词表探针](lexicon-probe.py)只评估数字索引的覆盖，未改运行词库。
+
 ## v2.2.0-beta.2 同词对照
+
+以下命令应在 [Beta.2 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2)中运行。新版简码回归包含不同的重码预期。
 
 [实验记录](../docs/BETA2.md)和[分组数据](beta2-results.tsv)使用[独立留出集](beta2-holdout.md)。先在两个独立源码目录分别构建并运行下文的 `--deploy`。对照版可使用 `v2.2.0-beta.1`，本次使用的 `fba2bcf` 只有文档差异。两个版本都用本分支的 [paired.cpp](paired.cpp)，各自链接对应源码中的引擎，各自加载对应版本的资源。避免把新版引擎和旧版方案混搭。
 

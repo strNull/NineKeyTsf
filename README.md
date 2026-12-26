@@ -6,7 +6,9 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 [下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
-> **[v2.2.0-beta.2 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2)** 保留原键位，试验离线专业词简码与个人学习。90 个合成短语的 180 次缩写输入中，首次首选 13 次，经过三轮全拼训练后为 157 次。首次专业简拼仍为 0/60，学习后有同码冲突和延迟开销。见 [Beta.2 对照记录](docs/BETA2.md) 和 [更新日志](CHANGELOG.md)。本标签不附安装包，尚未通过安装和第三方应用验收。下方下载与截图对应已发布版本。
+> **[v2.2.0-beta.3 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.3)** 保留键位，新增清华 THUOCL IT 离线词源，区分全拼推断和主动简码选择。90 个独立合成技术词各测一次简拼和混拼，首次首选从 [Beta.2](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2) 的 27/180 提高到 58/180，首屏从 50/180 提高到 101/180。日常简拼首次首选仍为 0/45。
+>
+> 仅重复全拼，缩写首选可能低于 Beta.2。另做一次主动练习后，270 次技术和日常缩写中有 252 次免导航。这个比例只适用于练过的样本。见 [Beta.3 对照记录](docs/BETA3.md)、[长句实验](docs/BETA3-SENTENCES.md)和[更新日志](CHANGELOG.md)。Beta.2 和 Beta.3 只提供源码，均未完成安装和第三方应用验收。下面的预览包和截图对应 Beta.1。
 
 **试打「你好」**　选中九键拼音，关掉 NumLock。右手依次按小键盘 `6 4 4 8 6`，看到「你好」高亮时按 `0`。下一句可以继续打拼音，也可以把手移回主键盘输入英文。
 
@@ -104,6 +106,8 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 输入和排序均在本地完成。安装包包含万象简体六张词表、约 384 MB 的 `wanxiang-lts-zh-hans.gram` 语法模型和 OpenCC 简体转换数据。支持学习的输入环境中，明确选词并成功写入后，个人词频可影响后续排序。
 
+本开发分支从 Beta.3 起将主动简码偏好和普通学习记录保存在同一份 `luna_pinyin.userdb`。从 Beta.2 迁入的旧 `nine_key_alias.userdb` 也可能参与排序。备份时退出所有使用输入法的应用，保存整个个人目录，包括固定短语。词库、日志和备份请留在本机。
+
 - 稳定版个人目录为 `%LOCALAPPDATA%\NineKeyTsf\profile`。
 - Beta 个人目录为 `%LOCALAPPDATA%\NineKeyTsfBeta\profile`。
 
@@ -128,7 +132,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
 ## 实测与开发
 
-Beta 在 [126 条独立合成语料](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/quality/README.md) 中，首选确认 **62/126**，第一行命中 **69/126**，首屏命中 **75/126**。其中编程术语全拼首选 16/18，另一组技术简拼首选 0/18。两组目标词不同。测试使用全新词库和模拟写入回调，实际使用中的免导航比例仍需单独测量。
+Beta.1 在 [126 条独立合成语料](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/quality/README.md) 中，首选确认 **62/126**，第一行命中 **69/126**，首屏命中 **75/126**。其中编程术语全拼首选 16/18，另一组技术简拼首选 0/18。两组目标词不同。测试使用全新词库和模拟写入回调，实际使用中的免导航比例仍需单独测量。
 
 <details>
 <summary><strong>从源码构建和复测</strong></summary>

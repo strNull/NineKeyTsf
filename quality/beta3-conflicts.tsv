@@ -1,0 +1,17 @@
+version	stage	operation	group	n	confirmed	top1	top8	top64
+2.2.0-beta.2	cold	before	conflict	16	16	16	16	16
+2.2.0-beta.2	passive	before	conflict	16	2	2	16	16
+2.2.0-beta.2	passive	before	ordinary	340	247	247	274	290
+2.2.0-beta.2	passive	correct	conflict	16	16	2	16	16
+2.2.0-beta.2	passive	restart	conflict	16	16	16	16	16
+2.2.0-beta.2	active	before	conflict	16	2	2	16	16
+2.2.0-beta.2	active	correct	conflict	16	16	2	16	16
+2.2.0-beta.2	active	restart	conflict	16	16	16	16	16
+2.2.0-beta.3	cold	before	conflict	16	16	16	16	16
+2.2.0-beta.3	passive	before	conflict	16	16	16	16	16
+2.2.0-beta.3	passive	before	ordinary	340	248	248	274	288
+2.2.0-beta.3	passive	correct	conflict	16	16	16	16	16
+2.2.0-beta.3	passive	restart	conflict	16	16	16	16	16
+2.2.0-beta.3	active	before	conflict	16	1	1	16	16
+2.2.0-beta.3	active	correct	conflict	16	16	1	16	16
+2.2.0-beta.3	active	restart	conflict	16	16	16	16	16
