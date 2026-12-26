@@ -1,0 +1,133 @@
+--- a/src/rime/dict/table.cc
++++ b/src/rime/dict/table.cc
+@@ -666,57 +666,84 @@
+   if (!result || !index_ || start_pos >= syll_graph.interpreted_length)
+     return false;
+   result->clear();
+-  std::queue<pair<size_t, TableQuery>> q;
+-  TableQuery initial_state(index_);
+-  q.push({start_pos, initial_state});
+-  while (!q.empty()) {
+-    size_t current_pos = q.front().first;
+-    TableQuery query(q.front().second);
+-    q.pop();
+-    auto index = syll_graph.indices.find(current_pos);
+-    if (index == syll_graph.indices.end()) {
+-      continue;
+-    }
+-    if (query.level() == Code::kIndexCodeMaxLength) {
+-      TableAccessor accessor(query.Access(-1));
+-      if (!accessor.exhausted()) {
+-        (*result)[current_pos].push_back(accessor);
++  // Traverse one level at a time in the original breadth-first order.
++  // Each queued prefix already knows the matching subindex and score.
++  static_assert(Code::kIndexCodeMaxLength == 3, "Recheck the trunk/tail layout");
++  struct Prefix {
++    size_t pos;
++    table::PhraseIndex* child;
++    SyllableId syllables[Code::kIndexCodeMaxLength];
++    double credibility;
++    double quality_len;
++    Code code(size_t n) const {
++      Code c;
++      c.assign(syllables, syllables + n);
++      return c;
++    }
++  };
++  vector<Prefix> level{{start_pos}}, next;
++  for (size_t depth = 0; !level.empty(); ++depth) {
++    next.clear();
++    for (const auto& prefix : level) {
++      auto index = syll_graph.indices.find(prefix.pos);
++      if (index == syll_graph.indices.end())
++        continue;
++      if (depth == Code::kIndexCodeMaxLength) {
++        auto& tail = prefix.child->tail();
++        if (tail.size)
++          (*result)[prefix.pos].emplace_back(prefix.code(depth), &tail,
++                                              prefix.credibility, prefix.quality_len);
++        continue;
+       }
+-      continue;
+-    }
+-    for (const auto& spellings : index->second) {
+-      SyllableId syll_id = spellings.first;
+-      for (const auto* props : spellings.second) {
+-        size_t end_pos = props->end_pos;
+-
+-        double penalty = 0.0;
+-        if (false) {
+-          size_t last_pos = query.last_pos();
+-          if (props->ambiguous_source_positions.count(last_pos)) {
+-            penalty = kPenaltyForAmbiguousSyllable;
+-            DLOG(INFO) << "conditional penalty applied: ambiguous path ["
+-                       << last_pos << ", " << end_pos << ")";
+-          }
++      const auto& ids = index->second;
++      auto visit = [&](const auto& spelling, const auto& node) {
++        Prefix hit = prefix;
++        hit.child = node.next_level.get();
++        hit.syllables[depth] = spelling.first;
++        for (const auto* props : spelling.second) {
++          hit.pos = props->end_pos;
++          hit.credibility = props->credibility + prefix.credibility;
++          hit.quality_len = prefix.quality_len +
++              (props->type == kNormalSpelling ? hit.pos - prefix.pos : 0);
++          if (node.entries.size && node.entries.at)
++            (*result)[hit.pos].emplace_back(hit.code(depth + 1), &node.entries,
++                                            hit.credibility, hit.quality_len);
++          if (hit.pos < syll_graph.interpreted_length && hit.child)
++            next.push_back(hit);
+         }
+-        double next_credibility = props->credibility + penalty;
+-
+-        // 全碼匹配長度積分
+-        bool is_normal_spelling = props->type == kNormalSpelling;
+-        double delta_quality_len =
+-            (is_normal_spelling ? 1.0 : 0.0) * (end_pos - current_pos);
+-        TableAccessor accessor =
+-            query.Access(syll_id, next_credibility, delta_quality_len);
+-        if (!accessor.exhausted()) {
+-          (*result)[end_pos].push_back(accessor);
++      };
++      if (!depth) {
++        for (const auto& spelling : ids) {
++          auto id = spelling.first;
++          if (id >= 0 && id < static_cast<SyllableId>(index_->size))
++            visit(spelling, index_->at[id]);
+         }
+-        if (end_pos < syll_graph.interpreted_length &&
+-            query.Advance(syll_id, next_credibility, delta_quality_len,
+-                          current_pos)) {
+-          q.push({end_pos, query});
+-          query.Backdate();
++        continue;
++      }
++      // Both sequences are sorted by syllable id. Keep the binary search
++      // for sparse spellings and merge when both sets are comparable.
++      auto& trunk = prefix.child->trunk();
++      if (ids.size() * 4 < trunk.size) {
++        for (const auto& spelling : ids) {
++          auto node = find_node(trunk.begin(), trunk.end(), spelling.first);
++          if (node != trunk.end())
++            visit(spelling, *node);
+         }
++        continue;
+       }
+-    }
++      auto* node = trunk.begin();
++      for (auto spelling = ids.begin(); spelling != ids.end(); ++spelling) {
++        while (node != trunk.end() && node->key < spelling->first)
++          ++node;
++        if (node == trunk.end())
++          break;
++        if (node->key == spelling->first) {
++          visit(*spelling, *node);
++          ++node;
++        }
++      }
++    }
++    level.swap(next);
+   }
+   return !result->empty();
+ }

@@ -1,0 +1,27 @@
+--- a/db/db_impl.cc
++++ b/db/db_impl.cc
+@@ -479,5 +479,6 @@
+     uint64_t lfile_size;
+     if (env_->GetFileSize(fname, &lfile_size).ok() &&
++        lfile_size == 0 && log_number == versions_->LogNumber() &&
+         reader.LastCompleteEnd() == lfile_size &&
+         env_->NewAppendableFile(fname, &logfile_).ok()) {
+       Log(options_.info_log, "Reusing old log %s \n", fname.c_str());
+--- a/db/version_set.cc
++++ b/db/version_set.cc
+@@ -1001,6 +1001,15 @@
+   if (!options_->reuse_logs) {
+     return false;
+   }
++  // Leave the ordinary rotation policy in place after a write. A bad
++  // checksum must not discard records from multiple successive sessions.
++  // DBImpl holds the database lock while recovering this version.
++  uint64_t bytes;
++  if (!log_number_ || prev_log_number_ ||
++      !env_->GetFileSize(LogFileName(dbname_, log_number_), &bytes).ok() ||
++      bytes != 0) {
++    return false;
++  }
+   FileType manifest_type;
+   uint64_t manifest_number;
+   uint64_t manifest_size;

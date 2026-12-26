@@ -1,0 +1,144 @@
+diff --git a/db/db_impl.cc b/db/db_impl.cc
+index ce4ef82..5a88425 100644
+--- a/db/db_impl.cc
++++ b/db/db_impl.cc
+@@ -391,5 +391,7 @@ Status DBImpl::RecoverLogFile(uint64_t log_number, bool last_log,
+     const char* fname;
+     Status* status;  // null if options_.paranoid_checks==false
++    bool damaged = false;
+     void Corruption(size_t bytes, const Status& s) override {
++      damaged = true;
+       Log(info_log, "%s%s: dropping %d bytes; %s",
+           (this->status == nullptr ? "(ignoring error) " : ""), fname,
+@@ -443,4 +445,5 @@ Status DBImpl::RecoverLogFile(uint64_t log_number, bool last_log,
+     }
+     status = WriteBatchInternal::InsertInto(&batch, mem);
++    if (!status.ok()) reporter.damaged = true;
+     MaybeIgnoreError(&status);
+     if (!status.ok()) {
+@@ -470,5 +473,6 @@ Status DBImpl::RecoverLogFile(uint64_t log_number, bool last_log,
+
+   // See if we should keep reusing the last log file.
+-  if (status.ok() && options_.reuse_logs && last_log && compactions == 0) {
++  if (status.ok() && options_.reuse_logs && last_log && compactions == 0 &&
++      reader.SafeToAppend() && !reporter.damaged) {
+     assert(logfile_ == nullptr);
+     assert(log_ == nullptr);
+@@ -476,4 +480,5 @@ Status DBImpl::RecoverLogFile(uint64_t log_number, bool last_log,
+     uint64_t lfile_size;
+     if (env_->GetFileSize(fname, &lfile_size).ok() &&
++        reader.LastCompleteEnd() == lfile_size &&
+         env_->NewAppendableFile(fname, &logfile_).ok()) {
+       Log(options_.info_log, "Reusing old log %s \n", fname.c_str());
+@@ -491,4 +496,10 @@ Status DBImpl::RecoverLogFile(uint64_t log_number, bool last_log,
+   }
+
++  // A rejected WAL may have no complete entries to compact. Advance the
++  // MANIFEST anyway, so obsolete or torn WALs are not replayed indefinitely.
++  if (status.ok() && options_.reuse_logs && logfile_ == nullptr) {
++    *save_manifest = true;
++  }
++
+   if (mem != nullptr) {
+     // mem did not get reused; compact it.
+diff --git a/db/log_reader.cc b/db/log_reader.cc
+index 9880279..6125ce8 100644
+--- a/db/log_reader.cc
++++ b/db/log_reader.cc
+@@ -104,4 +104,5 @@ bool Reader::ReadRecord(Slice* record, std::string* scratch) {
+         *record = fragment;
+         last_record_offset_ = prospective_record_offset;
++        last_complete_end_ = end_of_buffer_offset_ - buffer_.size();
+         return true;
+
+@@ -138,4 +139,5 @@ bool Reader::ReadRecord(Slice* record, std::string* scratch) {
+           *record = Slice(*scratch);
+           last_record_offset_ = prospective_record_offset;
++          last_complete_end_ = end_of_buffer_offset_ - buffer_.size();
+           return true;
+         }
+@@ -152,4 +154,5 @@ bool Reader::ReadRecord(Slice* record, std::string* scratch) {
+
+       case kBadRecord:
++        dropped_ = true;
+         if (in_fragmented_record) {
+           ReportCorruption(scratch->size(), "error in middle of record");
+@@ -181,4 +184,5 @@ void Reader::ReportCorruption(uint64_t bytes, const char* reason) {
+
+ void Reader::ReportDrop(uint64_t bytes, const Status& reason) {
++  dropped_ = true;
+   if (reporter_ != nullptr &&
+       end_of_buffer_offset_ - buffer_.size() - bytes >= initial_offset_) {
+diff --git a/db/log_reader.h b/db/log_reader.h
+index ba711f8..68eac93 100644
+--- a/db/log_reader.h
++++ b/db/log_reader.h
+@@ -61,4 +61,10 @@ class Reader {
+   uint64_t LastRecordOffset();
+
++  // After replay, never append beyond a dropped or unfinished logical record.
++  bool SafeToAppend() const {
++    return eof_ && !dropped_ && last_complete_end_ == end_of_buffer_offset_;
++  }
++  uint64_t LastCompleteEnd() const { return last_complete_end_; }
++
+  private:
+   // Extend record types with the following special values
+@@ -95,4 +101,6 @@ class Reader {
+   // Offset of the last record returned by ReadRecord.
+   uint64_t last_record_offset_;
++  uint64_t last_complete_end_ = 0;
++  bool dropped_ = false;
+   // Offset of the first location past the end of buffer_.
+   uint64_t end_of_buffer_offset_;
+diff --git a/db/version_set.cc b/db/version_set.cc
+index 4e37bf9..2bb7c08 100644
+--- a/db/version_set.cc
++++ b/db/version_set.cc
+@@ -899,4 +899,6 @@ Status VersionSet::Recover(bool* save_manifest) {
+   Builder builder(this, current_);
+   int read_records = 0;
++  bool can_append = false;
++  uint64_t verified_size = 0;
+
+   {
+@@ -944,4 +946,6 @@ Status VersionSet::Recover(bool* save_manifest) {
+       }
+     }
++    can_append = reader.SafeToAppend();
++    verified_size = reader.LastCompleteEnd();
+   }
+   delete file;
+@@ -978,5 +982,5 @@ Status VersionSet::Recover(bool* save_manifest) {
+
+     // See if we can reuse the existing MANIFEST file.
+-    if (ReuseManifest(dscname, current)) {
++    if (can_append && ReuseManifest(dscname, current, verified_size)) {
+       // No need to save new manifest
+     } else {
+@@ -993,5 +997,6 @@ Status VersionSet::Recover(bool* save_manifest) {
+
+ bool VersionSet::ReuseManifest(const std::string& dscname,
+-                               const std::string& dscbase) {
++                               const std::string& dscbase,
++                               uint64_t verified_size) {
+   if (!options_->reuse_logs) {
+     return false;
+@@ -1003,4 +1008,5 @@ bool VersionSet::ReuseManifest(const std::string& dscname,
+       manifest_type != kDescriptorFile ||
+       !env_->GetFileSize(dscname, &manifest_size).ok() ||
++      manifest_size != verified_size ||
+       // Make new compacted MANIFEST if old one is too big
+       manifest_size >= TargetFileSize(options_)) {
+diff --git a/db/version_set.h b/db/version_set.h
+index ea0c925..df0421c 100644
+--- a/db/version_set.h
++++ b/db/version_set.h
+@@ -276,5 +276,6 @@ class VersionSet {
+   friend class Version;
+
+-  bool ReuseManifest(const std::string& dscname, const std::string& dscbase);
++  bool ReuseManifest(const std::string& dscname, const std::string& dscbase,
++                     uint64_t verified_size);
+
+   void Finalize(Version* v);
