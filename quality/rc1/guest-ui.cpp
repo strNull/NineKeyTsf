@@ -1,0 +1,197 @@
+#include <windows.h>
+#include <msctf.h>
+#include <wrl/client.h>
+#include <cstdio>
+#include <string>
+#include "../../src/tip_identity.h"
+using Microsoft::WRL::ComPtr;
+
+namespace {
+bool guest(const wchar_t* key, const wchar_t* value) {
+    wchar_t buf[128]{};
+    const auto n = GetEnvironmentVariableW(key, buf, ARRAYSIZE(buf));
+    return n && n < ARRAYSIZE(buf) && !wcscmp(buf, value);
+}
+
+void pump(int ms) {
+    const auto stop = GetTickCount64() + ms;
+    do {
+        MSG msg;
+        while (PeekMessageW(&msg, nullptr, 0, 0, PM_REMOVE)) {
+            TranslateMessage(&msg);
+            DispatchMessageW(&msg);
+        }
+        Sleep(15);
+    } while (GetTickCount64() < stop);
+}
+
+struct Target {
+    PROCESS_INFORMATION process{};
+    HWND main{}, edit{};
+    bool browser{};
+    ~Target() {
+        if (!process.hProcess) return;
+        // Only the empty, unsaved test document in our own new process.
+        if (WaitForSingleObject(process.hProcess, 0) == WAIT_TIMEOUT) {
+            TerminateProcess(process.hProcess, 0);
+            WaitForSingleObject(process.hProcess, 2000);
+        }
+        CloseHandle(process.hThread);
+        CloseHandle(process.hProcess);
+    }
+    bool mine(HWND w) const {
+        DWORD pid = 0;
+        return w && GetWindowThreadProcessId(w, &pid) && pid == process.dwProcessId &&
+               WaitForSingleObject(process.hProcess, 0) == WAIT_TIMEOUT;
+    }
+    bool focused() const {
+        GUITHREADINFO gui{ sizeof(GUITHREADINFO) };
+        if (!mine(main) || GetForegroundWindow() != main ||
+            !GetGUIThreadInfo(0, &gui) || !mine(gui.hwndFocus) ||
+            GetAncestor(gui.hwndFocus, GA_ROOT) != main) return false;
+        if (!browser) return gui.hwndFocus == edit;
+        wchar_t title[128]{};
+        GetWindowTextW(main, title, ARRAYSIZE(title));
+        return wcsncmp(title, L"NineKeyRC-focused-", 18) == 0;
+    }
+    bool ready() {
+        EnumWindows([](HWND w, LPARAM lp) -> BOOL {
+            auto& self = *reinterpret_cast<Target*>(lp);
+            if (!IsWindowVisible(w) || !self.mine(w) || GetWindow(w, GW_OWNER)) return TRUE;
+            self.main = w;
+            return FALSE;
+        }, reinterpret_cast<LPARAM>(this));
+        if (!mine(main)) return false;
+        if (GetForegroundWindow() != main) SetForegroundWindow(main);
+        if (!browser) {
+            GUITHREADINFO gui{ sizeof(GUITHREADINFO) };
+            if (!GetGUIThreadInfo(0, &gui) || !mine(gui.hwndFocus)) return false;
+            wchar_t cls[64]{};
+            GetClassNameW(gui.hwndFocus, cls, ARRAYSIZE(cls));
+            if (_wcsicmp(cls, L"Edit") && _wcsicmp(cls, L"RICHEDIT50W") && _wcsicmp(cls, L"RichEdit20W"))
+                return false;
+            edit = gui.hwndFocus;
+        }
+        return focused();
+    }
+    bool matches(const wchar_t* expected, const wchar_t* marker) const {
+        if (!focused()) return false;
+        wchar_t output[128]{};
+        if (browser) {
+            GetWindowTextW(main, output, ARRAYSIZE(output));
+            return wcsstr(output, marker) != nullptr;
+        }
+        DWORD_PTR chars = 0;
+        return SendMessageTimeoutW(edit, WM_GETTEXT, ARRAYSIZE(output), reinterpret_cast<LPARAM>(output),
+                SMTO_ABORTIFHUNG | SMTO_BLOCK, 500, &chars) && expected == std::wstring(output);
+    }
+    bool key(WORD scan, bool extended = false) const {
+        INPUT pair[2]{};
+        for (int i = 0; i < 2; ++i) {
+            pair[i].type = INPUT_KEYBOARD;
+            pair[i].ki.wScan = scan;
+            pair[i].ki.dwFlags = KEYEVENTF_SCANCODE | (extended ? KEYEVENTF_EXTENDEDKEY : 0) |
+                                  (i ? KEYEVENTF_KEYUP : 0);
+        }
+        if (!focused() || SendInput(2, pair, sizeof(INPUT)) != 2) return false;
+        pump(130);
+        return focused();
+    }
+    bool num(bool on) const {
+        if (((GetKeyState(VK_NUMLOCK) & 1) != 0) != on && !key(0x45, true)) return false;
+        return ((GetKeyState(VK_NUMLOCK) & 1) != 0) == on;
+    }
+    bool typed(const wchar_t* text, const wchar_t* marker) const {
+        for (int i = 0; i < 20 && focused(); ++i) {
+            if (matches(text, marker)) return true;
+            pump(100);
+        }
+        return false;
+    }
+};
+
+int probe(const std::wstring& app) {
+    Target test;
+    wchar_t base[MAX_PATH]{};
+    if (!GetSystemDirectoryW(base, MAX_PATH)) return 2;
+    std::wstring path = std::wstring(base) + L"\\notepad.exe";
+    std::wstring args;
+    if (app == L"wordpad" || app == L"chrome") {
+        if (!GetEnvironmentVariableW(L"ProgramFiles", base, MAX_PATH)) return 2;
+        path = std::wstring(base) + L"\\Windows NT\\Accessories\\wordpad.exe";
+        if (app == L"chrome") {
+            test.browser = true;
+            path = std::wstring(base) + L"\\Google\\Chrome\\Application\\chrome.exe";
+            if (!GetCurrentDirectoryW(MAX_PATH, base)) return 2;
+            const std::wstring root(base);
+            FILE* file = nullptr;
+            if (_wfopen_s(&file, L"blank.html", L"wbx")) return 2;
+            fputs(R"HTML(<!doctype html><meta charset=utf-8><input id=box autofocus>
+<script>const box1=document.getElementById('box');
+function mark(){document.title=(document.hasFocus() && document.activeElement===box1)
+?'NineKeyRC-focused-'+({'':'blank','你好':'text','你好a60':'mixed'}[box1.value]||'other'):'inactive'}
+setInterval(mark,40);box1.focus()</script>)HTML", file);
+            fclose(file);
+            args = L" --no-first-run --disable-sync --disable-background-networking --disable-extensions"
+                   L" --no-default-browser-check --user-data-dir=\"" + root +
+                   L"\\fresh\" --app=\"file:///" + root + L"\\blank.html\"";
+        }
+    } else if (app != L"notepad") return 2;
+    STARTUPINFOW si{ sizeof(STARTUPINFOW) };
+    auto cmd = L"\"" + path + L"\"" + args;
+    if (!CreateProcessW(path.c_str(), &cmd[0], nullptr, nullptr, FALSE, 0, nullptr, nullptr, &si, &test.process)) {
+        printf("RC_UI reason=launch error=%lu\n", GetLastError());
+        return 2;
+    }
+    for (int i = 0; i < 60 && !test.ready(); ++i) pump(100);
+    if (!test.matches(L"", L"blank")) { puts("RC_UI reason=no-focused-empty-control"); return 2; }
+
+    ComPtr<ITfInputProcessorProfiles> langs;
+    ComPtr<ITfInputProcessorProfileMgr> profiles;
+    if (FAILED(CoCreateInstance(CLSID_TF_InputProcessorProfiles, nullptr, CLSCTX_INPROC_SERVER,
+                                IID_PPV_ARGS(&langs))) || FAILED(langs.As(&profiles))) return 2;
+    const auto layout = LoadKeyboardLayoutW(L"00000804", KLF_ACTIVATE);
+    if (layout && test.focused())
+        PostMessageW(test.main, WM_INPUTLANGCHANGEREQUEST, 0, reinterpret_cast<LPARAM>(layout));
+    pump(250);
+    const auto change = langs->ChangeCurrentLanguage(kNineKeyLanguage);
+    const auto activate = profiles->ActivateProfile(TF_PROFILETYPE_INPUTPROCESSOR, kNineKeyLanguage,
+        kNineKeyClass, kNineKeyProfile, nullptr, TF_IPPMF_FORSESSION | TF_IPPMF_DONTCARECURRENTINPUTLANGUAGE);
+    pump(850);
+    const auto language = LOWORD(reinterpret_cast<ULONG_PTR>(GetKeyboardLayout(GetWindowThreadProcessId(test.main, nullptr))));
+    TF_INPUTPROCESSORPROFILE active{};
+    const auto lookup = profiles->GetActiveProfile(GUID_TFCAT_TIP_KEYBOARD, &active);
+    const bool matched = lookup == S_OK && active.clsid == kNineKeyClass && active.guidProfile == kNineKeyProfile;
+    printf("RC_UI lang=%04x change=%08lx activate=%08lx driverProfile=%d\n", language, change, activate, matched);
+    if (activate != S_OK || !test.focused() || !test.num(false)) {
+        puts("RC_UI reason=activation-or-keyboard");
+        return 2;
+    }
+    // Physical numpad 6,4,4,8,6,0 then main 'a' and NumLock-on 6,0.
+    constexpr WORD scans[]{0x4d,0x4b,0x4b,0x48,0x4d,0x52};
+    for (WORD scan : scans) if (!test.key(scan)) return 2;
+    if (!test.typed(L"你好", L"text")) {
+        puts("RC_UI chinese=0");
+        return test.focused() && matched && language == kNineKeyLanguage ? 1 : 2;
+    }
+    puts("RC_UI chinese=1");
+    if (!test.key(0x4d) || !test.key(0x01) || !test.key(0x1e) || !test.num(true) ||
+        !test.key(0x4d) || !test.key(0x52) || !test.num(false)) return 2;
+    const bool ok = test.typed(L"你好a60", L"mixed");
+    printf("RC_UI cancel_english_numeric=%d\n", ok);
+    return ok ? 0 : test.focused() ? 1 : 2;
+}
+}
+
+int wmain(int argc, wchar_t** argv) {
+    if (argc != 2 || !guest(L"GITHUB_ACTIONS", L"true") || !guest(L"RUNNER_ENVIRONMENT", L"github-hosted") ||
+        !guest(L"GITHUB_REPOSITORY", L"strNull/NineKeyTsf") || !guest(L"GITHUB_REF", L"refs/heads/qa/rc1-acceptance"))
+        return 2;
+    const auto desktop = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
+    if (!desktop) { puts("RC_UI reason=no-input-desktop"); return 2; }
+    CloseDesktop(desktop);
+    if (FAILED(CoInitializeEx(nullptr, COINIT_APARTMENTTHREADED))) return 2;
+    const int result = probe(argv[1]);
+    CoUninitialize();
+    return result;
+}

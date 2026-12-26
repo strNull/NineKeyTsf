@@ -78,8 +78,20 @@ if ($Stage -eq 'Previous') {
     Remove-GuestBeta $old
     Invoke-GuestProgram $candidate /S
     Assert-Registration $version
+    # Simulate a missing model in this VM only. Do not touch a profile.
+    $model = "$root\v$version\shared\wanxiang-lts-zh-hans.gram"
+    $before = (Get-ItemProperty $reg).InstallGeneration
+    if (!$before) { throw 'Missing installation receipt' }
+    [IO.File]::Move($model, "$model.test-held")
+    try {
+        Invoke-GuestProgram $candidate /S 1
+        if ((Get-ItemProperty $reg).InstallGeneration -ne $before) { throw 'Failed install recorded as successful' }
+    } finally { [IO.File]::Move("$model.test-held", $model) }
+    Assert-Registration $version
     Invoke-GuestProgram $candidate /S
     Assert-Registration $version
+    if ((Get-ItemProperty $reg).InstallGeneration -eq $before) { throw 'No new receipt' }
+    Write-Host 'RC_RETRY missing-model=blocked valid-retry=passed'
     [IO.File]::WriteAllText("$flag-upgraded", $version)
 } else {
     if (!(Test-Path "$flag-upgraded")) {
