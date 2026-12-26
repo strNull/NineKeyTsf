@@ -2,6 +2,8 @@
 
 python diagnose.py PAIRED_EXE PREPARED_RUN NEW_WORK
 No commits or training. The controls intentionally change candidate behavior.
+The archived no_sentence row toggled a table_translator option ignored by
+script_translator in librime 1.19.0. Do not use it to attribute sentence cost.
 """
 import argparse
 import csv
@@ -14,7 +16,7 @@ from collections import defaultdict
 from pathlib import Path
 
 QA = Path(__file__).resolve().parents[1]
-CONTROLS = ("rc", "no_more", "no_grammar", "no_user_dict", "no_sentence")
+CONTROLS = ("rc", "no_more", "no_grammar", "no_user_dict")
 SCHEMA = "user/build/nine_key_probe.schema.yaml"
 
 
@@ -26,9 +28,8 @@ def configuration(text, mode):
         before, n = re.subn(r"(?m)^grammar:\n(?:  [^\n]+\n)+", "", before)
         if n != 1:
             raise RuntimeError("Check grammar block")
-    elif mode in ("no_user_dict", "no_sentence"):
-        option = "enable_" + mode[3:]
-        primary = primary.replace(option + ": true", option + ": false")
+    elif mode == "no_user_dict":
+        primary = primary.replace("enable_user_dict: true", "enable_user_dict: false")
     result = before + "\ntranslator:\n" + primary
     if (mode == "rc") != (result == text):
         raise RuntimeError("Unexpected schema format")

@@ -1,0 +1,121 @@
+case_id	stratum	group	mode	target	code	pinyin
+B001	mixed44	daily	mixed	明天得干活	64648426344	ming tian dei gan huo
+B002	mixed44	daily	mixed	今天能否换货	54684266344	jin tian neng fou huan huo
+B003	mixed44	daily	mixed	准备点干货	9486234344	zhun bei dian gan huo
+B004	mixed44	daily	mixed	明早发公告	6464926344	ming zao fa gong gao
+B005	mixed44	tech	mixed	上线前发公告	7426494267344	shang xian qian fa gong gao
+B006	mixed44	tech	mixed	禁用自动回滚	54696649344	jin yong zi dong hui gun
+B007	mixed44	tech	mixed	尝试手动回滚	242647447344	chang shi shou dong hui gun
+B008	mixed44	tech	mixed	更改本地工号	43644242344	geng gai ben di gong hao
+B009	mixed44	daily	mixed	双簧管	748264482644	shuang huang guan
+B010	mixed44	daily	mixed	重阳糕	2466492644	chong yang gao
+B011	mixed44	daily	mixed	上岗后	7426442644	shang gang hou
+B012	mixed44	daily	mixed	装潢工	948264482644	zhuang huang gong
+B013	mixed44	tech	mixed	荧光管	9464482644	ying guang guan
+B014	mixed44	tech	mixed	升降杆	74364542644	sheng jiang gan
+B015	mixed44	tech	mixed	调整挂钩	84269436444	tiao zheng gua gou
+B016	mixed44	tech	mixed	启用加密会话	7496645644	qi yong jia mi hui hua
+B017	mixed44	daily	mixed	明早就供货	6464926544	ming zao jiu gong huo
+B018	mixed44	daily	mixed	明天下午来干活	6464842699544	ming tian xia wu lai gan huo
+B019	mixed44	daily	mixed	明早来挂号	6464926544	ming zao lai gua hao
+B020	mixed44	daily	mixed	早点过来干活	92634264544	zao dian guo lai gan huo
+B021	mixed44	tech	mixed	补丁已经回滚	2834649544	bu ding yi jing hui gun
+B022	mixed44	tech	mixed	现在立即回滚	94269245544	xian zai li ji hui gun
+B023	mixed44	tech	mixed	系统即将回滚	9486645544	xi tong ji jiang hui gun
+B024	mixed44	tech	mixed	查看接口规格	2425265544	cha kan jie kou gui ge
+B025	mixed44	daily	mixed	重新规划	2466494644	chong xin gui hua
+B026	mixed44	daily	mixed	更换挂钩	4364482644	geng huan gua gou
+B027	mixed44	daily	mixed	电话没挂好	3426482644	dian hua mei gua hao
+B028	mixed44	daily	mixed	车票能更换	2437426644	che piao neng geng huan
+B029	mixed44	tech	mixed	前端回滚	7426382644	qian duan hui gun
+B030	mixed44	tech	mixed	检查员工工号	54262429444	jian cha yuan gong gong hao
+B031	mixed44	tech	mixed	查看内核更改	2425266444	cha kan nei he geng gai
+B032	mixed44	tech	mixed	检查匿名会话	54262426644	jian cha ni ming hui hua
+B033	mixed44	daily	mixed	欢迎退换货	48269464844	huan ying tui huan huo
+B034	mixed44	daily	mixed	先去柜台挂号	9426784844	xian qu gui tai gua hao
+B035	mixed44	daily	mixed	别忘了退换货	24392645844	bie wang le tui huan huo
+B036	mixed44	daily	mixed	商场同意退换货	742642426489844	shang chang tong yi tui huan huo
+B037	mixed44	tech	mixed	检查系统功耗	54262429844	jian cha xi tong gong hao
+B038	mixed44	tech	mixed	查看平台公告	2425267844	cha kan ping tai gong gao
+B039	mixed44	tech	mixed	检测探头功耗	5426238844	jian ce tan tou gong hao
+B040	mixed44	tech	mixed	查询系统规划	2429869844	cha xun xi tong gui hua
+B041	mixed_ambiguous44	daily	mixed	现在才供货	9426924244	xian zai cai gong huo
+B042	mixed_ambiguous44	daily	mixed	明早办过户	6464926244	ming zao ban guo hu
+B043	mixed_ambiguous44	tech	mixed	检查主板功耗	54262429244	jian cha zhu ban gong hao
+B044	mixed_ambiguous44	daily	mixed	中午去挂号	9466498744	zhong wu qu gua hao
+B045	mixed_ambiguous44	daily	mixed	明天去过户	64648426744	ming tian qu guo hu
+B046	mixed_ambiguous44	tech	mixed	重启临时会话	24664745744	chong qi lin shi hui hua
+B047	mixed_ambiguous44	daily	mixed	明天要干活	64648426944	ming tian yao gan huo
+B048	mixed_ambiguous44	tech	mixed	切换到原会话	74348263944	qie huan dao yuan hui hua
+B049	mixed_short44	daily	mixed	可以换货	539444	ke yi huan huo
+B050	mixed_short44	daily	mixed	提前挂号	84742644	ti qian gua hao
+B051	mixed_short44	daily	mixed	早点回国	926342644	zao dian hui guo
+B052	mixed_short44	tech	mixed	版本回滚	22623644	ban ben hui gun
+B053	mixed_short44	tech	mixed	修改工号	94842444	xiu gai gong hao
+B054	mixed_short44	tech	mixed	自动规划	94366444	zi dong gui hua
+B055	mixed_other	daily	mixed	明天早点出门	646484269326	ming tian zao dian chu men
+B056	mixed_other	daily	mixed	换个地方见面	4826433356	huan ge di fang jian mian
+B057	mixed_other	daily	mixed	周末一起爬山	9468669777	zhou mo yi qi pa shan
+B058	mixed_other	tech	mixed	清空本地缓存	746456642342	qing kong ben di huan cun
+B059	mixed_other	tech	mixed	检查网络连接	54262429555	jian cha wang luo lian jie
+B060	mixed_other	tech	mixed	确认版本编号	7837362224	que ren ban ben bian hao
+B061	full_chi	sentence	full	晚饭回家吃	926326484542244	wan fan hui jia chi
+B062	full_chi	sentence	full	趁着热乎吃	24369437348244	chen zhe re hu chi
+B063	full_chi	sentence	full	这盘菜留着明天吃	94372622454894364648426244	zhe pan cai liu zhe ming tian chi
+B064	full_chi	sentence	full	米饭配什么好吃	64326734743663426244	mi fan pei shen me hao chi
+B065	full_chi	sentence	full	面包烤脆了再吃	642622652628453924244	mian bao kao cui le zai chi
+B066	full_chi	sentence	full	后院有座小水池	468982696898694267484244	hou yuan you zuo xiao shui chi
+B067	full_chi	sentence	full	酒店有室内泳池	54834269687446349664244	jiu dian you shi nei yong chi
+B068	full_chi	sentence	full	先换一对电池	94264826943843426244	xian huan yi dui dian chi
+B069	full_chi	sentence	full	键盘需要两节电池	542672698926542645433426244	jian pan xu yao liang jie dian chi
+B070	full_chi	sentence	full	会议时间推迟	484947445426884244	hui yi shi jian tui chi
+B071	full_chi	sentence	full	请求出现延迟	74647482489426926244	qing qiu chu xian yan chi
+B072	full_chi	sentence	full	统计网络延迟	8664549264586926244	tong ji wang luo yan chi
+B073	full_chi	sentence	full	清理连接池	7464545426543244	qing li lian jie chi
+B074	full_chi	sentence	full	扩大线程池	58632942624364244	kuo da xian cheng chi
+B075	full_chi	sentence	full	需要技术支持	9892654748944244	xu yao ji shu zhi chi
+B076	full_shi	sentence	full	一起去超市	9474782426744	yi qi qu chao shi
+B077	full_shi	sentence	full	路面还有点湿	5864264249683426744	lu mian hai you dian shi
+B078	full_shi	sentence	full	到站还有半小时	32694264249682269426744	dao zhan hai you ban xiao shi
+B079	full_shi	sentence	full	问问值班老师	936936944226526744	wen wen zhi ban lao shi
+B080	full_shi	sentence	full	门口就是办公室	6365685487442264664744	men kou jiu shi ban gong shi
+B081	full_shi	sentence	full	这双鞋正合适	9437482649439436443744	zhe shuang xie zheng he shi
+B082	full_shi	sentence	full	先去教室	9426785426744	xian qu jiao shi
+B083	full_shi	sentence	full	门禁卡丢失	63654652348744	men jin ka diu shi
+B084	full_shi	sentence	full	需要重新测试	989262466494623744	xu yao chong xin ce shi
+B085	full_shi	sentence	full	更改时间格式	4364424744542643744	geng gai shi jian ge shi
+B086	full_shi	sentence	full	开启飞行模式	52474334946466744	kai qi fei xing mo shi
+B087	full_shi	sentence	full	启动时有提示	74366474496884744	qi dong shi you ti shi
+B088	full_shi	sentence	full	页面无法显示	93642698329426744	ye mian wu fa xian shi
+B089	full_shi	sentence	full	读取发生超时	387832743642426744	du qu fa sheng chao shi
+B090	full_shi	sentence	full	清除错误提示	74642482869884744	qing chu cuo wu ti shi
+B091	full_zhi	sentence	full	修改收货地址	948424746848634944	xiu gai shou huo di zhi
+B092	full_zhi	sentence	full	晚饭喝点果汁	926326433426486944	wan fan he dian guo zhi
+B093	full_zhi	sentence	full	门口有张白纸	63656896894264224944	men kou you zhang bai zhi
+B094	full_zhi	sentence	full	记住停车位置	549488464243934944	ji zhu ting che wei zhi
+B095	full_zhi	sentence	full	换张干净的纸	482694264426546433944	huan zhang gan jing de zhi
+B096	full_zhi	sentence	full	车上还有杂志	2437426442496892944	che shang hai you za zhi
+B097	full_zhi	sentence	full	等待开会通知	33643245244848664944	deng dai kai hui tong zhi
+B098	full_zhi	sentence	full	今天就到此为止	546842654832624934944	jin tian jiu dao ci wei zhi
+B099	full_zhi	sentence	full	导出调试日志	326248842674474944	dao chu tiao shi ri zhi
+B100	full_zhi	sentence	full	刷新环境配置	748294648265464734944	shua xin huan jing pei zhi
+B101	full_zhi	sentence	full	读取默认值	387866736944	du qu mo ren zhi
+B102	full_zhi	sentence	full	锁定窗口位置	7863464248264568934944	suo ding chuang kou wei zhi
+B103	full_zhi	sentence	full	确认服务已停止	7837363898948464944	que ren fu wu yi ting zhi
+B104	full_zhi	sentence	full	上传大小有限制	74264248263294269689426944	shang chuan da xiao you xian zhi
+B105	full_zhi	sentence	full	保存当前设置	22628632647426743944	bao cun dang qian she zhi
+B106	full_other	sentence	full	快递放在门口	5824343264924636568	kuai di fang zai men kou
+B107	full_other	sentence	full	地铁还有两站	34843424968542649426	di tie hai you liang zhan
+B108	full_other	sentence	full	晚上记得关窗	9267426454334826248264	wan shang ji de guan chuang
+B109	full_other	sentence	full	鞋子放阳台上	943943264926482474264	xie zi fang yang tai shang
+B110	full_other	sentence	full	重新排队取号	2466494672438478426	chong xin pai dui qu hao
+B111	full_other	sentence	full	车钥匙放哪了	24392674432646253	che yao shi fang na le
+B112	full_other	sentence	full	路上有点堵车	5874264968342638243	lu shang you dian du che
+B113	full_other	sentence	full	不用提前预约	28966484742698983	bu yong ti qian yu yue
+B114	full_other	sentence	full	检查电源开关	5426242342698265244826	jian cha dian yuan kai guan
+B115	full_other	sentence	full	文件夹是空的	9365426542744566433	wen jian jia shi kong de
+B116	full_other	sentence	full	暂停后台同步	9268464468824866428	zan ting hou tai tong bu
+B117	full_other	sentence	full	忘记备份文件	9264542343369365426	wang ji bei fen wen jian
+B118	full_other	sentence	full	编译完成后重启	242694926243644682466474	bian yi wan cheng hou chong qi
+B119	full_other	sentence	full	找不到本地目录	942628326236346858	zhao bu dao ben di mu lu
+B120	full_other	sentence	full	撤销刚才的改动	24394264264224334243664	che xiao gang cai de gai dong

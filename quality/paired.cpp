@@ -74,6 +74,62 @@ bool TimeKeys(RimeEngine& engine, const std::wstring& code, bool stages) {
     return true;
 }
 
+// Exact, unambiguous snapshots for offline A/B checks. Only use public
+// synthetic inputs. Formatting and deeper browsing are outside key timing.
+void Emit(const std::wstring& value) {
+    for (const auto ch : value) printf("%04x", static_cast<unsigned>(ch));
+}
+
+void EmitReadings(const std::vector<PinyinReading>& readings) {
+    for (const auto& entry : readings) {
+        printf("%zu:", entry.codeOffset);
+        Emit(std::wstring(entry.spelling.begin(), entry.spelling.end()));
+        putchar(':');
+        Emit(entry.label);
+        putchar(',');
+    }
+}
+
+bool Snapshot(RimeEngine& engine, const std::wstring& code) {
+    engine.Clear();
+    Candidates page;
+    for (size_t i = 0; i < code.size(); ++i) {
+        if (!engine.Key(code[i])) return false;
+        engine.LoadCandidates(page);
+        if (page.codeCount != i + 1 || page.page != 0) return false;
+        printf("%zu\t%zu:%zu:%d:", i + 1, page.highlighted, page.page, page.lastPage);
+        Emit(page.preedit);
+        putchar(':');
+        Emit(page.initialLetters);
+        putchar('\t');
+        for (const auto& item : page.items) {
+            Emit(item);
+            putchar(',');
+        }
+        putchar('\t');
+        EmitReadings(engine.LoadReadings(false));
+        putchar('\t');
+        if (i + 1 == code.size()) {
+            EmitReadings(engine.LoadReadings(true));
+            putchar('\t');
+            for (size_t p = 1; p < 64 / kCandidatePageSize && !page.lastPage; ++p) {
+                if (!engine.GoToPage(p)) return false;
+                engine.LoadCandidates(page);
+                if (page.page != p || page.items.empty()) return false;
+                printf("%zu:%zu:%d:", p, page.highlighted, page.lastPage);
+                for (const auto& item : page.items) {
+                    Emit(item);
+                    putchar(',');
+                }
+            }
+        } else {
+            putchar('\t');
+        }
+        putchar('\n');
+    }
+    return !ferror(stdout);
+}
+
 // Leave the matching page active so training can explicitly select that item.
 size_t FindRank(RimeEngine& engine, Candidates page, const std::wstring& target) {
     for (size_t p = 0; p < 64 / kCandidatePageSize; ++p) {
@@ -126,7 +182,8 @@ int wmain(int argc, wchar_t** argv) {
     const bool confirm = learn || wcscmp(argv[2], L"confirm") == 0;
     const bool stages = wcscmp(argv[2], L"stages") == 0;
     const bool timing = stages || wcscmp(argv[2], L"timing") == 0;
-    if (!timing && !train && !confirm && wcscmp(argv[2], L"measure")) return 2;
+    const bool snapshot = wcscmp(argv[2], L"snapshot") == 0;
+    if (!timing && !train && !confirm && !snapshot && wcscmp(argv[2], L"measure")) return 2;
     wchar_t cwd[MAX_PATH] = {};
     const auto n = GetCurrentDirectoryW(ARRAYSIZE(cwd), cwd);
     if (!n || n >= ARRAYSIZE(cwd)) return 2;
@@ -141,7 +198,9 @@ int wmain(int argc, wchar_t** argv) {
         const auto sep = row.find(L'\t');
         if (sep == 0 || sep == std::wstring::npos || sep + 1 == row.size() ||
             row.find_first_not_of(L"23456789") != sep) return 4;
-        if (confirm) {
+        if (snapshot) {
+            if (!Snapshot(engine, row.substr(0, sep))) return 7;
+        } else if (confirm) {
             if (!TimeConfirmation(engine, row.substr(0, sep), row.substr(sep + 1), learn)) return 6;
         } else if (timing) {
             if (!TimeKeys(engine, row.substr(0, sep), stages)) return 5;

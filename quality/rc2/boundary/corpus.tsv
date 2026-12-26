@@ -1,0 +1,120 @@
+daily	ming tian dei gan huo	明天得干活
+daily	jin tian neng fou huan huo	今天能否换货
+daily	zhun bei dian gan huo	准备点干货
+daily	ming zao fa gong gao	明早发公告
+tech	shang xian qian fa gong gao	上线前发公告
+tech	jin yong zi dong hui gun	禁用自动回滚
+tech	chang shi shou dong hui gun	尝试手动回滚
+tech	geng gai ben di gong hao	更改本地工号
+daily	shuang huang guan	双簧管
+daily	chong yang gao	重阳糕
+daily	shang gang hou	上岗后
+daily	zhuang huang gong	装潢工
+tech	ying guang guan	荧光管
+tech	sheng jiang gan	升降杆
+tech	tiao zheng gua gou	调整挂钩
+tech	qi yong jia mi hui hua	启用加密会话
+daily	ming zao jiu gong huo	明早就供货
+daily	ming tian xia wu lai gan huo	明天下午来干活
+daily	ming zao lai gua hao	明早来挂号
+daily	zao dian guo lai gan huo	早点过来干活
+tech	bu ding yi jing hui gun	补丁已经回滚
+tech	xian zai li ji hui gun	现在立即回滚
+tech	xi tong ji jiang hui gun	系统即将回滚
+tech	cha kan jie kou gui ge	查看接口规格
+daily	chong xin gui hua	重新规划
+daily	geng huan gua gou	更换挂钩
+daily	dian hua mei gua hao	电话没挂好
+daily	che piao neng geng huan	车票能更换
+tech	qian duan hui gun	前端回滚
+tech	jian cha yuan gong gong hao	检查员工工号
+tech	cha kan nei he geng gai	查看内核更改
+tech	jian cha ni ming hui hua	检查匿名会话
+daily	huan ying tui huan huo	欢迎退换货
+daily	xian qu gui tai gua hao	先去柜台挂号
+daily	bie wang le tui huan huo	别忘了退换货
+daily	shang chang tong yi tui huan huo	商场同意退换货
+tech	jian cha xi tong gong hao	检查系统功耗
+tech	cha kan ping tai gong gao	查看平台公告
+tech	jian ce tan tou gong hao	检测探头功耗
+tech	cha xun xi tong gui hua	查询系统规划
+daily	xian zai cai gong huo	现在才供货
+daily	ming zao ban guo hu	明早办过户
+tech	jian cha zhu ban gong hao	检查主板功耗
+daily	zhong wu qu gua hao	中午去挂号
+daily	ming tian qu guo hu	明天去过户
+tech	chong qi lin shi hui hua	重启临时会话
+daily	ming tian yao gan huo	明天要干活
+tech	qie huan dao yuan hui hua	切换到原会话
+daily	ke yi huan huo	可以换货
+daily	ti qian gua hao	提前挂号
+daily	zao dian hui guo	早点回国
+tech	ban ben hui gun	版本回滚
+tech	xiu gai gong hao	修改工号
+tech	zi dong gui hua	自动规划
+daily	ming tian zao dian chu men	明天早点出门
+daily	huan ge di fang jian mian	换个地方见面
+daily	zhou mo yi qi pa shan	周末一起爬山
+tech	qing kong ben di huan cun	清空本地缓存
+tech	jian cha wang luo lian jie	检查网络连接
+tech	que ren ban ben bian hao	确认版本编号
+sentence	wan fan hui jia chi	晚饭回家吃
+sentence	chen zhe re hu chi	趁着热乎吃
+sentence	zhe pan cai liu zhe ming tian chi	这盘菜留着明天吃
+sentence	mi fan pei shen me hao chi	米饭配什么好吃
+sentence	mian bao kao cui le zai chi	面包烤脆了再吃
+sentence	hou yuan you zuo xiao shui chi	后院有座小水池
+sentence	jiu dian you shi nei yong chi	酒店有室内泳池
+sentence	xian huan yi dui dian chi	先换一对电池
+sentence	jian pan xu yao liang jie dian chi	键盘需要两节电池
+sentence	hui yi shi jian tui chi	会议时间推迟
+sentence	qing qiu chu xian yan chi	请求出现延迟
+sentence	tong ji wang luo yan chi	统计网络延迟
+sentence	qing li lian jie chi	清理连接池
+sentence	kuo da xian cheng chi	扩大线程池
+sentence	xu yao ji shu zhi chi	需要技术支持
+sentence	yi qi qu chao shi	一起去超市
+sentence	lu mian hai you dian shi	路面还有点湿
+sentence	dao zhan hai you ban xiao shi	到站还有半小时
+sentence	wen wen zhi ban lao shi	问问值班老师
+sentence	men kou jiu shi ban gong shi	门口就是办公室
+sentence	zhe shuang xie zheng he shi	这双鞋正合适
+sentence	xian qu jiao shi	先去教室
+sentence	men jin ka diu shi	门禁卡丢失
+sentence	xu yao chong xin ce shi	需要重新测试
+sentence	geng gai shi jian ge shi	更改时间格式
+sentence	kai qi fei xing mo shi	开启飞行模式
+sentence	qi dong shi you ti shi	启动时有提示
+sentence	ye mian wu fa xian shi	页面无法显示
+sentence	du qu fa sheng chao shi	读取发生超时
+sentence	qing chu cuo wu ti shi	清除错误提示
+sentence	xiu gai shou huo di zhi	修改收货地址
+sentence	wan fan he dian guo zhi	晚饭喝点果汁
+sentence	men kou you zhang bai zhi	门口有张白纸
+sentence	ji zhu ting che wei zhi	记住停车位置
+sentence	huan zhang gan jing de zhi	换张干净的纸
+sentence	che shang hai you za zhi	车上还有杂志
+sentence	deng dai kai hui tong zhi	等待开会通知
+sentence	jin tian jiu dao ci wei zhi	今天就到此为止
+sentence	dao chu tiao shi ri zhi	导出调试日志
+sentence	shua xin huan jing pei zhi	刷新环境配置
+sentence	du qu mo ren zhi	读取默认值
+sentence	suo ding chuang kou wei zhi	锁定窗口位置
+sentence	que ren fu wu yi ting zhi	确认服务已停止
+sentence	shang chuan da xiao you xian zhi	上传大小有限制
+sentence	bao cun dang qian she zhi	保存当前设置
+sentence	kuai di fang zai men kou	快递放在门口
+sentence	di tie hai you liang zhan	地铁还有两站
+sentence	wan shang ji de guan chuang	晚上记得关窗
+sentence	xie zi fang yang tai shang	鞋子放阳台上
+sentence	chong xin pai dui qu hao	重新排队取号
+sentence	che yao shi fang na le	车钥匙放哪了
+sentence	lu shang you dian du che	路上有点堵车
+sentence	bu yong ti qian yu yue	不用提前预约
+sentence	jian cha dian yuan kai guan	检查电源开关
+sentence	wen jian jia shi kong de	文件夹是空的
+sentence	zan ting hou tai tong bu	暂停后台同步
+sentence	wang ji bei fen wen jian	忘记备份文件
+sentence	bian yi wan cheng hou chong qi	编译完成后重启
+sentence	zhao bu dao ben di mu lu	找不到本地目录
+sentence	che xiao gang cai de gai dong	撤销刚才的改动
