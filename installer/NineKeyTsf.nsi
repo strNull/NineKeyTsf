@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
 SetCompressor zlib
-!define APP_VERSION "2.2.0-beta.11"
+!define APP_VERSION "2.2.0-beta.12"
 Name "九键拼音 Beta ${APP_VERSION}"
 OutFile "..\run\NineKeyTsf-${APP_VERSION}-Setup-x64.exe"
 InstallDir "$PROGRAMFILES64\NineKeyTsfBeta"
@@ -113,6 +113,7 @@ Section "九键拼音 Beta"
     File "..\run\rime.dll"
     File "..\run\TipSetupActions.exe"
     File "ResetUserDictionary.ps1"
+    File "InputStats.ps1"
     File "..\quality\New-NineKeyPhrases.ps1"
     SetOutPath "$INSTDIR\${RUNTIME}\shared"
     File "..\run\shared\default.yaml"

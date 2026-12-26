@@ -7,6 +7,7 @@
 #include <new>
 #include <wrl/client.h>
 #include "native_session.h"
+#include "input_stats.h"
 
 using Microsoft::WRL::ComPtr;
 
@@ -274,7 +275,7 @@ bool NativeSession::CaretRect(ITfContext* context, TfClientId client, RECT& rect
     return true;
 }
 
-bool NativeSession::Start() {
+bool NativeSession::Start(InputStats& stats) {
     if (directory_.empty()) return false;
     wchar_t local[MAX_PATH];
     if (FAILED(SHGetFolderPathW(nullptr, CSIDL_LOCAL_APPDATA | CSIDL_FLAG_CREATE, nullptr,
@@ -284,6 +285,7 @@ bool NativeSession::Start() {
     const auto profile = base + L"\\profile";
     if (!CreateDirectoryW(profile.c_str(), nullptr) && GetLastError() != ERROR_ALREADY_EXISTS)
         return false;
+    stats.Attach(base.c_str());
     return engine.StartPrepared(directory_, profile, true);
 }
 

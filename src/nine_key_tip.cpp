@@ -227,7 +227,12 @@ private:
 };
 }
 
-NineKeyTip::NineKeyTip(RimeEngine& engine, FILE* log) : engine_(engine), log_(log) {}
+NineKeyTip::NineKeyTip(RimeEngine& engine, FILE* log) : engine_(engine), log_(log) {
+#ifdef NINEKEY_STATS_REPLAY
+    // Only the instrumented synthetic replay host reads its scratch directory.
+    stats_.Attach(L".");
+#endif
+}
 
 // Only the diagnostic host supplies a log. The in-process TIP has no trace sink.
 NineKeyTip::NineKeyTip(std::shared_ptr<NativeSession> session)
@@ -269,7 +274,7 @@ HRESULT NineKeyTip::ActivateEx(ITfThreadMgr* manager, TfClientId client, DWORD f
     if (manager_) return E_UNEXPECTED;
     secure_ = (flags & (TF_TMAE_SECUREMODE | TF_TMAE_UIELEMENTENABLEDONLY)) != 0;
     if (native_ && secure_) return E_FAIL;
-    if (native_ && !native_->Start()) return E_FAIL;
+    if (native_ && !native_->Start(stats_)) return E_FAIL;
     manager_ = manager;
     client_ = client;
     auto hr = manager_.As(&keys_);
@@ -343,6 +348,7 @@ HRESULT NineKeyTip::OnPopContext(ITfContext* context) {
 
 void NineKeyTip::ResetFocus() {
     Clear();
+    stats_.ReleaseFile();
     target_ = nullptr;
     minusEditsDocument_ = false;
     // The same held Enter can repeat into another context on this thread.
@@ -457,6 +463,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
         if (native_ && (!native_->Editable(context, client_, anchor.caret.Get(), &continuous) ||
                         !IsCurrent(context))) {
             // Even a rejected edit must not send the application's message.
+            stats_.Discard();
             if (anchored || passthrough) Clear();
             if (enter) return S_OK;
             *eaten = FALSE;
@@ -477,6 +484,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
             }
         }
     }
+    if (native_ && !native_->AllowsLearning()) stats_.Discard();
     if (passthrough) {
         if (!*eaten) return S_OK;
         // Keep a rejected choice ahead of the Latin key and its repeats.
@@ -504,6 +512,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
         } else if ((KeypadMinus(vk, scan) || (candidates_.readingActive && EraseKey(scan))) &&
                    !numeric_ && !modified_ && IsCurrent(context) &&
                    (!native_ || native_->Editable(context, client_))) {
+            if (native_ && !native_->AllowsLearning()) stats_.Discard();
             if (KeypadMinus(vk, scan) && minusEditsDocument_) EditDocument(context, {});
             else if (composingContext_.Get() == context) EraseCode(scan == 0x153);
             if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
@@ -528,6 +537,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
     const char digit = Code(scan);
 
     if (scan == 0x01) {
+        stats_.Cancel();
         Clear();
     } else if (CandidateNumber(vk, scan)) {
         const auto index = vk - '1';
@@ -583,6 +593,8 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
             EditReading(digit);
         } else {
             if (!last.tail.empty()) activeAnchor_ = std::move(last.anchor);
+            if (!composing && (!native_ || native_->AllowsLearning())) stats_.Begin();
+            const auto started = stats_.StartKey();
             if (!engine_.Key(digit, last.tail) && !candidates_.codeCount) {
                 Clear();
                 *eaten = FALSE;
@@ -590,6 +602,7 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
                 return S_OK;
             }
             Refresh(true);
+            stats_.EndKey(started);
         }
     }
     if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
@@ -622,6 +635,7 @@ HRESULT NineKeyTip::OnPreservedKey(ITfContext*, REFGUID, BOOL* eaten) {
 }
 
 void NineKeyTip::Clear() {
+    stats_.Discard();
     previous_ = {};
     activeAnchor_ = {};
     engine_.Clear();
@@ -708,12 +722,14 @@ void NineKeyTip::Refresh(bool newInput) {
 }
 
 void NineKeyTip::EraseCode(bool forward) {
-    if (symbols_) RestoreChinese();
-    else if (candidates_.readingActive) EditReading(0, forward);
+    if (symbols_) { RestoreChinese(); return; }
+    stats_.Edit();
+    if (candidates_.readingActive) EditReading(0, forward);
     else {
         engine_.EraseLastCode();
         Refresh(true);
     }
+    if (!candidates_.codeCount && !candidates_.readingActive) stats_.Cancel();
 }
 
 void NineKeyTip::EditReading(char insertion, bool forward) {
@@ -721,6 +737,7 @@ void NineKeyTip::EditReading(char insertion, bool forward) {
     if (!insertion && !forward && !caret) return;
     const size_t offset = insertion || forward ? caret : caret - 1;
     if (!engine_.EditCode(offset, insertion)) return;
+    stats_.Edit();
     caret = offset + (insertion != 0);
     Refresh(true);
 }
@@ -729,6 +746,8 @@ bool NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrou
     if (index >= candidates_.items.size()) return false;
     bool attempted = false;
     const bool learn = !passthrough && (!native_ || native_->AllowsLearning());
+    if (!learn) stats_.Discard();
+    const bool firstPage = candidates_.page == 0;
     const bool carry = learn && pendingPunctuation_.empty();
     PreviousCommit next;
     const auto write = [&](const std::wstring& text) {
@@ -742,7 +761,14 @@ bool NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrou
         if (inserted) pendingPunctuation_.clear();
         return inserted;
     };
+    const auto serial = stats_.Serial();
     const bool accepted = engine_.Confirm(index, learn, write, carry ? &next.tail : nullptr);
+    // A synchronous application edit can start another composition.
+    if (serial == stats_.Serial()) {
+        if (accepted) stats_.Commit(index == 0, firstPage);
+        else if (attempted) stats_.Discard();
+        else stats_.Assisted(); // Partial selection is not a one-step commit.
+    }
     if (composingContext_.Get() == context) {
         Refresh(true);
         if (!next.tail.empty() && next.anchor.caret && !composingContext_ && IsCurrent(context)) {
@@ -763,6 +789,7 @@ bool NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrou
 void NineKeyTip::InsertPunctuation(ITfContext* context, const std::wstring& punctuation) {
     const bool hasChinese = candidates_.highlighted < candidates_.items.size();
     if (hasChinese || !pendingPunctuation_.empty()) {
+        stats_.Assisted();
         // A partial choice advances the composition; keep the separator in
         // input order until the remainder is converted.
         pendingPunctuation_ += punctuation;
@@ -793,6 +820,7 @@ void NineKeyTip::Highlight(size_t index) {
     if (index >= candidates_.items.size() || index == candidates_.highlighted) return;
     if (symbols_) candidates_.highlighted = index;
     else {
+        stats_.Navigate();
         engine_.Highlight(index);
         Refresh();
     }
@@ -807,6 +835,7 @@ bool NineKeyTip::TurnPage(bool backward) {
         return true;
     }
     if (!engine_.GoToPage(page)) return false;
+    stats_.Page();
     Refresh();
     return !candidates_.items.empty();
 }
@@ -849,6 +878,7 @@ void NineKeyTip::Navigate(unsigned scan) {
 
 void NineKeyTip::EnterReadings() {
     if (candidates_.readingActive || !candidates_.codeCount) return;
+    stats_.Reading();
     auto& options = candidates_.readings;
     auto& index = candidates_.readingIndex;
     // The ordinary first page can contain no usable reading at all.

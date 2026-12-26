@@ -6,6 +6,7 @@
 #include <memory>
 #include <wrl/client.h>
 #include "rime_engine.h"
+#include "input_stats.h"
 
 class NativeSession;
 
@@ -97,6 +98,7 @@ private:
         ULONGLONG when = 0;
     } previous_;
     std::shared_ptr<NativeSession> native_;
+    InputStats stats_;
     RimeEngine& engine_;
     FILE* log_;
 };

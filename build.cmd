@@ -61,7 +61,7 @@ rc /nologo /fo tip_version.res ..\src\tip_version.rc
 set "status=%errorlevel%"
 if not "%status%"=="0" goto done
 cl /nologo /EHsc /W3 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /DUSE_ASSOC_FOCUS /I ..\deps\sample /I ..\deps\rime\dist\include ^
-    ..\src\host.cpp ..\src\rime_engine.cpp ..\src\nine_key_tip.cpp ^
+    ..\src\host.cpp ..\src\rime_engine.cpp ..\src\nine_key_tip.cpp ..\src\input_stats.cpp ^
     ..\src\candidate_panel.cpp ..\src\native_session.cpp ..\src\local_profile.cpp ..\src\quality_probe.cpp ^
     ..\deps\sample\context.cpp ..\deps\sample\dataobj.cpp ..\deps\sample\funcprov.cpp ^
     ..\deps\sample\persist.cpp ..\deps\sample\propldr.cpp ..\deps\sample\test.cpp ^
@@ -71,7 +71,7 @@ cl /nologo /EHsc /W3 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /DUSE_ASSOC_FOCUS /I
 set "status=%errorlevel%"
 if not "%status%"=="0" goto done
 cl /nologo /LD /EHsc /W3 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I ..\deps\rime\dist\include ^
-    ..\src\tip_dll.cpp ..\src\rime_engine.cpp ..\src\nine_key_tip.cpp ^
+    ..\src\tip_dll.cpp ..\src\rime_engine.cpp ..\src\nine_key_tip.cpp ..\src\input_stats.cpp ^
     ..\src\candidate_panel.cpp ..\src\native_session.cpp tip_version.res ^
     /link /def:..\src\tip_dll.def /out:"..\run\%tipName%" user32.lib gdi32.lib ole32.lib oleaut32.lib uuid.lib advapi32.lib comctl32.lib shell32.lib
 set "status=%errorlevel%"

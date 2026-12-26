@@ -3,10 +3,12 @@
 #include <msctf.h>
 #include "candidate_panel.h"
 
+class InputStats;
+
 class NativeSession {
 public:
     explicit NativeSession(HMODULE module);
-    bool Start();
+    bool Start(InputStats& stats);
     bool Editable(ITfContext* context, TfClientId client, ITfRange* previous = nullptr,
                   bool* continuous = nullptr) const;
     static LONG EditCaret(HWND window);
