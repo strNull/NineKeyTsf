@@ -336,6 +336,11 @@ local function sentences(env, code, first)
         if env.engine.schema.config:get_bool("nine_key_more/enable_user_dict") ~= false then return end
         env.more = Component.Translator(env.engine, "nine_key_more", "script_translator")
     end
+    -- Rime shares each word-graph edge across readings. Give shorter
+    -- phrases more room per edge, but bound the cost of long inputs.
+    -- Set both cases explicitly because the translator is reused.
+    local length = utf8.len(first.text)
+    env.more.max_homophones = length >= 3 and length <= 6 and 12 or 8
     local result = env.more:query(code, env.engine.context.composition:back())
     if not result then return end
     local candidates = {}
@@ -409,6 +414,11 @@ local function loadSegments()
     for text in row:gmatch(" ([^ ]+)") do segments[text] = true end
 end
 
+-- Weak sentence-boundary evidence, never a replacement for a selected
+-- reading. Only penalize a standalone initial particle, not a word
+-- beginning with the same character.
+local modal = "吗呢吧啊呀嘛啦哇哦呗哟喽嘞哩诶"
+local particles = modal .. "的了着"
 local function unlearned(cand)
     local sentence = cand:to_sentence()
     if not sentence or #cand.text ~= 3 * utf8.len(cand.text) then return end
@@ -420,33 +430,50 @@ local function unlearned(cand)
             count, bytes = count + 1, bytes + #part.text
         end
     end
-    return sentence.weight, #parts, bytes * 2 >= #cand.text and count or 0
+    local initial = parts[1] and parts[1].text
+    local penalty = initial and #initial == 3 and particles:find(initial, 1, true) and 2 or 0
+    local ending = modal:find(cand.text:sub(-3), 1, true) and 1 or 0
+    return sentence.weight, #parts, bytes * 2 >= #cand.text and count or 0,
+           penalty, ending, parts[#parts] and #parts[#parts].text == 3
 end
 
 local function betterSentence(first, more)
     openTerms()
     if not contexts then return end
     loadSegments()
-    local primary, count, domain = unlearned(first)
+    local primary, count, domain, initial, ending, single = unlearned(first)
     if not primary then return end
     local support = coverage(first.text)
     if not support then return end
     local winner, best = nil, 0
     for i,cand in ipairs(more) do
-        local alt, size, matches = unlearned(cand)
+        local alt, size, matches, penalty, tail, lastSingle = unlearned(cand)
         if alt then
             local gain = alt - primary
             local shorter = (#first.text - #cand.text) / 3
-            local comparable = shorter == 0 and (support == 0 or count == size)
             local compact = segments and size < count
-            if comparable or compact then
+            if shorter == 0 or compact then
                 local hits = coverage(cand.text)
                 if not hits then return end
-                if comparable then gain = gain + math.min(2, hits - support) end
+                if shorter == 0 then
+                    -- Do not discard the original's only evidence merely
+                    -- because a different reading changed the segmentation.
+                    if support == 0 or hits == 0 or count == size then
+                        gain = gain + math.min(2, hits - support)
+                    end
+                    if #first.text >= 9 and tail ~= ending then
+                        if first.text:sub(1,-4) == cand.text:sub(1,-4) then
+                            gain = gain + 3 * (tail - ending)
+                        elseif hits >= support and ((tail == 1 and lastSingle) or (ending == 1 and single)) then
+                            gain = gain + 2 * (tail - ending)
+                        end
+                    end
+                end
                 if compact and hits >= support then
                     gain = gain + 0.5 * math.min(2, count - size)
                 end
             end
+            if #first.text >= 9 and #cand.text >= 9 then gain = gain + initial - penalty end
             if shorter ~= 0 then
                 -- A full T9 code can split a single syllable into several.
                 gain = gain + 2 * math.min(2, shorter)
@@ -462,6 +489,7 @@ end
 
 function M.more.func(input, env)
     local first = true
+    local deferred, offset, native
     for cand in input:iter() do
         local more
         if first and cand.type == "sentence" and cand.start == 0 then
@@ -472,15 +500,32 @@ function M.more.func(input, env)
                 if ok then more = list end
             end
         end
+        local promoted = false
         if more and #more > 0 then
             local ok, index = pcall(betterSentence, cand, more)
-            if ok and index then yield(table.remove(more, index)) end
+            if ok and index then
+                yield(table.remove(more, index))
+                promoted = true
+            end
         end
         yield(cand)
         if more then
-            for _,alt in ipairs(more) do yield(alt) end
+            -- Score the wider beam, but keep two native entries ahead
+            -- of overflow sentences for partial selection and readings.
+            local limit = promoted and 4 or 5
+            for i=1,math.min(limit, #more) do yield(more[i]) end
+            if #more > limit then deferred, offset, native = more, limit + 1, 2 end
+        elseif deferred then
+            native = native - 1
+            if native == 0 then
+                for i=offset,#deferred do yield(deferred[i]) end
+                deferred = nil
+            end
         end
         first = false
+    end
+    if deferred then
+        for i=offset,#deferred do yield(deferred[i]) end
     end
 end
 

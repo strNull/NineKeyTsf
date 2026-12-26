@@ -3,7 +3,7 @@
 schema:
   schema_id: nine_key_probe
   name: Nine-key TSF probe
-  version: "2.2.0-beta.10"
+  version: "2.2.0-beta.11"
 
 switches:
   - name: simplification
@@ -80,7 +80,8 @@ nine_key_more:
   max_homophones: 8
   spelling_hints: 120
   always_show_comments: true
-  max_sentences: 5
+  # Score more paths than the six early sentence slots in the menu.
+  max_sentences: 7
   sentence_cutoff_threshold: 1
 
 # A read-only second opinion on words already in the menu. Keep the primary

@@ -317,6 +317,43 @@ auto context(Engine& engine, const std::wstring& action, int) -> decltype(engine
 }
 
 bool test(RimeEngine& engine, const std::wstring& action) {
+    if (action.find(L"paths_") == 0) {
+        constexpr char code[] = "2439264535426482";
+        CHECK(type(engine, code));
+        if (action == L"paths_fixed") return commitAt(engine, custom, L"private");
+        if (action == L"paths_learned") return commitAt(engine, L"别忘了浇花", L"private");
+        if (action == L"paths_corrected") return commitAt(engine, L"别忘了将他", L"private");
+        const auto page = menu(engine);
+        CHECK(page.items.front() == L"别忘了浇花");
+        CHECK(std::count(page.items.begin(), page.items.end(), L"别忘了将他") == 1);
+        if (action == L"paths_train") return commitAt(engine, L"别忘了浇花", L"train");
+        if (action == L"paths_correct") return choose(engine, L"别忘了将他", true);
+        CHECK(commitAt(engine, L"别忘了浇花", L"reject"));
+        const auto readings = engine.LoadReadings(false);
+        CHECK(!readings.empty() && readings.front().spelling == "bie wang le jiao hua");
+        CHECK(engine.PreviewReading({L"bie wang le jiang ta", "bie wang le jiang ta", 0}));
+        CHECK(menu(engine).items.front() == L"别忘了将他");
+        engine.CancelReadingPreview();
+        CHECK(menu(engine).items == page.items);
+        engine.EraseLastCode();
+        CHECK(engine.Key('2') && menu(engine).items == page.items);
+        const auto prefix = std::find(page.items.begin(), page.items.end(), L"别忘了");
+        CHECK(prefix != page.items.end());
+        bool wrote = false;
+        const auto noWrite = [&](const std::wstring&) { wrote = true; return false; };
+        CHECK(!engine.Confirm(prefix - page.items.begin(), false, noWrite));
+        CHECK(!wrote && menu(engine).codeCount && !menu(engine).items.empty());
+        CHECK(type(engine, code));
+        CHECK(commitAt(engine, L"别忘了浇花", L"private"));
+        CHECK(type(engine, "943826434843326542426462"));
+        CHECK(commitAt(engine, L"这趟地铁到机场吗", L"private"));
+        CHECK(type(engine, "33642374472692692484542632462"));
+        CHECK(commitAt(engine, L"等测试跑完再提交代码", L"private"));
+        CHECK(type(engine, "6424863633744468543348263364"));
+        CHECK(commitAt(engine, L"你出门的时候记得关灯", L"private"));
+        CHECK(type(engine, code));
+        return commitAt(engine, L"别忘了浇花", L"private");
+    }
     if (action.find(L"terminal_") == 0) {
         // Full pinyin followed by a single initial. The raw code must
         // survive display, rejection, editing, replay and a new process.
