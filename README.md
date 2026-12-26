@@ -6,7 +6,7 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 [下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
-> **开发分支 · v2.2.0-beta.2 尚未发布。** 本分支试验离线专业词简码和个人缩写学习，键位不变。下方下载和截图对应已发布的版本。新功能的适用范围、首选命中率和延迟见 [Beta.2 对照记录](docs/BETA2.md)。
+> **[v2.2.0-beta.2 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2)** 保留原键位，试验离线专业词简码与个人学习。90 个合成短语的 180 次缩写输入中，首次首选 13 次，经过三轮全拼训练后为 157 次。首次专业简拼仍为 0/60，学习后有同码冲突和延迟开销。见 [Beta.2 对照记录](docs/BETA2.md) 和 [更新日志](CHANGELOG.md)。本标签不附安装包，尚未通过安装和第三方应用验收。下方下载与截图对应已发布版本。
 
 **试打「你好」**　选中九键拼音，关掉 NumLock。右手依次按小键盘 `6 4 4 8 6`，看到「你好」高亮时按 `0`。下一句可以继续打拼音，也可以把手移回主键盘输入英文。
 
