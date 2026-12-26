@@ -107,14 +107,50 @@ def chains(args, out):
                               pairs.count((False, True)), pairs.count((True, False))])
 
 
+def learned(args, out):
+    """Exercise the same input against a synthetic profile after one training pass."""
+    out.writerow("set version n trained top1_empty top1_given top1_shift17 lost_given lost_shift17".split())
+    for name in HASHES:
+        cases = cases_for(name)
+        n = len(cases)
+        # The worker learns only its first turn. Subsequent probes start with
+        # '-' in that column so they make no edits to the learned profile.
+        train = [c._replace(prev=c.code, left=c.target) for c in cases]
+        empty = [c._replace(prev="-", left="-") for c in cases]
+        given = [c._replace(prev="-") for c in cases]
+        shifted = [c._replace(left=cases[(i + 17) % n].left) for i, c in enumerate(given)]
+        for version in VERSIONS:
+            rows = run(args, version, name, train + empty + given + shifted, 0, chain=True)
+            control, same, other = rows[n:2*n], rows[2*n:3*n], rows[3*n:]
+            out.writerow([name, version, n, sum(r.prior > 0 for r in rows[:n]),
+                          *(sum(r.rank == 1 for r in group) for group in (control, same, other)),
+                          *(sum(a.rank == 1 and b.rank != 1 for a, b in zip(control, group, strict=True))
+                            for group in (same, other))])
+
+
 def timing(args, out):
     out.writerow("version context n p50_us p95_us max_us peak_ws_bytes max_private_bytes".split())
     cases = cases_for("natural") + cases_for("switch")
     blocks = [("beta7", None), ("beta8", None), ("beta7", 0), ("beta8", 0)]
     records = {key: [] for key in blocks}
-    for i, key in enumerate(blocks + blocks[::-1]):
-        version, shift = key
-        records[key].extend(run(args, version, str(i), cases, shift))
+    if args.mode == "sentences":
+        # Repeat the legacy length workload in small, counterbalanced blocks.
+        # The synthetic prefixes are for timing only, not accuracy scoring.
+        paired = runpy.run_path(str(ROOT.parent / "run-paired.py"))
+        old = (ROOT.parent / "beta4/holdout.tsv").read_text(encoding="utf-8")
+        items = [q for q in paired["queries"](old) if q.group == "sentence"]
+        sentences = [cases[i]._replace(code=q.code, target=q.target) for i, q in enumerate(items)]
+        for trial in range(3):
+            for start in range(0, len(sentences), 6):
+                chunk = sentences[start:start+6]
+                order = blocks[::-1] if (trial + start//6) % 2 == 0 else blocks
+                for version, shift in order:
+                    name = f"{trial}-{start}-{'empty' if shift is None else 'given'}"
+                    records[version, shift].extend(run(args, version, name, chunk, shift))
+    else:
+        for i, key in enumerate(blocks + blocks[::-1]):
+            version, shift = key
+            records[key].extend(run(args, version, str(i), cases, shift))
     for (version, shift), rows in records.items():
         times = sorted(r.us for r in rows)
         out.writerow([version, "empty" if shift is None else "given", len(rows),
@@ -124,7 +160,9 @@ def timing(args, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("quality", "legacy", "chains", "timing"))
+    operation = {"quality": quality, "legacy": quality, "chains": chains, "learned": learned,
+                 "timing": timing, "sentences": timing}
+    parser.add_argument("mode", choices=operation)
     for field in ("beta7_exe", "beta8_exe", "beta7", "beta8", "work"):
         parser.add_argument(field, type=lambda path: Path(path).resolve())
     args = parser.parse_args()
@@ -141,5 +179,4 @@ if __name__ == "__main__":
         parser.error("Use two prepared builds and a new, separate work directory")
     args.work.mkdir(parents=True)
     with (args.work / (args.mode + ".tsv")).open("x", encoding="utf8", newline="") as report:
-        operation = {"quality": quality, "legacy": quality, "chains": chains, "timing": timing}
         operation[args.mode](args, csv.writer(report, delimiter="\t", lineterminator="\n"))
