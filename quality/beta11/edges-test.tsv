@@ -1,0 +1,3 @@
+group	n	top1_a	top1_b	gain1	loss1	top8_a	top8_b	top64_a	top64_b	changed_first
+request	24	8	8	0	0	16	16	16	17	1
+control	24	18	18	0	0	21	21	21	21	1

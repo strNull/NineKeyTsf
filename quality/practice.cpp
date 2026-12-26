@@ -8,6 +8,7 @@
 namespace {
 struct Result {
     size_t rank = 0, digits = 0, down = 0, right = 0;
+    size_t complete = 0, prefix = 0;
     bool confirm = false, accepted = false;
 };
 
@@ -19,7 +20,15 @@ bool replay(RimeEngine& engine, bool learn, const std::wstring& code,
         ++result.digits;
         if (!engine.Key(digit)) return false;
         engine.LoadCandidates(menu);
-        if (!menu.items.empty() || !menu.initialLetters.empty()) engine.LoadReadings(false);
+        if (!menu.items.empty() || !menu.initialLetters.empty()) {
+            const auto readings = engine.LoadReadings(false);
+            if (result.digits == code.size()) {
+                for (const auto& reading : readings) {
+                    if (reading.CodeEnd() == code.size()) ++result.complete;
+                    else if (reading.CodeEnd() < code.size()) ++result.prefix;
+                }
+            }
+        }
     }
     if (menu.page || menu.highlighted || menu.items.size() > kCandidatePageSize) return false;
     const auto found = std::find(menu.items.begin(), menu.items.end(), target);
@@ -60,7 +69,8 @@ bool replay(RimeEngine& engine, bool learn, const std::wstring& code,
 int wmain(int argc, wchar_t** argv) {
     if (argc != 3) return 2;
     const bool learn = wcscmp(argv[2], L"train") == 0;
-    if (!learn && wcscmp(argv[2], L"measure")) return 2;
+    const bool inspect = wcscmp(argv[2], L"readings") == 0;
+    if (!learn && !inspect && wcscmp(argv[2], L"measure")) return 2;
 
     wchar_t cwd[MAX_PATH] = {};
     const auto n = GetCurrentDirectoryW(ARRAYSIZE(cwd), cwd);
@@ -78,8 +88,10 @@ int wmain(int argc, wchar_t** argv) {
             row.find_first_not_of(L"23456789") != sep) return 4;
         Result item;
         const bool ok = replay(engine, learn, row.substr(0, sep), row.substr(sep + 1), item);
-        printf("%zu\t%zu\t%zu\t%zu\t%d\t%d\t%d\n", item.rank, item.digits, item.down,
+        printf("%zu\t%zu\t%zu\t%zu\t%d\t%d\t%d", item.rank, item.digits, item.down,
                item.right, item.confirm, item.accepted, !ok);
+        if (inspect) printf("\t%zu\t%zu", item.complete, item.prefix);
+        putchar('\n');
     }
     return ferror(input) ? 4 : 0;
 }

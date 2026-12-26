@@ -1,4 +1,4 @@
-"""Fresh-profile Beta.9 vs Beta.10 continuous input. See README.md."""
+"""Fresh-profile continuous input. Use --beta11 for the next independent set."""
 import argparse
 import csv
 import hashlib
@@ -20,13 +20,18 @@ def frozen(name, digest):
     return data.decode("utf8")
 
 
-def sentences():
+def sentences(beta11=False):
+    if beta11:
+        return frozen("../beta11/sentences.tsv", "9a5649bb52a3ce55d32865ac5471f5ec0b1d2816d591cd013e6709d5e1770b87")
     return frozen("sentences.tsv", "0a75489b55333beffa868d7fd4bb8e8aaed14b82ac5fd8630c0423eff7e2da23")
 
 
-def queries():
-    phrases = frozen("phrases.tsv", "7d40bc8b9d810edcdb7e08a8097c7e9341411965a3a183097c6fbffa73c9b50c")
-    yield from PAIR["queries"](phrases + "\n" + sentences())
+def queries(beta11=False):
+    if beta11:
+        phrases = frozen("../beta11/phrases.tsv", "943fb0cc8861c07ef59e519a47ff5ffc263b1c5c6f0cf22aaa9a37b568d22437")
+    else:
+        phrases = frozen("phrases.tsv", "7d40bc8b9d810edcdb7e08a8097c7e9341411965a3a183097c6fbffa73c9b50c")
+    yield from PAIR["queries"](phrases + "\n" + sentences(beta11))
     old = frozen("../beta9/natural.tsv", "088f2af6a7a03ad4ffefb91be9b03769b2bd152648d64c7e384e9a205a7c08e1")
     for row in old.splitlines():
         _, first, left, second, right = row.split("\t")
@@ -41,7 +46,11 @@ def worker(args, version, trial, tool, action, items):
 
 
 def quality(args, out):
-    tasks = list(queries())
+    if args.mode == "replica":
+        data = frozen("../beta11/replica.tsv", "dcf2c99b7e2c0a703a332227a13012e71f51aa1527c4d9196f62dd0a9e89af18")
+        tasks = list(PAIR["queries"](data))
+    else:
+        tasks = list(queries(args.beta11))
     groups = defaultdict(list)
     ranks, moves = {}, {}
     for i, q in enumerate(tasks):
@@ -58,14 +67,26 @@ def quality(args, out):
                 raise RuntimeError(f"Commit failed for {q}")
         ranks[v] = [r[0] for r in rows]
         ids = groups["full"]
-        presses = worker(args, v, "keys", "practice", "measure", [tasks[i] for i in ids])
+        mode = "readings" if args.beta11 else "measure"
+        presses = worker(args, v, "keys", "practice", mode, [tasks[i] for i in ids])
         moves[v] = dict(zip(ids, presses, strict=True))
-        for i, (rank, digits, down, right, confirm, accepted, error) in moves[v].items():
+        for i, (rank, digits, down, right, confirm, accepted, error, *readings) in moves[v].items():
             target = ranks[v][i]
-            if (error or digits != len(tasks[i].code) or rank != (target if target <= 8 else 0)
+            if (error or len(readings) != (2 if args.beta11 else 0)
+                    or digits != len(tasks[i].code) or rank != (target if target <= 8 else 0)
                     or confirm != accepted or accepted != int(rank > 0)):
                 raise RuntimeError(f"Key replay failed for {tasks[i]}")
         print("checked", v, len(rows), len(presses), flush=True)
+
+    if args.beta11:
+        with (args.work / "readings.tsv").open("x", encoding="utf8", newline="") as f:
+            details = csv.writer(f, delimiter="\t", lineterminator="\n")
+            details.writerow("group n full_a full_b prefix_a prefix_b gained_prefix lost_prefix".split())
+            for group in ("daily", "tech", "sentence", "full"):
+                ids = groups[group]
+                complete = [sum(m[i][7] for i in ids) for m in moves.values()]
+                a, b = ({i for i in ids if m[i][8]} for m in moves.values())
+                details.writerow([group, len(ids), *complete, len(a), len(b), len(b-a), len(a-b)])
 
     with (args.work / "ranks.tsv").open("x", encoding="utf8", newline="") as f:
         detail = csv.writer(f, delimiter="\t", lineterminator="\n")
@@ -90,12 +111,33 @@ def quality(args, out):
         out.writerow(result)
 
 
+def edges(args, out):
+    data = frozen("../beta11/edges.tsv", "a9f6d0cda4cfed7d9c5ef4917441710377c77bbf644b3eaafe29d5048ffcfca4")
+    ctx = argparse.Namespace(work=args.work, exe=args.exe / "context.exe")
+    out.writerow("group n top1_a top1_b gain1 loss1 top8_a top8_b top64_a top64_b changed_first".split())
+    for group in ("request", "control"):
+        cases = []
+        for row in data.splitlines():
+            label, pin, target = row.split("\t")
+            if label == group:
+                code = pin.replace(" ", "").translate(PAIR["T9"])
+                cases.append(CONTEXT["Case"](label, "-", "-", code, target))
+        a, b = (CONTEXT["run"](ctx, getattr(args, v), group + "-" + v, cases) for v in "ab")
+        scores = []
+        for k in (1, 8, 64):
+            left, right = ({i for i, r in enumerate(rows) if 0 < r.rank <= k} for rows in (a, b))
+            scores.extend([len(left), len(right)])
+            if k == 1:
+                scores.extend([len(right-left), len(left-right)])
+        out.writerow([group, len(cases), *scores, sum(x.menu[:1] != y.menu[:1] for x, y in zip(a, b, strict=True))])
+
+
 def diagnosis(args, out):
     # Post-acceptance diagnostic only. Never mix hints from annotations
     # or more than one selection into the continuous typing metric.
     probe = runpy.run_path(str(HERE.parent / "sentence-probe.py"))
     tasks = []
-    for i, row in enumerate(sentences().splitlines()):
+    for i, row in enumerate(sentences(args.beta11).splitlines()):
         _, pin, text = row.split("\t")
         parts = pin.split()
         codes = [s.translate(PAIR["T9"]) for s in parts]
@@ -106,7 +148,8 @@ def diagnosis(args, out):
             for j in range(0, len(parts), size):
                 tasks.append((i, f"split{size}", "".join(codes[j:j+size]), text[j:j+size]))
     probe["stage"](args.b, args.work)
-    rows = probe["invoke"](args.exe / "sentence-probe.exe", args.work, "beta10", [t[1:] for t in tasks])
+    version = "beta11" if args.beta11 else "beta10"
+    rows = probe["invoke"](args.exe / "sentence-probe.exe", args.work, version, [t[1:] for t in tasks])
     ranks = defaultdict(dict)
     for (i, mode, _, _), row in zip(tasks, rows, strict=True):
         rank = int(row.split("\t")[0]) or 257
@@ -122,7 +165,7 @@ def diagnosis(args, out):
 
 
 def timing(args, out):
-    samples = [q for q in queries() if q.mode == "full" and q.group != "prior"]
+    samples = [q for q in queries(args.beta11) if q.mode == "full" and q.group != "prior"]
     old = (HERE.parent / "beta4/holdout.tsv").read_text(encoding="utf8")
     legacy = [q for q in PAIR["queries"](old) if q.group == "sentence"]
     short = [q for q in samples if q.group != "sentence"]
@@ -133,7 +176,7 @@ def timing(args, out):
     ctx = argparse.Namespace(work=args.work, exe=args.exe / "context.exe")
     for dataset, items in (("phrase", short), ("sentence", long), ("legacy", legacy)):
         for trial in (0, 1):
-            size = 40 if dataset == "phrase" else 6
+            size = 40 if dataset == "phrase" else (8 if args.beta11 and dataset == "sentence" else 6)
             for start in range(0, len(items), size):
                 chunk = items[start:start+size]
                 block = f"{dataset}-{trial}-{start}"
@@ -170,11 +213,15 @@ def timing(args, out):
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    operations = {"quality": quality, "timing": timing, "diagnosis": diagnosis}
+    operations = {"quality": quality, "timing": timing, "diagnosis": diagnosis,
+                  "edges": edges, "replica": quality}
     parser.add_argument("mode", choices=operations)
+    parser.add_argument("--beta11", action="store_true", help="use the Beta.11 corpus and reading counts")
     for key in ("exe", "a", "b", "work"):
         parser.add_argument(key, type=lambda s: Path(s).resolve())
     args = parser.parse_args()
+    if args.mode in ("edges", "replica") and not args.beta11:
+        parser.error(f"{args.mode} requires --beta11")
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
         if key in os.environ:
             for app in ("NineKeyTsf", "NineKeyTsfBeta"):
