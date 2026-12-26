@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
 SetCompressor zlib
-!define APP_VERSION "2.2.0-beta.3"
+!define APP_VERSION "2.2.0-beta.4"
 Name "九键拼音 Beta ${APP_VERSION}"
 OutFile "..\run\NineKeyTsf-${APP_VERSION}-Setup-x64.exe"
 InstallDir "$PROGRAMFILES64\NineKeyTsfBeta"

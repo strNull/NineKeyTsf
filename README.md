@@ -6,9 +6,9 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 [下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
-> **[v2.2.0-beta.3 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.3)** 保留键位，新增清华 THUOCL IT 离线词源，区分全拼推断和主动简码选择。90 个独立合成技术词各测一次简拼和混拼，首次首选从 [Beta.2](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2) 的 27/180 提高到 58/180，首屏从 50/180 提高到 101/180。日常简拼首次首选仍为 0/45。
+> **[v2.2.0-beta.4 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.4)**　常用的 7–12 字表达被 Rime 完整学入后，可以试试只打首字母，或打前两个音节的全拼再接首字母。纠正过的全拼不容易被一次偶然的简码选择挤下去。修复了拼音预览末尾按 Delete 可能写入另一个词的问题。
 >
-> 仅重复全拼，缩写首选可能低于 Beta.2。另做一次主动练习后，270 次技术和日常缩写中有 252 次免导航。这个比例只适用于练过的样本。见 [Beta.3 对照记录](docs/BETA3.md)、[长句实验](docs/BETA3-SENTENCES.md)和[更新日志](CHANGELOG.md)。Beta.2 和 Beta.3 只提供源码，均未完成安装和第三方应用验收。下面的预览包和截图对应 Beta.1。
+> 在 24 条新合成长句上各试一次全拼，再试两种缩写，输入后能直接按 `0` 的次数从 [Beta.3](docs/BETA3.md) 的 12/48 增至 16/48。未学过的 180 条全拼首次首选仍为 130/180。见 [Beta.4 验证结果](docs/BETA4.md)和[更新日志](CHANGELOG.md)。**Beta.2 至 Beta.4 仅提供源码**。下方可下载的预览包和截图均对应 Beta.1。
 
 **试打「你好」**　选中九键拼音，关掉 NumLock。右手依次按小键盘 `6 4 4 8 6`，看到「你好」高亮时按 `0`。下一句可以继续打拼音，也可以把手移回主键盘输入英文。
 
@@ -28,10 +28,11 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 安装前先备份个人词库。安装后彻底退出并重新打开目标程序，按 `Win + Space` 选择 **九键拼音** 或 **九键拼音 Beta**。关闭 NumLock 进入中文模式，打开则恢复小键盘原生数字和运算符。切换时会取消未上屏组合。
 
-### 两个版本有什么区别
+### 下载版与开发分支有什么区别
 
 - **稳定版 v2.1.1** 已有单手选词、拼音与中文候选联动、全拼、单字母简拼、混拼、离线语法模型和个人词频学习。
 - **测试版 v2.2.0-beta.1** 新增 `zh / ch / sh` 双字母声母简写、可选固定短语和拼音区空格确认。应用拒绝写入时尝试恢复候选，分段输入时提示重按英文键。原生输入法不再写按键和拼音轨迹日志。独立注册、安装目录和词库，默认不迁移正式版的数据。
+- **研发版 v2.2.0-beta.4** 在独立开发分支继续优化专业词、跨拼法学习和长表达缩写。键位和离线语法模型保持原样。尚未完成注册安装及第三方应用验收，未发布安装包。
 
 > Beta 已通过构建、解包、离线解码和 Windows 测试宿主回放。本轮未做系统安装与第三方应用验收。免注册探针未取得前台键盘服务。详见 [Beta 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) 和 [稳定版验收记录](docs/VALIDATION.md)。
 
@@ -106,7 +107,9 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 输入和排序均在本地完成。安装包包含万象简体六张词表、约 384 MB 的 `wanxiang-lts-zh-hans.gram` 语法模型和 OpenCC 简体转换数据。支持学习的输入环境中，明确选词并成功写入后，个人词频可影响后续排序。
 
-本开发分支从 Beta.3 起将主动简码偏好和普通学习记录保存在同一份 `luna_pinyin.userdb`。从 Beta.2 迁入的旧 `nine_key_alias.userdb` 也可能参与排序。备份时退出所有使用输入法的应用，保存整个个人目录，包括固定短语。词库、日志和备份请留在本机。
+**Beta.4 研发版示例**　“手机充好电再拿过来”用全拼选对一次并被完整记住后，在本轮回放中可以打 `sjchdzngl`，对应实体小键盘 `1 5 8 4 9 3 6 4 5`，再按 `0`。也可以打 `shou ji c h d z n g l`。是否排第一取决于已有学习、词频和同码冲突。请先看候选再确认。
+
+本开发分支从 Beta.3 起将主动简码偏好和普通学习记录保存在同一份 `luna_pinyin.userdb`。Beta.4 的纠正记录也在这份库里。从 Beta.2 迁入的旧 `nine_key_alias.userdb` 也可能参与排序。词库、日志和备份请留在本机。
 
 - 稳定版个人目录为 `%LOCALAPPDATA%\NineKeyTsf\profile`。
 - Beta 个人目录为 `%LOCALAPPDATA%\NineKeyTsfBeta\profile`。
