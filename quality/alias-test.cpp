@@ -164,6 +164,24 @@ auto context(Engine& engine, const std::wstring& action, int) -> decltype(engine
         for (const char* p = "4944"; *p; ++p) if (!engine.Key(*p)) return false;
         return !menu(engine).items.empty();
     };
+    if (action == L"confidence") {
+        const auto check = [&](const wchar_t* left, const char* code, const wchar_t* expected) {
+            CHECK(type(engine, code));
+            const auto before = menu(engine);
+            engine.Clear();
+            CHECK(engine.Key(*code, left));
+            for (auto p = code + 1; *p; ++p) CHECK(engine.Key(*p));
+            const auto after = menu(engine);
+            CHECK(!after.items.empty() && after.items.front() == expected);
+            CHECK(std::is_permutation(before.items.begin(), before.items.end(),
+                                      after.items.begin(), after.items.end()));
+            return commitAt(engine, expected, L"private");
+        };
+        CHECK(check(L"服务器", "52334", L"咖啡"));
+        CHECK(check(L"洗衣粉", "92426", L"牙膏"));
+        CHECK(check(L"旅游", "4664583", L"攻略"));
+        return true;
+    }
     if (action == L"custom") {
         CHECK(withHint());
         return commitAt(engine, custom, L"private");

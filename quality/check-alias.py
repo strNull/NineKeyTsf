@@ -2,7 +2,7 @@ r"""Offline regression test, run with disposable profiles only.
 
 Build from an x64 MSVC developer prompt in a scratch directory:
   cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
-  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank | --context]
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank | --context | --confidence]
 
 RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
 for beta.1, where all three short forms remain off the first page even after
@@ -10,6 +10,7 @@ successful full spelling commits. Use --beta3 for the pre-guard behavior.
 Use --supplement to also verify Beta.5 sentence selection across processes.
 Use --rerank for both Beta.5 and Beta.6 checks with a Beta.6 runtime.
 Use --context to additionally verify Beta.7 context isolation and correction.
+Use --confidence to include the Beta.9 guard for strong original choices.
 This fixture is not an accuracy corpus.
 """
 import argparse
@@ -29,6 +30,7 @@ def main():
     versions.add_argument("--supplement", action="store_true")
     versions.add_argument("--rerank", action="store_true")
     versions.add_argument("--context", action="store_true")
+    versions.add_argument("--confidence", action="store_true")
     args = parser.parse_args()
     exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -41,10 +43,11 @@ def main():
         parser.error("Work must be a new directory separate from the prepared build")
     if not all(p.is_file() for p in (exe, run / "rime.dll", run / "user/build/nine_key_probe.schema.yaml")):
         parser.error("Missing worker or prepared runtime")
-    rerank = args.rerank or args.context
+    context = args.context or args.confidence
+    rerank = args.rerank or context
     if args.supplement or rerank:
         schema = (run / "user/build/nine_key_probe.schema.yaml").read_text(encoding="utf-8-sig")
-        for name in (("nine_key_more", "nine_key_context") if args.context else ("nine_key_more",)):
+        for name in (("nine_key_more", "nine_key_context") if context else ("nine_key_more",)):
             section = re.search(rf"(?m)^{name}:\n((?:  [^\n]+(?:\n|$))+)", schema)
             if not section or re.findall(r"(?m)^  enable_user_dict: (.+)$", section[1]) != ["false"]:
                 parser.error(f"Expected a read-only {name} in the compiled schema")
@@ -55,13 +58,16 @@ def main():
         with (folder / "rime.log").open("ab") as log:
             subprocess.run([exe, run, action], cwd=folder, check=True, stderr=log, timeout=90)
 
-    if args.context:
+    if context:
         inferred = work / "context_inferred"
         (inferred / "profile").mkdir(parents=True)
         invoke(inferred, "context_infer")
         invoke(inferred, "context_guard")
-        for action in ("reject", "private", "interrupt", "train", "correct", "retry",
-                       "custom", "limit", "pages", "reset", "long"):
+        actions = ["reject", "private", "interrupt", "train", "correct", "retry",
+                   "custom", "limit", "pages", "reset", "long"]
+        if args.confidence:
+            actions.append("confidence")
+        for action in actions:
             folder = work / ("context_" + action)
             profile = folder / "profile"
             profile.mkdir(parents=True)

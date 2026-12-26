@@ -447,7 +447,9 @@ local function suggestion(env, ctx, code)
             best = cand.text
         else
             local second = cand:to_phrase()
-            if second and score - second.weight >= 1 then return best, score end
+            if second and score - second.weight >= 1 then
+                return best, score, score - second.weight
+            end
             return
         end
     end
@@ -462,41 +464,53 @@ local function advise(env, code, left)
     local last = history:back()
     local saved = last and last.text
     if last then last.text = left else history:push("phrase", left) end
-    local ok, word, score = pcall(suggestion, env, ctx, code)
+    local ok, word, score, margin = pcall(suggestion, env, ctx, code)
     if last then last.text = saved else history:pop_back() end
-    if ok then return word, score end
+    if ok then return word, score, margin end
 end
 
 -- Single-character alternatives are common even at incidental prefixes.
 -- Require a public triple spanning the boundary before asking the grammar.
-local function supported(left, first, text)
-    if #first > 3 and #text > 3 then return true end
+local function boundaryHits(left, text)
     openTerms()
-    if not contexts then return false end
-    local hits = coverage(left:sub(-6) .. text:sub(1,6))
-    return hits and hits > 0
+    if not contexts then return 0 end
+    return coverage(left:sub(-6) .. text:sub(1,6)) or 0
+end
+
+-- Compare the challenger's original deficit with its contextual lead.
+-- These are differences of Rime weights, not probabilities. Only read
+-- the public index when the evidence can actually change the decision.
+local function confident(left, text, gap, gain, margin)
+    if gain < 3 then
+        return gap <= 1 and gain >= 2.5 and boundaryHits(left, text) == 2
+    end
+    if margin < gap or (gain < 3.5 and (gap >= 1 or margin < 2)) then
+        return boundaryHits(left, text) > 0
+    end
+    return true
 end
 
 local function promote(page, env, code, left)
     local first = page[1]
     local base = plainWord(first, code)
     if not base then return end
-    local target, score
+    local target, score, margin
     local weights = {base}
     for i=2,#page do
         local item = page[i]
         local weight = plainWord(item, code)
         weights[i] = weight
         if weight and item.text ~= first.text and base - weight <= 4 and
-           (not target or item.text == target) and supported(left, first.text, item.text) then
+           (not target or item.text == target) and
+           ((#first.text > 3 and #item.text > 3) or boundaryHits(left, item.text) > 0) then
             if not target then
-                target, score = advise(env, code, left)
+                target, score, margin = advise(env, code, left)
                 if not target or target == first.text or score <= base then return end
             end
             if item.text == target then
                 -- A large lead over the context runner-up can just mean
                 -- that it was penalized. Require the word's own gain too.
-                if score - weight < 3 then return end
+                if not confident(left, target, base - weight, score - weight, margin) then return end
                 -- A previous shortcut with identical text must remain the
                 -- object selected by Rime's downstream uniquifier.
                 for j=2,i-1 do

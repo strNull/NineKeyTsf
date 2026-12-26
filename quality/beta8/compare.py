@@ -1,4 +1,4 @@
-"""Pair Beta.7 and Beta.8 with identical synthetic prefixes and isolated profiles."""
+"""Compare adjacent builds with identical synthetic prefixes and isolated profiles."""
 import argparse
 import csv
 import hashlib
@@ -14,12 +14,13 @@ HASHES = {
     "switch": "304962eabb24710e4c207393a6fb3a0585b808362c637179810d48d4a190d840",
 }
 VERSIONS = ("beta7", "beta8")
+SAMPLES = ROOT
 
 
 def cases_for(name):
     if name in OLD["HASHES"]:
         return OLD["samples"](name)
-    data = (ROOT / (name + ".tsv")).read_bytes()
+    data = (SAMPLES / (name + ".tsv")).read_bytes()
     if hashlib.sha256(data).hexdigest() != HASHES[name]:
         raise ValueError("Changed samples")
     cases = []
@@ -31,8 +32,9 @@ def cases_for(name):
 
 
 def run(args, version, key, cases, shift=None, chain=False):
-    app = argparse.Namespace(exe=getattr(args, version + "_exe"), work=args.work)
-    return OLD["run"](app, getattr(args, version), f"{key}-{version}", cases, shift, chain)
+    before = version == VERSIONS[0]
+    app = argparse.Namespace(exe=args.a_exe if before else args.b_exe, work=args.work)
+    return OLD["run"](app, args.a if before else args.b, f"{key}-{version}", cases, shift, chain)
 
 
 def subsets(name, cases):
@@ -62,7 +64,7 @@ def score(out, name, cases, mode, version, empty, a, rows):
 
 def quality(args, out):
     out.writerow(("set group context version n top1 top8 top64 gains_vs_empty losses_vs_empty "
-                  "gains_vs_beta7 losses_vs_beta7 nav success_keys").split())
+                  f"gains_vs_{VERSIONS[0]} losses_vs_{VERSIONS[0]} nav success_keys").split())
     for name in (OLD["HASHES"] if args.mode == "legacy" else HASHES):
         cases = cases_for(name)
         conditions = [("empty", None), ("given", 0)]
@@ -73,7 +75,7 @@ def quality(args, out):
         for mode, shift in conditions:
             for version in VERSIONS:
                 rows = run(args, version, f"{name}-{mode}", cases, shift)
-                if version == "beta7":
+                if version == VERSIONS[0]:
                     baseline = rows
                     if shift is None:
                         empty = rows
@@ -87,13 +89,14 @@ def quality(args, out):
 
 
 def chains(args, out):
-    out.writerow("set group version n prev1 prev64 both1 both8 both64 gains_vs_beta7 losses_vs_beta7".split())
+    out.writerow(("set group version n prev1 prev64 both1 both8 both64 "
+                  f"gains_vs_{VERSIONS[0]} losses_vs_{VERSIONS[0]}").split())
     for name in HASHES:
         cases = cases_for(name)
         for version in VERSIONS:
             rows = [run(args, version, f"{name}-{i}", [case], 0, chain=True)[0]
                     for i, case in enumerate(cases)]
-            if version == "beta7":
+            if version == VERSIONS[0]:
                 baseline = rows
             if any(a.prior != b.prior for a, b in zip(baseline, rows, strict=True)):
                 raise RuntimeError("Unexpected change to first turn")
@@ -131,7 +134,7 @@ def learned(args, out):
 def timing(args, out):
     out.writerow("version context n p50_us p95_us max_us peak_ws_bytes max_private_bytes".split())
     cases = cases_for("natural") + cases_for("switch")
-    blocks = [("beta7", None), ("beta8", None), ("beta7", 0), ("beta8", 0)]
+    blocks = [(version, shift) for shift in (None, 0) for version in VERSIONS]
     records = {key: [] for key in blocks}
     if args.mode == "sentences":
         # Repeat the legacy length workload in small, counterbalanced blocks.
@@ -163,9 +166,21 @@ if __name__ == "__main__":
     operation = {"quality": quality, "legacy": quality, "chains": chains, "learned": learned,
                  "timing": timing, "sentences": timing}
     parser.add_argument("mode", choices=operation)
-    for field in ("beta7_exe", "beta8_exe", "beta7", "beta8", "work"):
+    parser.add_argument("--beta9", action="store_true", help="compare Beta.8 with Beta.9")
+    parser.add_argument("--prior", action="store_true", help="reuse Beta.8 samples with --beta9")
+    for field in ("a_exe", "b_exe", "a", "b", "work"):
         parser.add_argument(field, type=lambda path: Path(path).resolve())
     args = parser.parse_args()
+    if args.prior and (not args.beta9 or args.mode == "legacy"):
+        parser.error("--prior requires --beta9 and a non-legacy mode")
+    if args.beta9:
+        VERSIONS = ("beta8", "beta9")
+        if not args.prior and args.mode != "legacy":
+            SAMPLES = ROOT.parent / "beta9"
+            HASHES = {
+                "natural": "088f2af6a7a03ad4ffefb91be9b03769b2bd152648d64c7e384e9a205a7c08e1",
+                "switch": "669e954f82e0761001e3f3d7f66e3d56ad98d047e143033b55986fcfdb2c573b",
+            }
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
         if key in os.environ:
             for app in ("NineKeyTsf", "NineKeyTsfBeta"):
@@ -173,9 +188,9 @@ if __name__ == "__main__":
                 if any(path == reserved or reserved in path.parents for path in vars(args).values()
                        if isinstance(path, Path)):
                     parser.error("Use disposable test builds only")
-    if args.work.exists() or args.beta7 == args.beta8 or any(
+    if args.work.exists() or args.a == args.b or any(
             runtime in args.work.parents or not (runtime / "user/build/nine_key_probe.schema.yaml").is_file()
-            for runtime in (args.beta7, args.beta8)):
+            for runtime in (args.a, args.b)):
         parser.error("Use two prepared builds and a new, separate work directory")
     args.work.mkdir(parents=True)
     with (args.work / (args.mode + ".tsv")).open("x", encoding="utf8", newline="") as report:
