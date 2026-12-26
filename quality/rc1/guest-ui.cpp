@@ -89,8 +89,12 @@ struct Target {
         INPUT pair[2]{};
         for (int i = 0; i < 2; ++i) {
             pair[i].type = INPUT_KEYBOARD;
+            // Use the explicit virtual key for NumLock. E0 45 by itself
+            // does not reliably toggle the keyboard on hosted desktops.
+            const bool lock = extended && scan == 0x45;
+            pair[i].ki.wVk = lock ? VK_NUMLOCK : 0;
             pair[i].ki.wScan = scan;
-            pair[i].ki.dwFlags = KEYEVENTF_SCANCODE | (extended ? KEYEVENTF_EXTENDEDKEY : 0) |
+            pair[i].ki.dwFlags = (lock ? 0 : KEYEVENTF_SCANCODE) | (extended ? KEYEVENTF_EXTENDEDKEY : 0) |
                                   (i ? KEYEVENTF_KEYUP : 0);
         }
         if (!focused() || SendInput(2, pair, sizeof(INPUT)) != 2) return false;
@@ -139,7 +143,7 @@ int probe(const std::wstring& app) {
             fputs(R"HTML(<!doctype html><meta charset=utf-8><input id=box autofocus>
 <script>const box1=document.getElementById('box');
 function mark(){document.title=(document.hasFocus() && document.activeElement===box1)
-?'NineKeyRC-focused-'+({'':'blank','你好':'text','你好a':'latin','你好a60':'mixed','你好a60你好':'again'}[box1.value]||'other'):'inactive'}
+?'NineKeyRC-focused-'+({'':'blank','你好':'text','你好a':'latin','你好a6':'digit','你好a60':'mixed','你好a60你好':'again'}[box1.value]||'other'):'inactive'}
 setInterval(mark,40);box1.focus()</script>)HTML", file);
             fclose(file);
             args = L" --no-first-run --disable-sync --disable-background-networking --disable-extensions"
@@ -206,7 +210,10 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
     puts("RC_UI cancel_english=1");
     // GetKeyState reflects the driver's queue, not the foreground app's.
     // Observe the actual field after a toggled pair instead.
-    if (!test.key(0x45, true) || !test.key(0x4d) || !test.key(0x52) ||
+    if (!test.key(0x45, true) || !test.key(0x4d)) return 2;
+    printf("RC_UI numeric_first=%d unchanged=%d\n",
+           test.matches(L"你好a6", L"digit"), test.matches(L"你好a", L"latin"));
+    if (!test.key(0x52) ||
         !test.key(0x45, true)) { puts("RC_UI reason=numeric-or-focus"); return 2; }
     if (!test.typed(L"你好a60", L"mixed")) {
         puts("RC_UI numeric=0");

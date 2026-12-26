@@ -41,14 +41,23 @@ function Assert-Registration([string]$Expected) {
 }
 function Remove-GuestBeta([string]$Expected) {
     Assert-Registration $Expected
+    $runtime = "$root\v$Expected"
+    Get-Process | ForEach-Object {
+        $owner = $_
+        foreach ($mod in $owner.Modules) {
+            if ($mod.FileName -like "$runtime\*") {
+                Write-Host "RC_IN_USE program=$($owner.ProcessName) library=$($mod.ModuleName)"
+            }
+        }
+    }
     Invoke-GuestProgram "$root\Uninstall.exe" /S
     if ((Test-Path $reg) -or (Test-Path $com)) { throw 'Uninstall left registration in place' }
-    $runtime = "$root\v$Expected"
+    $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
+    $pending = @((Get-ItemProperty $key -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations)
+    foreach ($p in ($pending -like "*\NineKeyTsfBeta*")) { Write-Host "RC_QUEUED item=$p" }
     if (Test-Path $runtime) {
         $left = @(Get-ChildItem $runtime -Recurse -File -Force)
         Write-Host "RC_REMAINS count=$($left.Count) names=$($left.Name -join ',')"
-        $key = 'HKLM:\SYSTEM\CurrentControlSet\Control\Session Manager'
-        $pending = @((Get-ItemProperty $key -Name PendingFileRenameOperations -ErrorAction SilentlyContinue).PendingFileRenameOperations)
         $queued = @($pending | Where-Object { $_ -like "*\NineKeyTsfBeta\v$Expected*" })
         Write-Host "RC_REBOOT deferred=$($queued.Count)"
         foreach ($f in $left) {
