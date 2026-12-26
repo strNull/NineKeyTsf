@@ -16,6 +16,8 @@ BASE = Path(__file__).resolve().parent
 EXPECTED = {
     "beta4": "ceb26ed1f984358e910ab60849e32a7488bdb043b9877dd366f205eb81792a59",
     "beta5": "0534d31b468f51280ce711ff22ae3367552e8620d48ca7c71356bf6bb7e39ae7",
+    "beta6": "24514d8e70907791bbe5bf02712fdd518f53264f4b64046187b07e734d28f2e5",
+    "replica": "9045d13c58892e8db51c63f7562ebd296930d8a494e7fa1a9361915f1806290b",
 }
 
 
@@ -44,6 +46,8 @@ def main():
     parser.add_argument("--cohort", choices=EXPECTED, default="beta4")
     args = parser.parse_args()
     corpus = BASE.parent / args.cohort / "holdout.tsv"
+    if args.cohort == "replica":
+        corpus = BASE.parent / "beta6" / "replica.tsv"
     raw = corpus.read_bytes()
     if not raw.endswith(b"\n") or b"\r" in raw or raw.startswith(b"\xef\xbb\xbf"):
         raise ValueError("Expected UTF-8 without BOM, LF including final newline")

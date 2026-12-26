@@ -37,7 +37,7 @@ def main():
     source = parser.add_mutually_exclusive_group()
     source.add_argument("--history", action="store_true",
                         help="All unique 7-12 character expressions from older test files")
-    source.add_argument("--cohort", choices=("beta4", "beta5"), default="beta4")
+    source.add_argument("--cohort", choices=("beta4", "beta5", "beta6"), default="beta4")
     args = parser.parse_args()
     for var in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
         if var in os.environ:
