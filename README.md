@@ -6,7 +6,7 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 [下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
-> **[RC.1 正在验收](docs/RC1.md)**　已冻结 Beta 功能。本轮修复经典输入框限长时可能只写入半个词的问题，并隔离不同版本的卸载程序。暂未发布 RC 安装包。
+> **[RC.2 性能与稳定性实验](docs/RC2.md)**　已冻结 Beta 功能。首屏选中就学习时，实验引擎的首键中位耗时从约 48 降至 46 毫秒，连续 `44` 的 P95 从约 80 降至 34 毫秒。仍有偶发长停顿。普通构建仍使用官方引擎，暂无 RC 安装包。
 >
 > 复测 [Beta.12](docs/BETA12.md) 的 224 条全拼，两个构建均有 137 条直接命中，184 条可在首屏找到。[更新日志](CHANGELOG.md)中 Beta.2 至 Beta.12 的改进仅提供源码。下方预览包和截图均对应 Beta.1。
 
@@ -33,7 +33,8 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 - **稳定版 v2.1.1** 已有单手选词、拼音与中文候选联动、全拼、单字母简拼、混拼、离线语法模型和个人词频学习。
 - **测试版 v2.2.0-beta.1** 新增 `zh / ch / sh` 双字母声母简写、可选固定短语和拼音区空格确认。应用拒绝写入时尝试恢复候选，分段输入时提示重按英文键。原生输入法不再写按键和拼音轨迹日志。独立注册、安装目录和词库，默认不迁移正式版的数据。
 - **[研发检查点 v2.2.0-beta.12](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.12)** 包含专业词、跨拼法学习、长表达缩写、[连续输入消歧](docs/BETA9.md)、[长句查词优化](docs/BETA10.md)和[同码读音竞争](docs/BETA11.md)。修正锁定部分读音后的纠错学习，减少确认时的重复解码，增加可选本地效率统计。
-- **RC.1 验收源码** 沿用 Beta.12 键位、解码器、词库和语法模型。已在独立 Windows Server 虚拟机测试安装及应用输入，Windows 10 / 11 客户端与实际重启清理仍待核实。
+- **[RC.1 验收源码](docs/RC1.md)** 沿用 Beta.12 键位、解码器、词库和语法模型。修复经典输入框限长时可能只写入半个词的问题，并隔离不同版本的卸载程序。
+- **[RC.2 实验源码](quality/rc2/README.md)** 在独立构建中减少连续重码的重复查词、优化未写入词库时的下次起笔，修复宿主带着未完成的输入退出时可能卡住的问题。与 RC.1 对照，904 条查询逐键比较首选、菜单和读音未见差异。Windows 10 / 11 客户端及重启后清理仍待核实。
 
 > 各版测试范围不同。请分别参阅 [RC.1 验收记录](docs/RC1.md)、[Beta.1 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) 和 [稳定版验收记录](docs/VALIDATION.md)。
 
@@ -156,7 +157,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
 ## 可选的本地效率统计
 
-适用于 Beta.12 与 RC.1 开发构建。默认关闭。想了解自己有多少次能直接确认，可以在对应版本的源码根目录打开 PowerShell，按需选择一行执行。
+适用于 Beta.12 和 RC 开发构建。默认关闭。想了解自己有多少次能直接确认，可以在对应版本的源码根目录打开 PowerShell，按需选择一行执行。
 
 ```powershell
 .\installer\InputStats.ps1 -Action Status    # 查看状态和汇总

@@ -1,0 +1,15 @@
+set	group	context	version	n	top1	top8	top64	gains_vs_empty	losses_vs_empty	gains_vs_rc1	losses_vs_rc1	nav	success_keys
+natural	all	empty	rc1	120	75	114	120	0	0	0	0	68	988
+natural	all	empty	empty	120	75	114	120	0	0	0	0	68	988
+natural	all	given	rc1	120	93	114	120	18	0	0	0	43	963
+natural	all	given	empty	120	93	114	120	18	0	0	0	43	963
+natural	all	shift17	rc1	120	73	114	120	0	2	0	0	71	991
+natural	all	shift17	empty	120	73	114	120	0	2	0	0	71	991
+natural	all	shift37	rc1	120	74	114	120	0	1	0	0	69	989
+natural	all	shift37	empty	120	74	114	120	0	1	0	0	69	989
+natural	all	shift53	rc1	120	75	114	120	0	0	0	0	68	988
+natural	all	shift53	empty	120	75	114	120	0	0	0	0	68	988
+switch	all	empty	rc1	120	75	119	120	0	0	0	0	82	974
+switch	all	empty	empty	120	75	119	120	0	0	0	0	82	974
+switch	all	given	rc1	120	79	119	120	7	3	0	0	73	965
+switch	all	given	empty	120	79	119	120	7	3	0	0	73	965

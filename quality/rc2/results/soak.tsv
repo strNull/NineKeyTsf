@@ -1,0 +1,5 @@
+variant	elapsed_s	rounds	digits	crashes	preference_checks	pause_ms	interrupt_s	method
+rc1	7200.047	35903	717779	8	29	100	900	crt_exit
+combined	7200.094	41941	838519	8	29	100	900	crt_exit
+empty	7200.125	42900	857676	24	77	100	300	terminate
+candidate	7200.046	42942	858489	120	365	100	60	crt_exit

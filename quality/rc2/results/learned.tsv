@@ -1,0 +1,5 @@
+set	version	n	trained	top1_empty	top1_given	top1_shift17	lost_given	lost_shift17
+natural	rc1	120	120	120	120	120	0	0
+natural	empty	120	120	120	120	120	0	0
+switch	rc1	120	120	118	118	118	0	0
+switch	empty	120	120	118	118	118	0	0

@@ -1,0 +1,13 @@
+build	mode	n	rank_changes	a1	a8	a64	b1	b8	b64
+empty	full	120	0	75	94	94	75	94	94
+empty	total	240	0	77	102	102	77	102	102
+empty	initial	60	0	0	1	1	0	1	1
+empty	mixed	60	0	2	7	7	2	7	7
+narrow	full	120	0	75	94	94	75	94	94
+narrow	total	240	2	77	102	102	77	101	102
+narrow	initial	60	0	0	1	1	0	1	1
+narrow	mixed	60	2	2	7	7	2	6	7
+candidate	full	120	0	75	94	94	75	94	94
+candidate	total	240	0	77	102	102	77	102	102
+candidate	initial	60	0	0	1	1	0	1	1
+candidate	mixed	60	0	2	7	7	2	7	7

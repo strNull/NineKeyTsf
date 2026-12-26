@@ -1,0 +1,55 @@
+--- a/db/db_impl.cc
++++ b/db/db_impl.cc
+@@ -7,2 +7,3 @@
+ #include <algorithm>
++#include <chrono>
+ #include <atomic>
+@@ -38,2 +39,5 @@
+ namespace leveldb {
++extern thread_local long long test_sync_us;
++extern thread_local unsigned test_sync_n;
++
+
+@@ -1516,2 +1520,8 @@
+   *dbptr = nullptr;
++  test_sync_us = 0;
++  test_sync_n = 0;
++  using TestClock = std::chrono::steady_clock;
++  const auto start = TestClock::now();
++  auto elapsed = [&](auto from) {return std::chrono::duration_cast<std::chrono::microseconds>(TestClock::now()-from).count();};
++  long long apply = 0;
+
+@@ -1522,3 +1532,5 @@
+   bool save_manifest = false;
++  const auto recovering = TestClock::now();
+   Status s = impl->Recover(&edit, &save_manifest);
++  const auto recover = elapsed(recovering);
+   if (s.ok() && impl->mem_ == nullptr) {
+@@ -1541,3 +1553,5 @@
+     edit.SetLogNumber(impl->logfile_number_);
++    const auto applying = TestClock::now();
+     s = impl->versions_->LogAndApply(&edit, &impl->mutex_);
++    apply = elapsed(applying);
+   }
+@@ -1548,2 +1562,3 @@
+   impl->mutex_.Unlock();
++  fprintf(stderr,"dbprobe %lld %lld %lld %u %lld\n",elapsed(start),recover,apply,test_sync_n,test_sync_us);
+   if (s.ok()) {
+--- a/util/env_windows.cc
++++ b/util/env_windows.cc
+@@ -36,2 +36,5 @@
+ namespace leveldb {
++thread_local long long test_sync_us = 0;
++thread_local unsigned test_sync_n = 0;
++
+
+@@ -320,2 +323,3 @@
+
++    const auto measuring = std::chrono::steady_clock::now();
+     if (!::FlushFileBuffers(handle_.get())) {
+@@ -324,2 +328,5 @@
+     }
++    test_sync_us += std::chrono::duration_cast<std::chrono::microseconds>(
++        std::chrono::steady_clock::now()-measuring).count();
++    ++test_sync_n;
+     return Status::OK();

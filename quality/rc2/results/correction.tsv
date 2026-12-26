@@ -1,0 +1,8 @@
+stage	screened	n	hintB_A	hintB_B	hintA_A	hintA_B	empty_A	empty_B	both_natural	suppress_gain_A	suppress_loss_A
+before	80	17	0	17	17	0	15	0	17	15	0
+private_now	80	17	0	17	17	0	15	0	17	15	0
+private_restart	80	17	0	17	17	0	15	0	17	15	0
+learn_now	80	17	17	0	17	0	17	0	0	0	0
+learn_restart	80	17	17	0	17	0	17	0	0	0	0
+reverse_now	80	17	0	17	0	17	0	17	0	0	0
+reverse_restart	80	17	0	17	0	17	0	17	0	0	0
