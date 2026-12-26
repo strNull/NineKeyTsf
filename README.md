@@ -16,14 +16,14 @@
 | --- | --- | --- |
 | **正式版** [v2.1.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) | 日常使用。支持全拼、首字母简拼、混拼、读音筛选和本地学习 | 首次安装需两步，见下方说明 |
 | **预发布版** [v2.2.0-beta.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) | 想试用 `zh / ch / sh` 声母简写、自定义固定短语和拼音区空格确认 | [下载独立完整包](https://github.com/strNull/NineKeyTsf/releases/download/v2.2.0-beta.1/NineKeyTsf-2.2.0-beta.1-Setup-x64.exe)（约 409 MiB） |
-| **最新研发版** [v2.2.0-beta.3](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.3) | 研究专业词召回、跨拼法学习和重码纠正 | [开发分支](https://github.com/strNull/NineKeyTsf/tree/opt/offline-first) · [实测报告](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/docs/BETA3.md)，仅提供源码 |
+| **最新研发进度** RC.1 验收中 | 已在 [Beta.12](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.12) 冻结功能，正在检查实际应用输入、升级回退和连续使用稳定性 | [开发分支](https://github.com/strNull/NineKeyTsf/tree/opt/offline-first) · [验收记录](https://github.com/strNull/NineKeyTsf/blob/opt/offline-first/docs/RC1.md)，仅提供源码 |
 
 **正式版怎么装**
 
 - **首次安装或从 v2.0.5 及更早版本升级**，先装 [v2.1.0 完整包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.0/NineKeyTsf-2.1.0-Setup-x64.exe)，再装 [v2.1.1 增量包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.1/NineKeyTsf-2.1.1-Upgrade-from-2.1.0-x64.exe)（约 2.19 MiB）。下文键位以完成升级后为准。
 - **已经安装 v2.1.0**，只需安装 [v2.1.1 增量包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.1/NineKeyTsf-2.1.1-Upgrade-from-2.1.0-x64.exe)。已装 v2.1.1 可继续使用。
 
-Beta.1 独立注册，使用单独的安装目录和个人词库。无需先装正式版，默认不迁移正式版词库。Beta.2 和 Beta.3 的改进只在研发源码中，下载 Beta.1 不会获得这些功能。
+Beta.1 独立注册，使用单独的安装目录和个人词库。无需先装正式版，默认不迁移正式版词库。Beta.2 至 Beta.12 的改进只在研发源码中，下载 Beta.1 不会获得这些功能。**卸载 Beta 后建议先重启 Windows 再安装或回退**，避免重用系统仍在等待清理的文件。
 
 安装需要管理员权限。现有安装包未签名，安装前请备份[个人词库](#离线词库与隐私)，并对照 [v2.1.0](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.0)、[v2.1.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) 或 [Beta.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) 发布页的 `SHA256SUMS.txt` 核对下载文件。
 
@@ -146,6 +146,13 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
 ## 研发进展与实测
 
+**RC.1 正在验收，尚未发布安装包。** [Beta.12](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.12/docs/BETA12.md) 的跨拼法学习、连续输入消歧和可选本地效率统计已冻结。RC.1 修复了经典输入框长度不足时可能丢字的问题，并把卸载程序放进版本目录。两版在 664 条回归查询中的目标排名一致。224 条全拼里，137 条可以直接按 `0`，184 条能在首屏找到。样本没有预先学习，不能代表每位用户的日常免导航率。
+
+在[两台独立 Windows Server 虚拟机](https://github.com/strNull/NineKeyTsf/actions/runs/51984537070)上验证了升级、卸载和回退。记事本、写字板与 Chrome 本地输入框通过了中文、英文、数字切换和退格确认测试。Windows 10 / 11 客户端、真实重启清理和全天使用仍待验证。详见[验收报告](https://github.com/strNull/NineKeyTsf/blob/opt/offline-first/docs/RC1.md)。
+
+<details>
+<summary><strong>历史实验 · Beta.2 与 Beta.3 的专业词和学习对照</strong></summary>
+
 [Beta.2](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.2/docs/BETA2.md) 开始用全拼选词记录帮助简拼和混拼。**Beta.3** 在万象词库基础上加入清华 THUOCL IT 词表，构建离线专业词索引，并区分「全拼时用过」和「主动用这个简码选过」。两个版本都沿用上面的实体键位。
 
 ### 陌生词能否直接选到
@@ -188,12 +195,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
 </details>
 
-### 下一步研发方向
-
-1. **日常混拼**　补充普通短语候选，检查新增候选会把哪些常用全拼词挤出首屏。
-2. **个人学习**　对比近期选择与长期词频，验证简码和全拼交替使用时的纠正效果。
-3. **长句**　保留原首选，试验用 Rime 重新解码句尾。该方法只在离线实验中验证过，尚未加入输入法。
-4. **应用兼容性**　在独立 Windows 环境验收安装、升级、卸载和真实应用输入，再评估下一次预发布。
+</details>
 
 [正式版验收记录](docs/VALIDATION.md) · [Beta.1 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) · [Beta.2 学习实验](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.2/docs/BETA2.md) · [Beta.3 完整报告](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/docs/BETA3.md) · [长句解码研究](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/docs/BETA3-SENTENCES.md)
 
@@ -202,7 +204,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 <details>
 <summary><strong>从源码构建和复测</strong></summary>
 
-[main](https://github.com/strNull/NineKeyTsf/tree/main) 保留正式版代码。要复现上面的实验，请检出对应的 [Beta.2 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2) 或 [Beta.3 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.3)。[opt/offline-first](https://github.com/strNull/NineKeyTsf/tree/opt/offline-first) 会继续更新。
+[main](https://github.com/strNull/NineKeyTsf/tree/main) 保留正式版代码。要复现当前验收，请使用 [Beta.12 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.12) 与 [RC.1 受测提交](https://github.com/strNull/NineKeyTsf/tree/a2b0309a640bbd9835ab8fae6f7f61481bad3b49)，按[验收步骤](https://github.com/strNull/NineKeyTsf/blob/opt/offline-first/quality/rc1/README.md)分目录构建。历史实验请检出对应的 [Beta.2 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2) 或 [Beta.3 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.3)。
 
 准备 x64 MSVC、Windows SDK、PowerShell、`curl.exe` 和 7-Zip。在 VS x64 开发者环境的 PowerShell 中进入仓库根目录。准备依赖需要联网。
 
@@ -216,7 +218,7 @@ Start-Process .\run\NineKeyTsf.exe -ArgumentList '--replay' -Wait -PassThru
 
 产物位于 `run\`。`--replay` 需要可见的交互桌面，请使用虚构文本。构建和测试无需安装输入法。对比不同版本时，分别使用各自的引擎和运行资源，测试词库与个人目录分开。
 
-[正式版评测方法](quality/README.md) · [Beta.3 语料、回归与复现命令](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/quality/README.md) · [开发版更新日志](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/CHANGELOG.md)
+[正式版评测方法](quality/README.md) · [Beta.3 语料、回归与复现命令](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/quality/README.md) · [开发版更新日志](https://github.com/strNull/NineKeyTsf/blob/opt/offline-first/CHANGELOG.md)
 
 </details>
 
