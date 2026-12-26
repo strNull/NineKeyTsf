@@ -1,0 +1,8 @@
+group	n	top1_a	top1_b	gain1	loss1	top8_a	top8_b	gain8	loss8	top64_a	top64_b	gain64	loss64	nav_a	nav_b	success_keys_a	success_keys_b	all_keys_a	all_keys_b
+daily	80	60	61	1	0	74	74	0	0	74	74	0	0	19	18	1097	1096	1187	1186
+full	208	138	139	1	0	175	175	0	0	175	175	0	0	53	52	3173	3172	4082	4081
+initial	160	3	3	0	0	10	10	0	0	20	20	0	0	-	-	-	-	-	-
+mixed	160	18	18	0	0	36	35	0	1	43	43	0	0	-	-	-	-	-	-
+tech	80	62	62	0	0	75	75	0	0	75	75	0	0	18	18	1157	1157	1233	1233
+sentence	48	16	16	0	0	26	26	0	0	26	26	0	0	16	16	919	919	1662	1662
+prior	120	99	99	0	0	113	113	0	0	113	113	0	0	-	-	-	-	-	-

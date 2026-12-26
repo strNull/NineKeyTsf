@@ -1,0 +1,190 @@
+"""Fresh-profile Beta.9 vs Beta.10 continuous input. See README.md."""
+import argparse
+import csv
+import hashlib
+import math
+import os
+import runpy
+from collections import defaultdict
+from pathlib import Path
+
+HERE = Path(__file__).resolve().parent
+PAIR = runpy.run_path(str(HERE.parent / "run-paired.py"))
+CONTEXT = runpy.run_path(str(HERE.parent / "beta7/compare.py"))
+
+
+def frozen(name, digest):
+    data = (HERE / name).read_bytes()
+    if hashlib.sha256(data).hexdigest() != digest:
+        raise ValueError(f"Changed samples in {name}")
+    return data.decode("utf8")
+
+
+def sentences():
+    return frozen("sentences.tsv", "0a75489b55333beffa868d7fd4bb8e8aaed14b82ac5fd8630c0423eff7e2da23")
+
+
+def queries():
+    phrases = frozen("phrases.tsv", "7d40bc8b9d810edcdb7e08a8097c7e9341411965a3a183097c6fbffa73c9b50c")
+    yield from PAIR["queries"](phrases + "\n" + sentences())
+    old = frozen("../beta9/natural.tsv", "088f2af6a7a03ad4ffefb91be9b03769b2bd152648d64c7e384e9a205a7c08e1")
+    for row in old.splitlines():
+        _, first, left, second, right = row.split("\t")
+        code = (first + second).replace(" ", "").translate(PAIR["T9"])
+        yield PAIR["Query"]("prior", "full", left + right, code)
+
+
+def worker(args, version, trial, tool, action, items):
+    wd = args.work / f"{version}-{trial}-{tool}"
+    (wd / "paired-profile").mkdir(parents=True)
+    return PAIR["run_worker"](args.exe / (tool + ".exe"), getattr(args, version), wd, action, items)
+
+
+def quality(args, out):
+    tasks = list(queries())
+    groups = defaultdict(list)
+    ranks, moves = {}, {}
+    for i, q in enumerate(tasks):
+        if q.mode == "full":
+            groups[q.group].append(i)
+            if q.group != "prior":
+                groups["full"].append(i)
+        else:
+            groups[q.mode].append(i)
+    for v in ("a", "b"):
+        rows = worker(args, v, "quality", "paired", "measure", tasks)
+        for q, (rank, confirmed, typed, _) in zip(tasks, rows, strict=True):
+            if not typed or confirmed != int(rank == 1):
+                raise RuntimeError(f"Commit failed for {q}")
+        ranks[v] = [r[0] for r in rows]
+        ids = groups["full"]
+        presses = worker(args, v, "keys", "practice", "measure", [tasks[i] for i in ids])
+        moves[v] = dict(zip(ids, presses, strict=True))
+        for i, (rank, digits, down, right, confirm, accepted, error) in moves[v].items():
+            target = ranks[v][i]
+            if (error or digits != len(tasks[i].code) or rank != (target if target <= 8 else 0)
+                    or confirm != accepted or accepted != int(rank > 0)):
+                raise RuntimeError(f"Key replay failed for {tasks[i]}")
+        print("checked", v, len(rows), len(presses), flush=True)
+
+    with (args.work / "ranks.tsv").open("x", encoding="utf8", newline="") as f:
+        detail = csv.writer(f, delimiter="\t", lineterminator="\n")
+        for q, a, b in zip(tasks, *ranks.values(), strict=True):
+            detail.writerow([*q, a, b])
+    out.writerow("group n top1_a top1_b gain1 loss1 top8_a top8_b gain8 loss8 "
+                 "top64_a top64_b gain64 loss64 nav_a nav_b success_keys_a success_keys_b "
+                 "all_keys_a all_keys_b".split())
+    for group, ids in groups.items():
+        result = [group, len(ids)]
+        for k in (1, 8, 64):
+            a, b = ({i for i in ids if 0 < r[i] <= k} for r in ranks.values())
+            result.extend([len(a), len(b), len(b-a), len(a-b)])
+        for kind in ("nav", "success", "all"):
+            for replay in moves.values():
+                if group in ("initial", "mixed", "prior"):
+                    result.append("-")
+                elif kind == "nav":
+                    result.append(sum(sum(replay[i][2:4]) for i in ids))
+                else:
+                    result.append(sum(sum(replay[i][1:5]) for i in ids if kind == "all" or replay[i][5]))
+        out.writerow(result)
+
+
+def diagnosis(args, out):
+    # Post-acceptance diagnostic only. Never mix hints from annotations
+    # or more than one selection into the continuous typing metric.
+    probe = runpy.run_path(str(HERE.parent / "sentence-probe.py"))
+    tasks = []
+    for i, row in enumerate(sentences().splitlines()):
+        _, pin, text = row.split("\t")
+        parts = pin.split()
+        codes = [s.translate(PAIR["T9"]) for s in parts]
+        tasks.extend([(i, "direct", "".join(codes), text),
+                      (i, "boundary", "'".join(codes), text),
+                      (i, "exact", "'".join(parts).upper(), text)])
+        for size in (4, 6):
+            for j in range(0, len(parts), size):
+                tasks.append((i, f"split{size}", "".join(codes[j:j+size]), text[j:j+size]))
+    probe["stage"](args.b, args.work)
+    rows = probe["invoke"](args.exe / "sentence-probe.exe", args.work, "beta10", [t[1:] for t in tasks])
+    ranks = defaultdict(dict)
+    for (i, mode, _, _), row in zip(tasks, rows, strict=True):
+        rank = int(row.split("\t")[0]) or 257
+        ranks[mode][i] = max(ranks[mode].get(i, 0), rank)
+    out.writerow("method n top1 top8 top64 gain1 loss1 gain64 loss64".split())
+    for mode, group in ranks.items():
+        hits = [{i for i, r in group.items() if r <= k} for k in (1, 8, 64)]
+        changes = []
+        for k, current in ((1, hits[0]), (64, hits[2])):
+            direct = {i for i, r in ranks["direct"].items() if r <= k}
+            changes.extend([len(current-direct), len(direct-current)])
+        out.writerow([mode, len(group), *map(len, hits), *changes])
+
+
+def timing(args, out):
+    samples = [q for q in queries() if q.mode == "full" and q.group != "prior"]
+    old = (HERE.parent / "beta4/holdout.tsv").read_text(encoding="utf8")
+    legacy = [q for q in PAIR["queries"](old) if q.group == "sentence"]
+    short = [q for q in samples if q.group != "sentence"]
+    long = [q for q in samples if q.group == "sentence"]
+    durations = defaultdict(list)
+    memory = defaultdict(list)
+    menus = {}
+    ctx = argparse.Namespace(work=args.work, exe=args.exe / "context.exe")
+    for dataset, items in (("phrase", short), ("sentence", long), ("legacy", legacy)):
+        for trial in (0, 1):
+            size = 40 if dataset == "phrase" else 6
+            for start in range(0, len(items), size):
+                chunk = items[start:start+size]
+                block = f"{dataset}-{trial}-{start}"
+                order = "ba" if (trial + start // size) % 2 else "ab"
+                for v in order:
+                    if dataset != "legacy":
+                        cases = [CONTEXT["Case"](q.group, "-", "-", q.code, q.target) for q in chunk]
+                        rows = CONTEXT["run"](ctx, getattr(args, v), f"{block}-{v}", cases)
+                        for q, row in zip(chunk, rows, strict=True):
+                            if menus.setdefault((q, v), row.menu) != row.menu:
+                                raise RuntimeError(f"Unstable first page for {q}")
+                            durations[dataset, "total", v].append(row.us)
+                            memory[dataset, v].append((row.peak, row.private))
+                    if dataset != "phrase":
+                        rows = worker(args, v, block, "paired", "stages", chunk)
+                        for q, row in zip(chunk, rows, strict=True):
+                            if len(row) != len(q.code) * 3:
+                                raise RuntimeError("Missing stage measurements")
+                            durations[dataset, "stages_total", v].append(sum(row))
+                            for i, key in enumerate(q.code):
+                                cost = sum(row[3*i:3*i+3])
+                                durations[dataset, "first" if i == 0 else "rest", v].append(cost)
+                                if i:
+                                    category = "rest_579" if key in "579" else "rest_other"
+                                    durations[dataset, category, v].append(cost)
+                                    durations[dataset, "engine", v].append(row[3*i])
+    out.writerow("group scope version n p50_us p95_us max_us over_20ms peak_ws_bytes max_private_bytes".split())
+    for (group, scope, v), values in sorted(durations.items()):
+        s = sorted(values)
+        mem = [max(x) for x in zip(*memory[group, v])] if scope == "total" else ["-", "-"]
+        out.writerow([group, scope, v, len(s), s[(len(s)-1)//2], s[math.ceil(len(s)*.95)-1],
+                      s[-1], sum(t > 20000 for t in s), *mem])
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    operations = {"quality": quality, "timing": timing, "diagnosis": diagnosis}
+    parser.add_argument("mode", choices=operations)
+    for key in ("exe", "a", "b", "work"):
+        parser.add_argument(key, type=lambda s: Path(s).resolve())
+    args = parser.parse_args()
+    for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
+        if key in os.environ:
+            for app in ("NineKeyTsf", "NineKeyTsfBeta"):
+                reserved = (Path(os.environ[key]) / app).resolve()
+                if any(p == reserved or reserved in p.parents for p in (args.exe, args.a, args.b, args.work)):
+                    parser.error("Use disposable test builds only")
+    if args.work.exists() or args.a == args.b or any(
+            runtime in args.work.parents or not (runtime / "user/build/nine_key_probe.schema.yaml").is_file()
+            for runtime in (args.a, args.b)):
+        parser.error("Use two prepared builds and a new, separate work directory")
+    args.work.mkdir(parents=True)
+    with (args.work / (args.mode + ".tsv")).open("x", encoding="utf8", newline="") as f:
+        operations[args.mode](args, csv.writer(f, delimiter="\t", lineterminator="\n"))
