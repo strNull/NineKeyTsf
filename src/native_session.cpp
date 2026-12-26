@@ -148,7 +148,7 @@ bool CompartmentFlag(IUnknown* object, REFGUID id) {
 
 class ScopeRead final : public ITfEditSession {
 public:
-    explicit ScopeRead(ITfContext* context) : context_(context) {}
+    ScopeRead(ITfContext* context, ITfRange* previous) : context_(context), previous_(previous) {}
     HRESULT STDMETHODCALLTYPE QueryInterface(REFIID iid, void** out) override {
         if (!out) return E_POINTER;
         *out = nullptr;
@@ -170,6 +170,12 @@ public:
             || fetched != 1) return E_FAIL;
         ComPtr<ITfRange> range;
         range.Attach(selection.range);
+        if (!range) return E_FAIL;
+        if (previous_ && !selection.style.fInterimChar) {
+            BOOL empty = FALSE, equal = FALSE;
+            continuous = range->IsEmpty(cookie, &empty) == S_OK && empty &&
+                range->IsEqualStart(cookie, previous_.Get(), TF_ANCHOR_START, &equal) == S_OK && equal;
+        }
         ComPtr<ITfReadOnlyProperty> property;
         VARIANT value;
         VariantInit(&value);
@@ -202,9 +208,11 @@ public:
     }
     bool declared = false;
     bool blocked = false;
+    bool continuous = false;
 private:
     ULONG refs_ = 1;
     ComPtr<ITfContext> context_;
+    ComPtr<ITfRange> previous_;
 };
 
 class CaretRead final : public ITfEditSession {
@@ -279,8 +287,17 @@ bool NativeSession::Start() {
     return engine.StartPrepared(directory_, profile, true);
 }
 
-bool NativeSession::Editable(ITfContext* context, TfClientId client) const {
+LONG NativeSession::EditCaret(HWND window) {
+    if (!window || GetFocus() != window || GetWindowThreadProcessId(window, nullptr) != GetCurrentThreadId() ||
+        (!IsStandardEdit(window) && !IsRichEdit(window)) || !IsUnprotectedEdit(window)) return -1;
+    DWORD start = MAXDWORD, end = MAXDWORD;
+    SendMessageW(window, EM_GETSEL, reinterpret_cast<WPARAM>(&start), reinterpret_cast<LPARAM>(&end));
+    return start == end && start <= LONG_MAX ? static_cast<LONG>(start) : -1;
+}
+
+bool NativeSession::Editable(ITfContext* context, TfClientId client, ITfRange* previous, bool* continuous) const {
     allowsLearning_ = false;
+    if (continuous) *continuous = false;
     TF_STATUS status = {};
     if (!context || FAILED(context->GetStatus(&status))) return false;
     if ((status.dwDynamicFlags & TF_SD_READONLY) ||
@@ -292,12 +309,13 @@ bool NativeSession::Editable(ITfContext* context, TfClientId client) const {
     const bool windowsEdit = IsStandardEdit(focus) || IsRichEdit(focus);
     if (windowsEdit && !IsUnprotectedEdit(focus)) return false;
     ComPtr<ScopeRead> read;
-    read.Attach(new ScopeRead(context));
+    read.Attach(new ScopeRead(context, previous));
     HRESULT outcome = E_FAIL;
     const HRESULT request = context->RequestEditSession(client, read.Get(), TF_ES_SYNC | TF_ES_READ, &outcome);
     if (FAILED(request) || FAILED(outcome) || read->blocked) return false;
     if (windowsEdit || read->declared) {
         allowsLearning_ = true;
+        if (continuous) *continuous = !windowsEdit && read->continuous;
         return true;
     }
     return CheckOpenCodeEdit(focus);

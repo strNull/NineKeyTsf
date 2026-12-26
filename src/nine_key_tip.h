@@ -61,7 +61,7 @@ private:
     void InsertPunctuation(ITfContext*, const std::wstring&);
     void ShowSymbols(size_t page);
     void RestoreChinese();
-    bool EditDocument(ITfContext*, const std::wstring&);
+    bool EditDocument(ITfContext*, const std::wstring&, ITfRange** caret = nullptr);
     void Trace(const wchar_t* phase, WPARAM, LPARAM, BOOL eaten);
 
     ULONG refs_ = 1;
@@ -83,6 +83,19 @@ private:
     Candidates candidates_;
     Candidates savedChinese_;
     std::wstring pendingPunctuation_;
+    // Keep checking the insertion point until this composition ends.
+    struct Anchor {
+        Microsoft::WRL::ComPtr<ITfRange> caret;
+        LONG editPosition = -1;
+        bool Present() const { return caret || editPosition >= 0; }
+    } activeAnchor_;
+    // One successful commit, local to this TIP. Never read surrounding text.
+    struct PreviousCommit {
+        std::wstring tail;
+        Microsoft::WRL::ComPtr<ITfContext> context;
+        Anchor anchor;
+        ULONGLONG when = 0;
+    } previous_;
     std::shared_ptr<NativeSession> native_;
     RimeEngine& engine_;
     FILE* log_;

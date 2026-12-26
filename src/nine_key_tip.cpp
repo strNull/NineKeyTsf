@@ -152,6 +152,7 @@ public:
             }
         }
         const HRESULT end = composition ? composition->EndComposition(cookie) : S_FALSE;
+        if (inserted_ && hr == S_OK && SUCCEEDED(end)) insertedCaret = inserted;
         if (log_) fwprintf(log_, L"edit-session start=0x%08lx composition=%d insert=0x%08lx "
                                  L"end=0x%08lx chars=%zu\n",
                            start, !!composition, hr, end, text_.size());
@@ -164,6 +165,7 @@ public:
 
     bool HasNoPrecedingRange() const { return noPrecedingRange_; }
     bool Inserted() const { return inserted_; }
+    ComPtr<ITfRange> insertedCaret;
 
 private:
     HRESULT Backspace(TfEditCookie cookie) {
@@ -318,6 +320,7 @@ HRESULT NineKeyTip::OnSetFocus(BOOL foreground) {
 
 HRESULT NineKeyTip::OnInitDocumentMgr(ITfDocumentMgr*) { return S_OK; }
 HRESULT NineKeyTip::OnUninitDocumentMgr(ITfDocumentMgr*) {
+    previous_ = {};
     if (composingContext_ && !IsCurrent(composingContext_.Get())) ResetFocus();
     return S_OK;
 }
@@ -326,10 +329,12 @@ HRESULT NineKeyTip::OnSetFocus(ITfDocumentMgr* current, ITfDocumentMgr* previous
     return S_OK;
 }
 HRESULT NineKeyTip::OnPushContext(ITfContext*) {
+    previous_ = {};
     if (composingContext_ && !IsCurrent(composingContext_.Get())) ResetFocus();
     return S_OK;
 }
 HRESULT NineKeyTip::OnPopContext(ITfContext* context) {
+    previous_ = {};
     if (composingContext_.Get() == context) ResetFocus();
     return S_OK;
 }
@@ -416,7 +421,10 @@ HRESULT NineKeyTip::OnTestKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, 
     ++callbacks_;
     if (native_) ObserveNative(context, vk);
     *eaten = WantsKey(context, vk, flags);
-    if (!*eaten && !Repeat(flags)) handledDown_[Scan(flags)] = false;
+    if (!*eaten && !Repeat(flags)) {
+        handledDown_[Scan(flags)] = false;
+        previous_ = {};
+    }
     // TSF may only call Test for a passed-through key. Invalidate stale preedit,
     // but never advance the decoder or edit the document in the test callback.
     if (native_ && !*eaten && !Modifier(vk) && !Repeat(flags) && composingContext_) Clear();
@@ -428,28 +436,52 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
     ++callbacks_;
     const auto scan = Scan(flags);
     if (native_) ObserveNative(context, vk);
-    if (CommitBeforePassthrough(context, vk, flags)) {
-        *eaten = FALSE;
-        if (!native_ || (native_->Editable(context, client_) && IsCurrent(context))) {
-            // Keep the restored choice ahead of the Latin key. A rejected
-            // edit must not let that key (or auto-repeat) jump the queue.
-            if (!SelectChinese(context, candidates_.highlighted, true)) {
-                *eaten = TRUE;
-                handledDown_[scan] = true;
-            }
-            if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
-        } else Clear();
-        return S_OK;
+    const bool passthrough = CommitBeforePassthrough(context, vk, flags);
+    *eaten = passthrough || WantsKey(context, vk, flags);
+    // Consume a hint only on the first actual coding key, never on Test,
+    // repeated confirmation keys, idle editing or a different TSF context.
+    PreviousCommit last;
+    if (!Repeat(flags) && previous_.context) {
+        if (*eaten && Code(scan) && !composingContext_ && previous_.context.Get() == context &&
+            GetTickCount64() - previous_.when <= 12000) last = std::move(previous_);
+        previous_ = {};
     }
-    *eaten = WantsKey(context, vk, flags);
-    if (native_ && *eaten && !Repeat(flags)) {
+    if (*eaten && !Repeat(flags)) {
         const bool enter = ConfirmEnter(vk, scan);
         if (enter) handledDown_[scan] = true;
-        if (!native_->Editable(context, client_) || !IsCurrent(context)) {
+        const bool anchored = activeAnchor_.Present();
+        const auto& anchor = anchored ? activeAnchor_ : last.anchor;
+        bool continuous = false;
+        if (native_ && (!native_->Editable(context, client_, anchor.caret.Get(), &continuous) ||
+                        !IsCurrent(context))) {
             // Even a rejected edit must not send the application's message.
+            if (anchored || passthrough) Clear();
             if (enter) return S_OK;
             *eaten = FALSE;
+        } else if (anchor.Present()) {
+            if (anchor.editPosition >= 0) continuous = NativeSession::EditCaret(target_) == anchor.editPosition;
+            if (!continuous || (native_ && !native_->AllowsLearning())) {
+                last = {};
+                if (anchored) {
+                    // A click moved the insertion point mid-word. Do not
+                    // commit there or reinterpret an old confirmation key.
+                    Clear();
+                    if (!Code(scan)) {
+                        *eaten = !passthrough;
+                        handledDown_[scan] = *eaten != FALSE;
+                        return S_OK;
+                    }
+                }
+            }
         }
+    }
+    if (passthrough) {
+        if (!*eaten) return S_OK;
+        // Keep a rejected choice ahead of the Latin key and its repeats.
+        *eaten = !SelectChinese(context, candidates_.highlighted, true);
+        if (*eaten) handledDown_[scan] = true;
+        if (native_) native_->panel.Update(GetAncestor(target_, GA_ROOT), candidates_);
+        return S_OK;
     }
     Trace(nativeSink_ ? L"TSF down" : L"host down", vk, flags, *eaten);
     if (!*eaten) {
@@ -548,7 +580,8 @@ HRESULT NineKeyTip::OnKeyDown(ITfContext* context, WPARAM vk, LPARAM flags, BOOL
         if (candidates_.readingActive) {
             EditReading(digit);
         } else {
-            if (!engine_.Key(digit) && !candidates_.codeCount) {
+            if (!last.tail.empty()) activeAnchor_ = std::move(last.anchor);
+            if (!engine_.Key(digit, last.tail) && !candidates_.codeCount) {
                 Clear();
                 *eaten = FALSE;
                 handledDown_[scan] = false;
@@ -581,11 +614,14 @@ HRESULT NineKeyTip::OnKeyUp(ITfContext*, WPARAM vk, LPARAM flags, BOOL* eaten) {
 }
 
 HRESULT NineKeyTip::OnPreservedKey(ITfContext*, REFGUID, BOOL* eaten) {
+    previous_ = {};
     *eaten = FALSE;
     return S_OK;
 }
 
 void NineKeyTip::Clear() {
+    previous_ = {};
+    activeAnchor_ = {};
     engine_.Clear();
     symbols_ = false;
     candidates_ = {};
@@ -626,6 +662,7 @@ void NineKeyTip::Refresh(bool newInput) {
     engine_.LoadCandidates(candidates_);
     if (!candidates_.codeCount && candidates_.preedit.empty() && candidates_.items.empty()) {
         engine_.Clear();
+        activeAnchor_ = {};
         composingContext_.Reset();
         return;
     }
@@ -689,6 +726,9 @@ void NineKeyTip::EditReading(char insertion, bool forward) {
 bool NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrough) {
     if (index >= candidates_.items.size()) return false;
     bool attempted = false;
+    const bool learn = !passthrough && (!native_ || native_->AllowsLearning());
+    const bool carry = learn && pendingPunctuation_.empty();
+    PreviousCommit next;
     const auto write = [&](const std::wstring& text) {
         attempted = true;
         if (!IsCurrent(context)) return false;
@@ -696,14 +736,20 @@ bool NineKeyTip::SelectChinese(ITfContext* context, size_t index, bool passthrou
         // Avoid starting a transitory composition when a classic Edit must
         // still receive the same physical key after the Chinese text.
         const bool inserted = (passthrough && native_ && NativeSession::InsertStandardEdit(target_, insertion)) ||
-                              EditDocument(context, insertion);
+                              EditDocument(context, insertion, carry ? next.anchor.caret.GetAddressOf() : nullptr);
         if (inserted) pendingPunctuation_.clear();
         return inserted;
     };
-    const bool learn = !passthrough && (!native_ || native_->AllowsLearning());
-    const bool accepted = engine_.Confirm(index, learn, write);
+    const bool accepted = engine_.Confirm(index, learn, write, carry ? &next.tail : nullptr);
     if (composingContext_.Get() == context) {
         Refresh(true);
+        if (!next.tail.empty() && next.anchor.caret && !composingContext_ && IsCurrent(context)) {
+            next.anchor.editPosition = NativeSession::EditCaret(target_);
+            if (next.anchor.editPosition >= 0) next.anchor.caret.Reset();
+            next.context = context;
+            next.when = GetTickCount64();
+            previous_ = std::move(next);
+        }
         if (!accepted && candidates_.codeCount) {
             if (attempted) candidates_.notice = L"未写入，请重试";
             else if (passthrough) candidates_.notice = L"请选完中文后重按原键";
@@ -900,13 +946,14 @@ void NineKeyTip::NavigateReading(unsigned scan) {
     }
 }
 
-bool NineKeyTip::EditDocument(ITfContext* context, const std::wstring& text) {
+bool NineKeyTip::EditDocument(ITfContext* context, const std::wstring& text, ITfRange** caret) {
     if (!IsCurrent(context)) return false;
     ComPtr<DocumentEdit> edit;
     edit.Attach(new DocumentEdit(context, text, log_));
     HRESULT result = E_FAIL;
     const HRESULT hr = context->RequestEditSession(client_, edit.Get(),
                                                    TF_ES_SYNC | TF_ES_READWRITE, &result);
+    if (caret && hr == S_OK && SUCCEEDED(result)) edit->insertedCaret.CopyTo(caret);
     if (native_) {
         if (text.empty() && hr == S_OK && result == S_FALSE && edit->HasNoPrecedingRange() &&
             IsCurrent(context)) {

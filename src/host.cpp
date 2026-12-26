@@ -127,6 +127,93 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
     bool pass = true;
     bool idleEditing = true;
     std::wstring expected;
+    const auto editorEquals = [edit](const wchar_t* expectedText) {
+        wchar_t actual[64] = {};
+        GetWindowTextW(edit, actual, ARRAYSIZE(actual));
+        return wcscmp(actual, expectedText) == 0;
+    };
+    // Each case starts with a real commit in the sample editor. No prediction
+    // menu may remain when the composition ends, even on a held zero.
+    const auto prepareContext = [&]() {
+        tip.Clear();
+        SetWindowTextW(edit, L"");
+        ReplayCode(tip, keys, edit, L"242526"); // cha kan
+        const auto& items = tip.Options().items;
+        const auto found = std::find(items.begin(), items.end(), L"查看");
+        if (found == items.end()) return false;
+        const auto index = static_cast<size_t>(found - items.begin());
+        for (size_t i = 0; i < index; ++i)
+            if (!ReplayKey(tip, keys, edit, VK_MULTIPLY, 0x37, false)) return false;
+        return tip.Options().highlighted == index;
+    };
+    const auto startContext = [&]() {
+        return prepareContext() && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false, 2) &&
+               editorEquals(L"查看") && !tip.Options().codeCount &&
+               tip.Options().preedit.empty() && tip.Options().items.empty();
+    };
+    const auto nextChoice = [&](const wchar_t* target) {
+        ReplayCode(tip, keys, edit, L"74944"); // ri zhi / qi zhi
+        const auto& page = tip.Options();
+        return page.codeCount == 5 && !page.page && !page.highlighted &&
+               !page.items.empty() && page.items.front() == target;
+    };
+    const bool contextBase = nextChoice(L"气质");
+    const bool continuous = startContext() && nextChoice(L"日志") &&
+        ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) && editorEquals(L"查看日志") &&
+        tip.Options().items.empty() && !tip.Options().codeCount;
+    const bool idleZero = startContext() && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+        editorEquals(L"查看 ") && nextChoice(L"气质");
+    const bool idleEnter = startContext() && !ReplayKey(tip, keys, edit, VK_RETURN, 0x11c, false) &&
+        editorEquals(L"查看") && nextChoice(L"气质");
+    const bool latin = startContext() && !ReplayKey(tip, keys, edit, 'A', 0x1e, false) &&
+        editorEquals(L"查看") && nextChoice(L"气质");
+    const bool handoff = prepareContext() && !ReplayKey(tip, keys, edit, 'A', 0x1e, false) &&
+        editorEquals(L"查看") && nextChoice(L"气质");
+    const bool period = startContext() && ReplayKey(tip, keys, edit, VK_DELETE, 0x53, false) &&
+        editorEquals(L"查看。") && nextChoice(L"气质");
+    const bool attached = prepareContext() && ReplayKey(tip, keys, edit, VK_HOME, 0x47, false) &&
+        ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) && editorEquals(L"查看？") && nextChoice(L"气质");
+    const bool erase = startContext() && ReplayKey(tip, keys, edit, VK_SUBTRACT, 0x4a, false) &&
+        editorEquals(L"查") && nextChoice(L"气质");
+    const bool modeChange = startContext() && !ReplayKey(tip, keys, edit, VK_NUMLOCK, 0x45, true) &&
+        !ReplayKey(tip, keys, edit, VK_NUMLOCK, 0x45, false) && nextChoice(L"气质");
+    const bool cancel = startContext() && nextChoice(L"日志") &&
+        ReplayKey(tip, keys, edit, VK_ESCAPE, 0x01, false) && editorEquals(L"查看") && nextChoice(L"气质");
+    const bool refocus = startContext() && tip.OnSetFocus(FALSE) == S_OK &&
+        tip.OnSetFocus(TRUE) == S_OK && nextChoice(L"气质");
+    const auto moved = [&](LPARAM end) {
+        if (!startContext()) return false;
+        SendMessageW(edit, EM_SETSEL, 0, end);
+        return nextChoice(L"气质") && editorEquals(L"查看");
+    };
+    const bool caretMoved = moved(0);
+    const bool rangeSelected = moved(2);
+    const auto movedDuringInput = [&](WPARAM vk, unsigned scan, bool latinKey) {
+        if (!startContext() || !nextChoice(L"日志")) return false;
+        SendMessageW(edit, EM_SETSEL, 0, 2);
+        unsigned passed = 0;
+        const bool eaten = ReplayKey(tip, keys, edit, vk, scan, false, latinKey ? 0 : 2, false, &passed);
+        return eaten != latinKey && passed == (latinKey ? 1u : 0u) && editorEquals(L"查看") &&
+            !tip.Options().codeCount && tip.Options().items.empty();
+    };
+    const bool movedEnter = movedDuringInput(VK_RETURN, 0x11c, false);
+    const bool movedLatin = movedDuringInput('A', 0x1e, true);
+    const bool movedZero = movedDuringInput(VK_INSERT, 0x52, false);
+    bool movedDigit = startContext();
+    ReplayCode(tip, keys, edit, L"7");
+    SendMessageW(edit, EM_SETSEL, 0, 0);
+    movedDigit = movedDigit && nextChoice(L"气质") && editorEquals(L"查看");
+    fwprintf(log, L"REPLAY context-moved-enter=%d moved-latin=%d moved-zero=%d moved-digit=%d\n",
+             movedEnter, movedLatin, movedZero, movedDigit);
+    fwprintf(log, L"REPLAY context-base=%d continuous=%d idle-zero=%d idle-enter=%d latin=%d "
+                  L"handoff=%d period=%d attached=%d erase=%d numlock=%d cancel=%d refocus=%d caret=%d selection=%d\n",
+             contextBase, continuous, idleZero, idleEnter, latin, handoff, period, attached, erase, modeChange,
+             cancel, refocus, caretMoved, rangeSelected);
+    const bool contextReplay = contextBase && continuous && idleZero && idleEnter && latin && handoff &&
+        period && attached && erase && modeChange && cancel && refocus && caretMoved && rangeSelected &&
+        movedEnter && movedLatin && movedZero && movedDigit;
+    tip.Clear();
+    SetWindowTextW(edit, expected.c_str());
     const wchar_t* const letters[] = {L"abc", L"def", L"ghi", L"jkl", L"mno", L"pqrs", L"tuv", L"wxyz"};
     for (size_t key = 0; key < ARRAYSIZE(letters); ++key) {
         const wchar_t digit[] = {static_cast<wchar_t>(L'2' + key), L'\0'};
@@ -450,11 +537,6 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
     recover = recover && !tip.Options().items.empty() && tip.Options().items.front() == L"你好";
     tip.Clear();
     fwprintf(log, L"REPLAY incomplete-resume-backspace-escape=%d\n", recover);
-    const auto editorEquals = [edit](const wchar_t* expectedText) {
-        wchar_t actual[64] = {};
-        GetWindowTextW(edit, actual, ARRAYSIZE(actual));
-        return wcscmp(actual, expectedText) == 0;
-    };
     SetWindowTextW(edit, L"");
     ReplayCode(tip, keys, edit, L"64426");
     ReplayKey(tip, keys, edit, VK_RIGHT, 0x14d, false);
@@ -776,7 +858,7 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
             minusUnicode && legacyEdit && numpadNav && zeroConfirm && zeroIdleSpace && kpEnterConfirm && kpEnterIdle &&
             pinyinSync && fuHeSync && clickSync && editAfterPreview &&
             edgeOkay && follows && hidden && recover &&
-            indices && punctuation && partialPunctuation && tip.Callbacks();
+            indices && punctuation && partialPunctuation && contextReplay && tip.Callbacks();
     fwprintf(log, L"REPLAY %ls\n", pass ? L"PASS" : L"FAIL");
     return pass;
 }

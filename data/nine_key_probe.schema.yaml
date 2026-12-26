@@ -3,7 +3,7 @@
 schema:
   schema_id: nine_key_probe
   name: Nine-key TSF probe
-  version: "2.2.0-beta.6"
+  version: "2.2.0-beta.7"
 
 switches:
   - name: simplification
@@ -13,7 +13,9 @@ engine:
   processors: [speller, selector, navigator, express_editor]
   segmentors: [abc_segmentor, fallback_segmentor]
   translators: [script_translator, table_translator@nine_key_phrases]
-  filters: ["lua_filter@*nine_key*more", simplifier, "lua_filter@*nine_key", uniquifier]
+  # Uniquifier compares against the menu already emitted. Keep it after all
+  # filters that can buffer candidates, even a one-item Lua lookahead.
+  filters: ["lua_filter@*nine_key*more", simplifier, "lua_filter@*nine_key", "lua_filter@*nine_key*context", uniquifier]
 
 grammar:
   language: wanxiang-lts-zh-hans
@@ -73,6 +75,19 @@ nine_key_more:
   always_show_comments: true
   max_sentences: 5
   sentence_cutoff_threshold: 1
+
+# A read-only second opinion on words already in the menu. Keep the primary
+# translator independent of commit history, including during private replay.
+nine_key_context:
+  dictionary: luna_pinyin
+  prism: nine_key_probe
+  enable_user_dict: false
+  enable_sentence: false
+  enable_completion: false
+  contextual_suggestions: true
+  max_homophones: 8
+  spelling_hints: 120
+  always_show_comments: true
 
 # Optional, exact personal shortcuts only. The physical keypad is mapped to
 # internal phone digits before Rime sees it. Never expand a shorter prefix.

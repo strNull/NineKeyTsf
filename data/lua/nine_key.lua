@@ -416,4 +416,101 @@ function M.more.fini(env)
     env.more = nil
 end
 
+-- Only plain dictionary words among the first eight raw entries may move.
+-- Final de-duplication can only bring these entries closer to the front.
+-- This excludes learned words, shortcuts, fixed phrases and Beta.6 sentences.
+M.context = {}
+function M.context.tags_match(_, env)
+    local left = env.engine.context:get_property("nine_key_left")
+    return left ~= nil and left ~= ""
+end
+
+local function plainWord(cand, code)
+    if cand.type ~= "phrase" or cand.start ~= 0 or cand._end ~= #code or
+       digits(cand.comment) ~= code then return end
+    local word = cand:get_genuine():to_phrase()
+    if word and word.entry.commit_count == 0 then return word.weight end
+end
+
+local function suggestion(env, ctx, code)
+    if not env.translator then
+        if env.engine.schema.config:get_bool("nine_key_context/enable_user_dict") ~= false then return end
+        env.translator = Component.Translator(env.engine, "nine_key_context", "script_translator")
+    end
+    local result = env.translator:query(code, ctx.composition:back())
+    if not result then return end
+    local best, score
+    for cand in result:iter() do
+        if not best then
+            score = plainWord(cand, code)
+            if not score then return end
+            best = cand.text
+        else
+            local second = cand:to_phrase()
+            if second and score - second.weight >= 1 then return best, score end
+            return
+        end
+    end
+end
+
+local function advise(env, first, code, left)
+    local base = plainWord(first, code)
+    if not base then return end
+    local ctx = env.engine.context
+    local history = ctx.commit_history
+    -- Rime consults latest_text(). Borrow that field during this synchronous
+    -- read only. Pushing into a full history would evict an unrelated record,
+    -- and skipping a full history would change the menu on repeated rejection.
+    local last = history:back()
+    local saved = last and last.text
+    if last then last.text = left else history:push("phrase", left) end
+    local ok, word, score = pcall(suggestion, env, ctx, code)
+    if last then last.text = saved else history:pop_back() end
+    if ok and word and word ~= first.text and score > base then return word, score, base end
+end
+
+function M.context.func(input, env)
+    local ctx = env.engine.context
+    local left = ctx:get_property("nine_key_left")
+    local code = ctx.input
+    local page, target, score, base
+    if left and left ~= "" and #code >= 2 and #code <= 16 and code:match("^[2-9]+$") then
+        page = {}
+    end
+    for cand in input:iter() do
+        if page and #page == 0 then
+            local ok
+            ok, target, score, base = pcall(advise, env, cand, code, left)
+            if not ok or not target then page = nil end
+        end
+        if not page then
+            yield(cand)
+        else
+            page[#page+1] = cand
+            if cand.text == target or #page == 8 then
+                if cand.text == target then
+                    local ok, weight = pcall(plainWord, cand, code)
+                    if ok and weight and score - weight >= 2 and base - weight <= 4 then
+                        -- Rotate only ordinary full-spelling slots. A learned
+                        -- alias in the middle must retain its number key.
+                        local moving = cand
+                        for i=1,#page-1 do
+                            local valid, ordinary = pcall(plainWord, page[i], code)
+                            if valid and ordinary then page[i], moving = moving, page[i] end
+                        end
+                        page[#page] = moving
+                    end
+                end
+                for _,item in ipairs(page) do yield(item) end
+                page = nil
+            end
+        end
+    end
+    if page then for _,item in ipairs(page) do yield(item) end end
+end
+
+function M.context.fini(env)
+    env.translator = nil
+end
+
 return M

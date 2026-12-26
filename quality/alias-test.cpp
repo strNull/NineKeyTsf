@@ -151,7 +151,116 @@ bool rerank(RimeEngine& engine, const std::wstring& action) {
     return true;
 }
 
+// Older engine headers can still build this worker for --baseline.
+template<class Engine>
+bool context(Engine&, const std::wstring&, long) { return false; }
+
+template<class Engine>
+auto context(Engine& engine, const std::wstring& action, int) -> decltype(engine.Key(0, L"")) {
+    // qi zhi and ri zhi share all five keys. The hint is delivered once.
+    const auto withHint = [&]() {
+        engine.Clear();
+        if (!engine.Key('7', L"查看")) return false;
+        for (const char* p = "4944"; *p; ++p) if (!engine.Key(*p)) return false;
+        return !menu(engine).items.empty();
+    };
+    if (action == L"custom") {
+        CHECK(withHint());
+        return commitAt(engine, custom, L"private");
+    }
+    if (action == L"infer") {
+        // qi ye gao guan also produces the mixed shortcut qi y g g.
+        CHECK(type(engine, "74934264826"));
+        return choose(engine, L"企业高管", true);
+    }
+    if (action == L"pages") {
+        // A lookahead after Rime's uniquifier used to let a duplicate
+        // through on this code, pushing the last item onto another page.
+        for (const auto* hint : {L"", L"查看"}) {
+            engine.Clear();
+            CHECK(engine.Key('9', hint) && engine.Key('3') && engine.Key('6'));
+            std::vector<std::wstring> seen;
+            for (size_t i = 0; i < 4; ++i) {
+                if (i) CHECK(engine.GoToPage(i));
+                for (const auto& text : menu(engine).items) {
+                    CHECK(std::find(seen.begin(), seen.end(), text) == seen.end());
+                    seen.push_back(text);
+                }
+            }
+            CHECK(seen.size() == 32 && seen.back() == L"璺");
+        }
+        return true;
+    }
+    CHECK(type(engine, "74944"));
+    const auto base = menu(engine);
+    CHECK(withHint());
+    const auto ranked = menu(engine);
+    if (action == L"guard") {
+        CHECK(base.items.size() >= 3 && ranked.items.size() == base.items.size());
+        CHECK(base.items[0] == L"气质" && ranked.items[0] == L"日志");
+        CHECK(base.items[1] == L"企业高管" && ranked.items[1] == base.items[1]);
+        return commitAt(engine, L"企业高管", L"private", 1);
+    }
+    if (action == L"learned" || action == L"corrected") {
+        const auto expected = action == L"learned" ? L"日志" : L"气质";
+        CHECK(base.items.front() == expected);
+        return commitAt(engine, expected, L"private");
+    }
+    CHECK(base.items.front() == L"气质" && ranked.items.size() >= 2 &&
+          ranked.items[0] == L"日志" && ranked.items[1] == L"气质");
+    CHECK(std::is_permutation(base.items.begin(), base.items.end(), ranked.items.begin(), ranked.items.end()));
+    if (action == L"cold") {
+        const PinyinReading reading{L"qi zhi", "qi zhi", 0};
+        CHECK(engine.PreviewReading(reading));
+        const auto locked = menu(engine);
+        CHECK(!locked.items.empty() && locked.items.front() == L"气质");
+        engine.CancelReadingPreview();
+        CHECK(menu(engine).items == ranked.items);
+        CHECK(engine.ConstrainReading(reading) && menu(engine).items == locked.items);
+        return commitAt(engine, L"气质", L"private");
+    }
+    std::wstring next = L"stale";
+    if (action == L"limit") {
+        engine.Clear();
+        CHECK(!engine.Confirm(0, true, [](const std::wstring&) { return true; }, &next) && next.empty());
+        CHECK(type(engine, "963392674463"));
+        CHECK(engine.Confirm(0, true, [](const std::wstring& text) { return text == L"我的钥匙呢"; }, &next));
+        CHECK(next == L"的钥匙呢");
+        return true;
+    }
+    CHECK(action == L"correct" || action == L"retry" || action == L"train" || action == L"reject" ||
+          action == L"private" || action == L"interrupt");
+    const size_t index = action == L"train" ? 0 : 1;
+    engine.Highlight(index);
+    CHECK(menu(engine).highlighted == index);
+    if (action == L"retry") {
+        // A private selection still enters Rime's 20-record commit history.
+        // Once full, the same highlighted index must keep writing the same text.
+        for (int attempt = 0; attempt < 25; ++attempt)
+            CHECK(commitAt(engine, L"气质", L"reject", index));
+    }
+    size_t writes = 0;
+    bool exact = false, reentered = false;
+    const bool ok = engine.Confirm(index, action != L"private", [&](const std::wstring& text) {
+        ++writes;
+        exact = text == ranked.items[index];
+        if (action == L"interrupt") reentered = type(engine, "64");
+        return action != L"reject";
+    }, &next);
+    CHECK(writes == 1 && exact && ok == (action != L"reject"));
+    if (action == L"train" || action == L"correct" || action == L"retry") {
+        CHECK(next == ranked.items[index] && !menu(engine).codeCount);
+    } else {
+        CHECK(next.empty());
+        const auto after = menu(engine);
+        if (action == L"reject") CHECK(after.items == ranked.items && after.highlighted == index);
+        if (action == L"interrupt") CHECK(reentered && after.codeCount == 2);
+    }
+    return true;
+}
+
 bool test(RimeEngine& engine, const std::wstring& action) {
+    if (action.find(L"context_") == 0) return context(engine, action.substr(8), 0);
     if (action.find(L"rerank_") == 0) return rerank(engine, action.substr(7));
     if (action.find(L"supplement_") == 0) return supplement(engine, action.substr(11));
     if (action == L"cold") return verifyShortcuts(engine, false);

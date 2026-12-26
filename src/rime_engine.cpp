@@ -199,7 +199,7 @@ void RimeEngine::CloseSession() {
     }
 }
 
-bool RimeEngine::Key(int key) {
+bool RimeEngine::Key(int key, const std::wstring& preceding) {
     std::lock_guard<std::mutex> lock(rimeLock);
     if (!OpenSession()) return false;
     ++inputGeneration_;
@@ -207,6 +207,10 @@ bool RimeEngine::Key(int key) {
     const char* raw = api_->get_input(session_);
     if (raw && PhoneDigit(key)) {
         if (!*raw) {
+            // Production creates a fresh session for each composition. The
+            // isolated host reuses one, so explicitly clear any stale hint.
+            if (!preceding.empty() || learningLockPath_.empty())
+                api_->set_property(session_, "nine_key_left", ToUtf8(preceding).c_str());
             const char first[] = {kInitialGroupCodes[key - '2'], '\0'};
             return api_->set_input(session_, first) != False;
         }
@@ -580,8 +584,10 @@ bool RimeEngine::ReplayChoices(const std::vector<Choice>& choices, bool learn) {
     return true;
 }
 
-bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(const std::wstring&)>& write) {
+bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(const std::wstring&)>& write,
+                         std::wstring* nextContext) {
     std::unique_lock<std::mutex> lock(rimeLock);
+    if (nextContext) nextContext->clear();
     size_t highlighted = 0;
     const auto choice = CurrentChoice(index, &highlighted);
     if (choice.input.empty()) return false;
@@ -621,6 +627,7 @@ bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(cons
     lock.lock();
     if (session_ != original || inputGeneration_ != generation) return accepted;
     if (!accepted) return restore();
+    bool verified = learningLockPath_.empty();
     if (!learningLockPath_.empty()) {
         // Verify the full reconstructed conversion privately, then allow Rime
         // to learn it only after the application has accepted identical text.
@@ -630,10 +637,15 @@ bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(cons
                 // Only this verified replay may add personal abbreviations.
                 // CloseSession immediately below discards the permission.
                 api_->set_option(session_, "nine_key_learn", True);
-                ReplayChoices(prefix, true);
+                verified = ReplayChoices(prefix, true);
             }
         }
         CloseSession();
+    }
+    if (verified && learn && nextContext && std::all_of(text.begin(), text.end(), [](wchar_t ch) {
+            return (ch >= 0x3400 && ch <= 0x4dbf) || (ch >= 0x4e00 && ch <= 0x9fff);
+        })) {
+        *nextContext = text.substr(text.size() > 4 ? text.size() - 4 : 0);
     }
     return true;
 }

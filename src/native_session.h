@@ -7,7 +7,9 @@ class NativeSession {
 public:
     explicit NativeSession(HMODULE module);
     bool Start();
-    bool Editable(ITfContext* context, TfClientId client) const;
+    bool Editable(ITfContext* context, TfClientId client, ITfRange* previous = nullptr,
+                  bool* continuous = nullptr) const;
+    static LONG EditCaret(HWND window);
     bool AllowsLearning() const { return allowsLearning_; }
     static bool BackspaceStandardEdit(HWND window);
     static bool InsertStandardEdit(HWND window, const std::wstring& text);

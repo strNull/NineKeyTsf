@@ -42,7 +42,7 @@ public:
     ~RimeEngine();
     bool Start();
     bool StartPrepared(const std::wstring& root, const std::wstring& userData, bool sharedLearning = false);
-    bool Key(int key);
+    bool Key(int key, const std::wstring& preceding = {});
     bool EditCode(size_t offset, char insertion);
     void EraseLastCode();
     void Clear();
@@ -54,7 +54,8 @@ public:
     bool HasReadingPreview() const { return !readingBaseInput_.empty(); }
     bool ConstrainReading(const PinyinReading& reading);
     bool Select(size_t index);
-    bool Confirm(size_t index, bool learn, const std::function<bool(const std::wstring&)>& write);
+    bool Confirm(size_t index, bool learn, const std::function<bool(const std::wstring&)>& write,
+                 std::wstring* nextContext = nullptr);
     void Highlight(size_t index);
     bool GoToPage(size_t page);
     std::wstring TakeCommit();

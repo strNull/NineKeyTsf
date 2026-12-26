@@ -2,13 +2,14 @@ r"""Offline regression test, run with disposable profiles only.
 
 Build from an x64 MSVC developer prompt in a scratch directory:
   cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
-  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank]
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank | --context]
 
 RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
 for beta.1, where all three short forms remain off the first page even after
 successful full spelling commits. Use --beta3 for the pre-guard behavior.
 Use --supplement to also verify Beta.5 sentence selection across processes.
 Use --rerank for both Beta.5 and Beta.6 checks with a Beta.6 runtime.
+Use --context to additionally verify Beta.7 context isolation and correction.
 This fixture is not an accuracy corpus.
 """
 import argparse
@@ -27,6 +28,7 @@ def main():
     versions.add_argument("--beta3", action="store_true")
     versions.add_argument("--supplement", action="store_true")
     versions.add_argument("--rerank", action="store_true")
+    versions.add_argument("--context", action="store_true")
     args = parser.parse_args()
     exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -39,11 +41,13 @@ def main():
         parser.error("Work must be a new directory separate from the prepared build")
     if not all(p.is_file() for p in (exe, run / "rime.dll", run / "user/build/nine_key_probe.schema.yaml")):
         parser.error("Missing worker or prepared runtime")
-    if args.supplement or args.rerank:
+    rerank = args.rerank or args.context
+    if args.supplement or rerank:
         schema = (run / "user/build/nine_key_probe.schema.yaml").read_text(encoding="utf-8-sig")
-        section = re.search(r"(?m)^nine_key_more:\n((?:  [^\n]+(?:\n|$))+)", schema)
-        if not section or re.findall(r"(?m)^  enable_user_dict: (.+)$", section[1]) != ["false"]:
-            parser.error("Expected a read-only nine_key_more in the compiled schema")
+        for name in (("nine_key_more", "nine_key_context") if args.context else ("nine_key_more",)):
+            section = re.search(rf"(?m)^{name}:\n((?:  [^\n]+(?:\n|$))+)", schema)
+            if not section or re.findall(r"(?m)^  enable_user_dict: (.+)$", section[1]) != ["false"]:
+                parser.error(f"Expected a read-only {name} in the compiled schema")
     work.mkdir(parents=True)
 
     def invoke(folder, action):
@@ -51,8 +55,26 @@ def main():
         with (folder / "rime.log").open("ab") as log:
             subprocess.run([exe, run, action], cwd=folder, check=True, stderr=log, timeout=90)
 
+    if args.context:
+        inferred = work / "context_inferred"
+        (inferred / "profile").mkdir(parents=True)
+        invoke(inferred, "context_infer")
+        invoke(inferred, "context_guard")
+        for action in ("reject", "private", "interrupt", "train", "correct", "retry", "custom", "limit", "pages"):
+            folder = work / ("context_" + action)
+            profile = folder / "profile"
+            profile.mkdir(parents=True)
+            if action == "custom":
+                (profile / "nine_key_phrases.txt").write_text("固定短语\t74944\t1\n", encoding="utf-8")
+            invoke(folder, folder.name)
+            if action not in ("custom", "limit", "pages"):
+                result = {"train": "learned", "correct": "corrected", "retry": "corrected"}.get(action, "cold")
+                invoke(folder, "context_" + result)
+            if (profile / "nine_key_context.userdb").exists():
+                raise RuntimeError("The context translator created a user database")
+
     for action in ("reject", "private", "interrupt", "train"):
-        if args.rerank:
+        if rerank:
             ranked = work / ("rerank_" + action)
             (ranked / "profile").mkdir(parents=True)
             invoke(ranked, ranked.name)
@@ -62,7 +84,7 @@ def main():
                 (corrected / "profile").mkdir(parents=True)
                 invoke(corrected, corrected.name)
                 invoke(corrected, "rerank_corrected")
-        if args.supplement or args.rerank:
+        if args.supplement or rerank:
             extra = work / ("supplement_" + action)
             (extra / "profile").mkdir(parents=True)
             invoke(extra, extra.name)
