@@ -150,8 +150,9 @@ bool sample(const wchar_t* root, TfClientId client) {
         SendMessageW(edit, EM_SETSEL, 3, 3);
         SendMessageW(edit, EM_LIMITTEXT, limit, 0);
         // Physical keypad 6 4 4 8 6.
-        check(key(VK_RIGHT, 0x4d) && key(VK_LEFT, 0x4b) && key(VK_LEFT, 0x4b) &&
-              key(VK_UP, 0x48) && key(VK_RIGHT, 0x4d) && !tip->Options().items.empty() &&
+        bool handled = key(VK_RIGHT, 0x4d);
+        for (int i = 0; i < 2; ++i) handled = key(VK_LEFT, 0x4b) && handled;
+        check(handled && key(VK_UP, 0x48) && key(VK_RIGHT, 0x4d) && !tip->Options().items.empty() &&
               tip->Options().items.front() == L"你好", "prepare candidate");
     };
     for (const bool latin : {false, true}) {
