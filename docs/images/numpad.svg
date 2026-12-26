@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="640" height="628" viewBox="0 0 640 628" role="img" aria-labelledby="title desc">
+  <title id="title">NineKeyTsf 实体数字小键盘</title>
+  <desc id="desc">NumLock 灭灯时，7 是符号。8、9、4、5、6、1、2、3 依次对应 ABC 到 WXYZ。加号下移，点号上移，0 确认。功能中的后一项表示空闲动作。</desc>
+  <rect width="640" height="628" rx="23" fill="#f2f6fa"/>
+  <g font-family="Segoe UI, Microsoft YaHei UI, Microsoft YaHei, Noto Sans CJK SC, sans-serif">
+    <text x="26" y="44" fill="#152e45" font-size="23" font-weight="700">九键拼音</text>
+    <text x="614" y="43" text-anchor="end" fill="#415971" font-size="18">NumLock 灭灯 · 中文输入</text>
+    <g transform="translate(27 68)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="21" font-weight="700" fill="#152e45">NumLock</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">切换模式</text>
+    </g>
+    <g transform="translate(176 68)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#a0bdeb"/>
+      <rect width="138" height="91" rx="13" fill="#e5efff" stroke="#a0bdeb" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#154eab">/</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#154eab">← 左移</text>
+    </g>
+    <g transform="translate(325 68)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#a0bdeb"/>
+      <rect width="138" height="91" rx="13" fill="#e5efff" stroke="#a0bdeb" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#154eab">*</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#154eab">→ 右移</text>
+    </g>
+    <g transform="translate(474 68)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#f0b29f"/>
+      <rect width="138" height="91" rx="13" fill="#ffebe5" stroke="#f0b29f" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#aa3c21">−</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#aa3c21">退格</text>
+    </g>
+    <g transform="translate(27 170)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">7</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">符号</text>
+    </g>
+    <g transform="translate(176 170)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">8</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">ABC</text>
+    </g>
+    <g transform="translate(325 170)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">9</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">DEF</text>
+    </g>
+    <g transform="translate(27 272)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">4</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">GHI</text>
+    </g>
+    <g transform="translate(176 272)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">5</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">JKL</text>
+    </g>
+    <g transform="translate(325 272)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">6</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">MNO</text>
+    </g>
+    <g transform="translate(27 374)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">1</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">PQRS</text>
+    </g>
+    <g transform="translate(176 374)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">2</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">TUV</text>
+    </g>
+    <g transform="translate(325 374)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#c9d5e1"/>
+      <rect width="138" height="91" rx="13" fill="#ffffff" stroke="#c9d5e1" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#152e45">3</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#486177">WXYZ</text>
+    </g>
+    <g transform="translate(474 170)" text-anchor="middle">
+      <rect y="3" width="138" height="193" rx="13" fill="#a0bdeb"/>
+      <rect width="138" height="193" rx="13" fill="#e5efff" stroke="#a0bdeb" stroke-width="1.5"/>
+      <text x="69" y="92" font-size="32" font-weight="700" fill="#154eab">+</text>
+      <text x="69" y="120" font-size="18" font-weight="600" fill="#154eab">↓ 下移</text>
+    </g>
+    <g transform="translate(474 374)" text-anchor="middle">
+      <rect y="3" width="138" height="193" rx="13" fill="#82c9b5"/>
+      <rect width="138" height="193" rx="13" fill="#dcf6ef" stroke="#82c9b5" stroke-width="1.5"/>
+      <text x="69" y="92" font-size="27" font-weight="700" fill="#075e54">Enter</text>
+      <text x="69" y="120" font-size="18" font-weight="600" fill="#075e54">确认 / 回车</text>
+    </g>
+    <g transform="translate(27 476)" text-anchor="middle">
+      <rect y="3" width="287" height="91" rx="13" fill="#82c9b5"/>
+      <rect width="287" height="91" rx="13" fill="#dcf6ef" stroke="#82c9b5" stroke-width="1.5"/>
+      <text x="143.5" y="41" font-size="32" font-weight="700" fill="#075e54">0</text>
+      <text x="143.5" y="69" font-size="18" font-weight="600" fill="#075e54">确认 / 空格</text>
+    </g>
+    <g transform="translate(325 476)" text-anchor="middle">
+      <rect y="3" width="138" height="91" rx="13" fill="#a0bdeb"/>
+      <rect width="138" height="91" rx="13" fill="#e5efff" stroke="#a0bdeb" stroke-width="1.5"/>
+      <text x="69" y="41" font-size="32" font-weight="700" fill="#154eab">.</text>
+      <text x="69" y="69" font-size="18" font-weight="600" fill="#154eab">↑ 上移 / 句号</text>
+    </g>
+    <text x="320" y="604" fill="#415971" font-size="17" text-anchor="middle">双功能键按「组合中 / 空闲」标注　·　NumLock 亮灯恢复数字</text>
+  </g>
+</svg>
