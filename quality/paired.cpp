@@ -4,9 +4,31 @@
 #include <chrono>
 #include <cstdio>
 #include <memory>
+#include <vector>
 
 namespace {
 using Clock = std::chrono::steady_clock;
+
+// Measure the foreground work that accompanies each physical digit. Keep
+// output outside the timed region. The standard rank probe stays unchanged.
+bool TimeKeys(RimeEngine& engine, const std::wstring& code) {
+    engine.Clear();
+    std::vector<long long> times;
+    times.reserve(code.size());
+    Candidates page;
+    for (const auto digit : code) {
+        const auto begin = Clock::now();
+        if (!engine.Key(digit)) return false;
+        engine.LoadCandidates(page);
+        if (page.codeCount) engine.LoadReadings(false);
+        times.push_back(std::chrono::duration_cast<std::chrono::microseconds>(Clock::now() - begin).count());
+        if (page.codeCount != times.size()) return false;
+    }
+    for (size_t i = 0; i < times.size(); ++i)
+        printf("%s%lld", i ? "\t" : "", times[i]);
+    putchar('\n');
+    return true;
+}
 
 // Leave the matching page active so training can explicitly select that item.
 size_t FindRank(RimeEngine& engine, Candidates page, const std::wstring& target) {
@@ -56,7 +78,8 @@ void Probe(RimeEngine& engine, bool train, const std::wstring& code, const std::
 int wmain(int argc, wchar_t** argv) {
     if (argc != 3) return 2;
     const bool train = wcscmp(argv[2], L"train") == 0;
-    if (!train && wcscmp(argv[2], L"measure")) return 2;
+    const bool timing = wcscmp(argv[2], L"timing") == 0;
+    if (!timing && !train && wcscmp(argv[2], L"measure")) return 2;
     wchar_t cwd[MAX_PATH] = {};
     const auto n = GetCurrentDirectoryW(ARRAYSIZE(cwd), cwd);
     if (!n || n >= ARRAYSIZE(cwd)) return 2;
@@ -71,7 +94,11 @@ int wmain(int argc, wchar_t** argv) {
         const auto sep = row.find(L'\t');
         if (sep == 0 || sep == std::wstring::npos || sep + 1 == row.size() ||
             row.find_first_not_of(L"23456789") != sep) return 4;
-        Probe(engine, train, row.substr(0, sep), row.substr(sep + 1));
+        if (timing) {
+            if (!TimeKeys(engine, row.substr(0, sep))) return 5;
+        } else {
+            Probe(engine, train, row.substr(0, sep), row.substr(sep + 1));
+        }
     }
     return ferror(input) ? 4 : 0;
 }
