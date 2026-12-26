@@ -45,13 +45,15 @@ def build(cache, work, jobs):
                TMP=str(work / "tmp"), BOOST_ROOT=str(work / "boost_1_92_0"),
                GIT_CEILING_DIRECTORIES=str(work))
 
-    def run(*cmd, cwd=work):
-        subprocess.run(cmd, check=True, cwd=cwd, env=env)
+    def run(*cmd, cwd=work, timeout=240):
+        print("RC_BUILD", *cmd[:4], flush=True)
+        subprocess.run(cmd, check=True, cwd=cwd, env=env, stdin=subprocess.DEVNULL, timeout=timeout)
 
+    tar = Path(os.environ["SystemRoot"]) / "System32/tar.exe"
     for dest, archive in archives.items():
         (work / dest).mkdir(exist_ok=True)
-        run("tar.exe", "-xf", archive, "-C", dest, "--strip-components=1")
-    run("tar.exe", "-xf", boost, "boost_1_92_0/boost")
+        run(tar, "-xf", archive, "-C", dest, "--strip-components=1")
+    run(tar, "-xf", boost, "boost_1_92_0/boost", timeout=360)
     (work / "deps").mkdir()
     run("cmake", "-E", "tar", "xf", deps, cwd=work / "deps")
 
@@ -60,7 +62,8 @@ def build(cache, work, jobs):
         run("cmake", "-S", source, "-B", out, "-G", "Ninja", "-DCMAKE_BUILD_TYPE=Release",
             "-DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreaded",
             "-DBUILD_SHARED_LIBS=" + ("ON" if target == "rime" else "OFF"), *options)
-        run("cmake", "--build", out, "--parallel", str(jobs), *(["--target", target] if target else []))
+        run("cmake", "--build", out, "--parallel", str(jobs),
+            *(["--target", target] if target else []), timeout=1200 if target == "rime" else 480)
 
     def leveldb(source):
         compile_target(source, "-DLEVELDB_BUILD_TESTS=OFF", "-DLEVELDB_BUILD_BENCHMARKS=OFF",
