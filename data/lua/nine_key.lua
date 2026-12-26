@@ -45,7 +45,7 @@ end
 
 local function eligible(text)
     local n = utf8.len(text)
-    if not n or n < 3 or n > 6 then return false end
+    if not n or n < 3 or n > 12 then return false end
     for _, c in utf8.codes(text) do
         if c < 0x3400 or c > 0x9fff or (c > 0x4dbf and c < 0x4e00) then return false end
     end
@@ -84,9 +84,15 @@ local function infer(mem, prefix)
                     end
                     if #full == utf8.len(e.text) then
                         add(table.concat(short),e)
-                        for i = 1, #full-1 do
-                            add(table.concat(full,"",1,i)..table.concat(short,"",i+1),e)
-                            add(table.concat(short,"",1,i)..table.concat(full,"",i+1),e)
+                        if #full > 6 then
+                            -- For longer expressions keep just initials and
+                            -- two complete syllables followed by initials.
+                            add(table.concat(full,"",1,2)..table.concat(short,"",3),e)
+                        else
+                            for i = 1, #full-1 do
+                                add(table.concat(full,"",1,i)..table.concat(short,"",i+1),e)
+                                add(table.concat(short,"",1,i)..table.concat(full,"",i+1),e)
+                            end
                         end
                     end
                 end
@@ -133,11 +139,25 @@ local function remember(ctx,env)
     local mem = memory(env,"nine_key_signal")
     local key = "~nk3" .. code
     local old = exact(mem,key)
-    if old and old ~= text then update(mem,key,old,-1) end
+    -- Only protect a full spelling that actually displaced an active
+    -- abbreviation. A later one-off selection of that shortcut may write
+    -- text, but should not immediately undo the correction.
+    local guard = "~nk4r" .. code
+    if old and old ~= text then
+        update(mem,key,old,-1)
+        if locked or ((native or kind == "nk_full") and digits(cand.comment) == code) then
+            update(mem,guard,old,1)
+        end
+    end
     if locked or not eligible(text) then return end
     if kind == "nk_full" then
         if digits(cand.comment) == code then update(mem,cand.comment,text,1) end
     elseif not native or (cand.comment ~= "" and digits(cand.comment) ~= code) then
+        local previous = exact(mem,guard)
+        if previous then
+            update(mem,guard,previous,-1)
+            if not old and previous == text then return end
+        end
         update(mem,key,text,1)
     end
 end
@@ -205,6 +225,9 @@ local function position(cand,best,code)
     if kind ~= "phrase" and kind ~= "sentence" and kind ~= "user_phrase" then return 4 end
     if best.source == "active" then return 0 end
     local complete = digits(native.comment) == code
+    -- A sentence inferred from another spelling is weak evidence against
+    -- an exact full reading. Explicit choices still take precedence.
+    if best.source == "inferred" and utf8.len(best.word) > 6 and complete then return 1 end
     local learned = best.source == "inferred" or best.source == "legacy"
     if complete and utf8.len(cand.text) == 1 and not learned then return 8 end
     if kind == "user_phrase" or (complete and kind == "phrase") then

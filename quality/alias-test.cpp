@@ -109,6 +109,26 @@ bool test(RimeEngine& engine, const std::wstring& action) {
         CHECK(type(engine, shortcuts[0]) && menu(engine).items.front() == sameCodeWord);
         return choose(engine, word, true);
     }
+    if (action == L"private_short" || action == L"rejected_short" || action == L"reenter_short") {
+        CHECK(type(engine, shortcuts[0]));
+        const auto before = menu(engine);
+        CHECK(before.items.front() == sameCodeWord);
+        const auto item = std::find(before.items.begin(), before.items.end(), word);
+        CHECK(item != before.items.end());
+        size_t writes = 0;
+        bool reentered = false, exact = false;
+        const bool ok = engine.Confirm(item - before.items.begin(), action != L"private_short",
+            [&](const std::wstring& text) {
+                ++writes;
+                exact = text == word;
+                if (action == L"reenter_short") reentered = type(engine, "64");
+                return action != L"rejected_short";
+            });
+        CHECK(writes == 1 && exact && ok == (action != L"rejected_short"));
+        if (action == L"reenter_short") CHECK(reentered && menu(engine).codeCount == 2);
+        if (action == L"rejected_short") CHECK(menu(engine).items == before.items);
+        return true;
+    }
     if (action == L"explicit") return verifyReading(engine, word);
     if (action == L"correct_locked") {
         CHECK(type(engine, shortcuts[0]) && menu(engine).items.front() == word);

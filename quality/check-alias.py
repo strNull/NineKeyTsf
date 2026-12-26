@@ -2,11 +2,12 @@ r"""Offline regression test, run with disposable profiles only.
 
 Build from an x64 MSVC developer prompt in a scratch directory:
   cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
-  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline]
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3]
 
 RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
 for beta.1, where all three short forms remain off the first page even after
-successful full spelling commits. This fixture is not an accuracy corpus.
+successful full spelling commits. Use --beta3 for the pre-guard behavior.
+This fixture is not an accuracy corpus.
 """
 import argparse
 import os
@@ -18,7 +19,9 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("exe", "run", "work"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--baseline", action="store_true")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--baseline", action="store_true")
+    versions.add_argument("--beta3", action="store_true")
     args = parser.parse_args()
     exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -53,10 +56,21 @@ def main():
                 invoke(folder, "explicit")
                 invoke(folder, "correct")
                 invoke(folder, "corrected")
+                if not args.beta3:
+                    for action_after_correction in ("private_short", "rejected_short", "reenter_short"):
+                        invoke(folder, action_after_correction)
+                        invoke(folder, "corrected")
+                    invoke(folder, "select")
+                    invoke(folder, "corrected")
                 invoke(folder, "select")
                 invoke(folder, "explicit")
                 invoke(folder, "correct_locked")
                 invoke(folder, "corrected")
+                if not args.beta3:
+                    invoke(folder, "select")
+                    invoke(folder, "corrected")
+                    invoke(folder, "select")
+                    invoke(folder, "explicit")
             with (profile / "nine_key_phrases.txt").open("x", encoding="utf-8") as phrases:
                 phrases.write("固定短语\t2526\t1\n")
             invoke(folder, "custom")
