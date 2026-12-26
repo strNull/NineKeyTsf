@@ -92,9 +92,9 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 | 输入方式 | 拼法与实体按键 | 当次候选 |
 | --- | --- | --- |
-| 简拼 | `sjk` → `1 5 5` | ![简拼数据库](docs/images/beta-short.png) |
-| 混拼 | `ce sh y l` → `8 9 1 4 3 5` | ![混拼测试用例](docs/images/beta-mixed.png) |
-| Beta 固定短语 | `xttp` → `3 2 2 1` | ![添加固定短语后系统托盘排在第一位](docs/images/beta-phrase.png) |
+| 简拼 | `sjk`<br>`1 5 5` | ![简拼数据库](docs/images/beta-short.png) |
+| 混拼 | `ce sh y l`<br>`8 9 1 4 3 5` | ![混拼测试用例](docs/images/beta-mixed.png) |
+| 固定短语<br>（Beta） | `xttp`<br>`3 2 2 1` | ![添加固定短语后系统托盘排在第一位](docs/images/beta-phrase.png) |
 
 若高亮词只覆盖了前半段，请先选完中文再打英文。Beta 在这种情况下会提示“请选完中文后重按原键”，首次按下的英文键不会自动补发。
 
