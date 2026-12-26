@@ -432,22 +432,25 @@ local function unlearned(cand)
     end
     local initial = parts[1] and parts[1].text
     local penalty = initial and #initial == 3 and particles:find(initial, 1, true) and 2 or 0
-    local ending = modal:find(cand.text:sub(-3), 1, true) and 1 or 0
-    return sentence.weight, #parts, bytes * 2 >= #cand.text and count or 0,
-           penalty, ending, parts[#parts] and #parts[#parts].text == 3
+    -- Compare particles only when BOTH endings are single tokens.
+    -- Never split a lexical ending or mistake a suffix for a question.
+    local last = parts[#parts] and parts[#parts].text
+    local ending
+    if last and #last == 3 then ending = modal:find(last, 1, true) and 1 or 0 end
+    return sentence.weight, #parts, bytes * 2 >= #cand.text and count or 0, penalty, ending
 end
 
 local function betterSentence(first, more)
     openTerms()
     if not contexts then return end
     loadSegments()
-    local primary, count, domain, initial, ending, single = unlearned(first)
+    local primary, count, domain, initial, ending = unlearned(first)
     if not primary then return end
     local support = coverage(first.text)
     if not support then return end
     local winner, best = nil, 0
     for i,cand in ipairs(more) do
-        local alt, size, matches, penalty, tail, lastSingle = unlearned(cand)
+        local alt, size, matches, penalty, tail = unlearned(cand)
         if alt then
             local gain = alt - primary
             local shorter = (#first.text - #cand.text) / 3
@@ -461,10 +464,10 @@ local function betterSentence(first, more)
                     if support == 0 or hits == 0 or count == size then
                         gain = gain + math.min(2, hits - support)
                     end
-                    if #first.text >= 9 and tail ~= ending then
+                    if #first.text >= 9 and tail and ending and tail ~= ending then
                         if first.text:sub(1,-4) == cand.text:sub(1,-4) then
                             gain = gain + 3 * (tail - ending)
-                        elseif hits >= support and ((tail == 1 and lastSingle) or (ending == 1 and single)) then
+                        elseif hits >= support then
                             gain = gain + 2 * (tail - ending)
                         end
                     end

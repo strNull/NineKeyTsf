@@ -347,6 +347,11 @@ bool test(RimeEngine& engine, const std::wstring& action) {
         CHECK(commitAt(engine, L"别忘了浇花", L"private"));
         CHECK(type(engine, "943826434843326542426462"));
         CHECK(commitAt(engine, L"这趟地铁到机场吗", L"private"));
+        // A free particle must not displace a complete lexical ending.
+        CHECK(type(engine, "2429862869862"));
+        CHECK(commitAt(engine, L"查询错误码", L"private"));
+        CHECK(type(engine, "72648674266426333222"));
+        CHECK(commitAt(engine, L"绕过前面的大巴", L"private"));
         CHECK(type(engine, "33642374472692692484542632462"));
         CHECK(commitAt(engine, L"等测试跑完再提交代码", L"private"));
         CHECK(type(engine, "6424863633744468543348263364"));
