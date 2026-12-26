@@ -6,9 +6,9 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 [下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
-> **[v2.2.0-beta.11 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.11)**　整段打“晚霞真美”，现在可以直接按 `0` 确认。对照 Beta.10，224 条新全拼中，首选命中从 159 条增至 161 条，首屏从 187 条增至 191 条。
+> **[v2.2.0-beta.12 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.12)**　选定部分拼音后再纠错，旧简码偏好也会随之更新。确认时减少一次重复解码。新增可选的本地效率统计，默认关闭。
 >
-> 64 条长句中仍只有 30 条能一次命中。另测 48 条新表达，两版首选均为 24 条。长句后续按键的 P95 耗时两次测试分别增加 0.45 和 0.72 毫秒。详见 [Beta.11 验证报告](docs/BETA11.md)和[更新日志](CHANGELOG.md)。**Beta.2 至 Beta.11 仅提供源码**。下方预览包和截图均对应 Beta.1。
+> 在本轮 224 条新全拼里，Beta.11 和 Beta.12 都有 137 条直接命中，184 条可在首屏找到。详见 [Beta.12 验证报告](docs/BETA12.md)和[更新日志](CHANGELOG.md)。**Beta.2 至 Beta.12 仅提供源码**。下方预览包和截图均对应 Beta.1。
 
 **试打「你好」**　选中九键拼音，关掉 NumLock。右手依次按小键盘 `6 4 4 8 6`，看到「你好」高亮时按 `0`。下一句可以继续打拼音，也可以把手移回主键盘输入英文。
 
@@ -32,7 +32,7 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 - **稳定版 v2.1.1** 已有单手选词、拼音与中文候选联动、全拼、单字母简拼、混拼、离线语法模型和个人词频学习。
 - **测试版 v2.2.0-beta.1** 新增 `zh / ch / sh` 双字母声母简写、可选固定短语和拼音区空格确认。应用拒绝写入时尝试恢复候选，分段输入时提示重按英文键。原生输入法不再写按键和拼音轨迹日志。独立注册、安装目录和词库，默认不迁移正式版的数据。
-- **研发版 v2.2.0-beta.11** 继承专业词、跨拼法学习、长表达缩写、[连续输入消歧](docs/BETA9.md)和[长句查词优化](docs/BETA10.md)。本轮让更多拼音读法参与整句比较，保留原生候选供分段选词。只有两种读法的末字均独立成词时才按语气词消歧。键位和离线模型保持原样。尚未完成注册安装及第三方应用验收，未发布安装包。
+- **研发版 v2.2.0-beta.12** 继承专业词、跨拼法学习、长表达缩写、[连续输入消歧](docs/BETA9.md)、[长句查词优化](docs/BETA10.md)和[同码读音竞争](docs/BETA11.md)。本轮收紧学习时机，保留键位、词库、模型和排序规则。尚未完成注册安装及第三方应用验收，未发布安装包。
 
 > Beta 已通过构建、解包、离线解码和 Windows 测试宿主回放。本轮未做系统安装与第三方应用验收。免注册探针未取得前台键盘服务。详见 [Beta 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) 和 [稳定版验收记录](docs/VALIDATION.md)。
 
@@ -140,6 +140,21 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 重新打开使用输入法的应用。按小键盘 `3 2 2 1`，确认「系统托盘」高亮后按 `0`。自定义词会影响相同编码的排序，建议只为常用术语配置。更新时先备份并移走旧的 `nine_key_phrases.txt`，再从完整清单生成。
 
 </details>
+
+## 可选的本地效率统计
+
+仅适用于 Beta.12 开发构建。默认关闭。想了解自己有多少次能直接确认，可以在对应版本的源码根目录打开 PowerShell，按需选择一行执行。
+
+```powershell
+.\installer\InputStats.ps1 -Action Status    # 查看状态和汇总
+.\installer\InputStats.ps1 -Action Enable    # 开启，重新打开目标应用后生效
+.\installer\InputStats.ps1 -Action Reset     # 清零并继续统计
+.\installer\InputStats.ps1 -Action Disable   # 关闭并清除汇总
+```
+
+统计只在允许学习的输入框中工作。直接确认指没有翻页、导航、改码、选拼音、分段或借助标点，直接确认首项。首屏确认允许移动高亮或用主键盘数字直选。选错后再删除也会算一次确认，因此两项比例都不能替代对已知目标的命中率测试。
+
+仅在本机保存一份 128 字节的汇总文件 `%LOCALAPPDATA%\NineKeyTsfBeta\efficiency-v1.bin`，与个人词库分开。统计不保存文字、拼音、原始键值、应用名、逐次时间或输入顺序。文件忙时可能漏计。关闭统计不会清空个人词库。卸载前如需移除统计，请先执行 `Disable`。详见[计数范围与限制](docs/BETA12.md#统计口径与隐私)。
 
 ## 实测与开发
 

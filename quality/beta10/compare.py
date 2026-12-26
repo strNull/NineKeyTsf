@@ -1,4 +1,4 @@
-"""Fresh-profile continuous input. Use --beta11 for the next independent set."""
+"""Fresh-profile continuous input. --beta12 requires separate a/ and b/ workers."""
 import argparse
 import csv
 import hashlib
@@ -26,12 +26,17 @@ def sentences(beta11=False):
     return frozen("sentences.tsv", "0a75489b55333beffa868d7fd4bb8e8aaed14b82ac5fd8630c0423eff7e2da23")
 
 
-def queries(beta11=False):
-    if beta11:
+def queries(beta11=False, beta12=False):
+    if beta12:
+        phrases = frozen("../beta12/phrases.tsv", "727a6158e01aa6cc602bbf56ab77c8c10254e11fca48f23168f137e516eb4fa6")
+        long = frozen("../beta12/sentences.tsv", "7b6f1adb105a3d00301aa171a18bdecefacb6a8d120d484b154e490fd785e0f1")
+    elif beta11:
         phrases = frozen("../beta11/phrases.tsv", "943fb0cc8861c07ef59e519a47ff5ffc263b1c5c6f0cf22aaa9a37b568d22437")
+        long = sentences(True)
     else:
         phrases = frozen("phrases.tsv", "7d40bc8b9d810edcdb7e08a8097c7e9341411965a3a183097c6fbffa73c9b50c")
-    yield from PAIR["queries"](phrases + "\n" + sentences(beta11))
+        long = sentences()
+    yield from PAIR["queries"](phrases + "\n" + long)
     old = frozen("../beta9/natural.tsv", "088f2af6a7a03ad4ffefb91be9b03769b2bd152648d64c7e384e9a205a7c08e1")
     for row in old.splitlines():
         _, first, left, second, right = row.split("\t")
@@ -39,10 +44,15 @@ def queries(beta11=False):
         yield PAIR["Query"]("prior", "full", left + right, code)
 
 
+def executable(args, version, tool):
+    folder = args.exe / version if args.beta12 or args.separate_workers else args.exe
+    return folder / (tool + ".exe")
+
+
 def worker(args, version, trial, tool, action, items):
     wd = args.work / f"{version}-{trial}-{tool}"
     (wd / "paired-profile").mkdir(parents=True)
-    return PAIR["run_worker"](args.exe / (tool + ".exe"), getattr(args, version), wd, action, items)
+    return PAIR["run_worker"](executable(args, version, tool), getattr(args, version), wd, action, items)
 
 
 def quality(args, out):
@@ -50,7 +60,8 @@ def quality(args, out):
         data = frozen("../beta11/replica.tsv", "dcf2c99b7e2c0a703a332227a13012e71f51aa1527c4d9196f62dd0a9e89af18")
         tasks = list(PAIR["queries"](data))
     else:
-        tasks = list(queries(args.beta11))
+        tasks = list(queries(args.beta11, args.beta12))
+    inspect = args.beta11 or args.beta12
     groups = defaultdict(list)
     ranks, moves = {}, {}
     for i, q in enumerate(tasks):
@@ -67,18 +78,18 @@ def quality(args, out):
                 raise RuntimeError(f"Commit failed for {q}")
         ranks[v] = [r[0] for r in rows]
         ids = groups["full"]
-        mode = "readings" if args.beta11 else "measure"
+        mode = "readings" if inspect else "measure"
         presses = worker(args, v, "keys", "practice", mode, [tasks[i] for i in ids])
         moves[v] = dict(zip(ids, presses, strict=True))
         for i, (rank, digits, down, right, confirm, accepted, error, *readings) in moves[v].items():
             target = ranks[v][i]
-            if (error or len(readings) != (2 if args.beta11 else 0)
+            if (error or len(readings) != (2 if inspect else 0)
                     or digits != len(tasks[i].code) or rank != (target if target <= 8 else 0)
                     or confirm != accepted or accepted != int(rank > 0)):
                 raise RuntimeError(f"Key replay failed for {tasks[i]}")
         print("checked", v, len(rows), len(presses), flush=True)
 
-    if args.beta11:
+    if inspect:
         with (args.work / "readings.tsv").open("x", encoding="utf8", newline="") as f:
             details = csv.writer(f, delimiter="\t", lineterminator="\n")
             details.writerow("group n full_a full_b prefix_a prefix_b gained_prefix lost_prefix".split())
@@ -165,7 +176,7 @@ def diagnosis(args, out):
 
 
 def timing(args, out):
-    samples = [q for q in queries(args.beta11) if q.mode == "full" and q.group != "prior"]
+    samples = [q for q in queries(args.beta11, args.beta12) if q.mode == "full" and q.group != "prior"]
     old = (HERE.parent / "beta4/holdout.tsv").read_text(encoding="utf8")
     legacy = [q for q in PAIR["queries"](old) if q.group == "sentence"]
     short = [q for q in samples if q.group != "sentence"]
@@ -173,16 +184,16 @@ def timing(args, out):
     durations = defaultdict(list)
     memory = defaultdict(list)
     menus = {}
-    ctx = argparse.Namespace(work=args.work, exe=args.exe / "context.exe")
     for dataset, items in (("phrase", short), ("sentence", long), ("legacy", legacy)):
         for trial in (0, 1):
-            size = 40 if dataset == "phrase" else (8 if args.beta11 and dataset == "sentence" else 6)
+            size = 40 if dataset == "phrase" else (8 if (args.beta11 or args.beta12) and dataset == "sentence" else 6)
             for start in range(0, len(items), size):
                 chunk = items[start:start+size]
                 block = f"{dataset}-{trial}-{start}"
                 order = "ba" if (trial + start // size) % 2 else "ab"
                 for v in order:
                     if dataset != "legacy":
+                        ctx = argparse.Namespace(work=args.work, exe=executable(args, v, "context"))
                         cases = [CONTEXT["Case"](q.group, "-", "-", q.code, q.target) for q in chunk]
                         rows = CONTEXT["run"](ctx, getattr(args, v), f"{block}-{v}", cases)
                         for q, row in zip(chunk, rows, strict=True):
@@ -216,10 +227,15 @@ if __name__ == "__main__":
     operations = {"quality": quality, "timing": timing, "diagnosis": diagnosis,
                   "edges": edges, "replica": quality}
     parser.add_argument("mode", choices=operations)
-    parser.add_argument("--beta11", action="store_true", help="use the Beta.11 corpus and reading counts")
+    versions = parser.add_mutually_exclusive_group()
+    versions.add_argument("--beta11", action="store_true", help="use the Beta.11 corpus and reading counts")
+    versions.add_argument("--beta12", action="store_true", help="use the Beta.12 corpus and version-specific workers")
+    parser.add_argument("--separate-workers", action="store_true", help="use a/ and b/ executables on older sets")
     for key in ("exe", "a", "b", "work"):
         parser.add_argument(key, type=lambda s: Path(s).resolve())
     args = parser.parse_args()
+    if (args.beta12 or args.separate_workers) and args.mode not in ("quality", "timing"):
+        parser.error("separate workers support quality and timing only")
     if args.mode in ("edges", "replica") and not args.beta11:
         parser.error(f"{args.mode} requires --beta11")
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):

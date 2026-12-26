@@ -1,0 +1,17 @@
+mode	group	version	stage	attempts	n	p50_us	p95_us	max_us
+confirm	phrase	a	offer	80	62	1065	3214	3887
+confirm	phrase	a	total	80	62	2499	4860	5512
+confirm	phrase	b	offer	80	62	13	22	464
+confirm	phrase	b	total	80	62	1394	2144	2668
+confirm	sentence	a	offer	64	30	4419	8175	9491
+confirm	sentence	a	total	64	30	6090	11667	11795
+confirm	sentence	b	offer	64	30	21	1381	1788
+confirm	sentence	b	total	64	30	1956	3631	3712
+confirm-train	phrase	a	offer	80	62	1359	4415	7062
+confirm-train	phrase	a	total	80	62	5996	14615	23793
+confirm-train	phrase	b	offer	80	62	17	37	279
+confirm-train	phrase	b	total	80	62	4063	10137	14304
+confirm-train	sentence	a	offer	64	30	3804	6664	7555
+confirm-train	sentence	a	total	64	30	14943	20759	21281
+confirm-train	sentence	b	offer	64	30	18	25	37
+confirm-train	sentence	b	total	64	30	9506	18607	19983
