@@ -1,0 +1,13 @@
+set	group	version	n	prev1	prev64	both1	both8	both64	gains_vs_beta8	losses_vs_beta8
+natural	all	beta8	120	99	119	86	116	119	0	0
+natural	daily	beta8	60	46	59	40	56	59	0	0
+natural	tech	beta8	60	53	60	46	60	60	0	0
+natural	all	beta9	120	99	119	86	116	119	0	0
+natural	daily	beta9	60	46	59	40	56	59	0	0
+natural	tech	beta9	60	53	60	46	60	60	0	0
+switch	all	beta8	120	94	118	69	115	118	0	0
+switch	ordinary	beta8	100	76	98	68	96	98	0	0
+switch	adversarial	beta8	20	18	20	1	19	20	0	0
+switch	all	beta9	120	94	118	69	115	118	2	2
+switch	ordinary	beta9	100	76	98	68	96	98	2	2
+switch	adversarial	beta9	20	18	20	1	19	20	0	0

@@ -1,0 +1,16 @@
+group	stage	n	total_us	median_us	p95_us	over_20ms
+all	Key	2424	26058349	2495	62094	385
+all	LoadCandidates	2424	186998	69	127	0
+all	LoadReadings	2424	16077	6	12	0
+first	Key	72	3938112	41284	147475	72
+first	LoadCandidates	72	6631	83	136	0
+first	LoadReadings	72	93	1	2	0
+rest	Key	2352	22120237	2398	58339	313
+rest	LoadCandidates	2352	180367	68	127	0
+rest	LoadReadings	2352	15984	6	12	0
+rest_579	Key	414	16806612	41962	87994	296
+rest_579	LoadCandidates	414	42134	91	168	0
+rest_579	LoadReadings	414	2685	6	11	0
+rest_other	Key	1938	5313625	2012	5725	17
+rest_other	LoadCandidates	1938	138233	65	116	0
+rest_other	LoadReadings	1938	13299	6	13	0
