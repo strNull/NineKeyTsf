@@ -1,7 +1,7 @@
 Unicode true
 RequestExecutionLevel user
 SetCompressor zlib
-!define APP_VERSION "2.2.0-beta.12"
+!define APP_VERSION "2.2.0-rc.1"
 Name "九键拼音 Beta ${APP_VERSION}"
 OutFile "..\run\NineKeyTsf-${APP_VERSION}-Setup-x64.exe"
 InstallDir "$PROGRAMFILES64\NineKeyTsfBeta"
@@ -58,6 +58,9 @@ FunctionEnd
 Section "九键拼音 Beta"
     ${If} $Machine != 1
     ${AndIf} $Machine != 2
+        ; ExecShellWait only tells us that the elevated process launched.
+        ; Registry paths can already match a failed same-version retry.
+        ReadRegStr $3 HKLM "${APP_KEY}" "InstallGeneration"
         ClearErrors
         ExecShellWait "runas" "$EXEPATH" "/MACHINE /S" SW_SHOWNORMAL
         ${If} ${Errors}
@@ -67,9 +70,14 @@ Section "九键拼音 Beta"
         ${EndIf}
         ReadRegStr $0 HKLM "${TIP_KEY}" ""
         ReadRegStr $1 HKLM "${APP_KEY}" "InstallLocation"
+        ReadRegStr $2 HKLM "${APP_KEY}" "DisplayVersion"
+        ReadRegStr $4 HKLM "${APP_KEY}" "InstallGeneration"
         ${If} $0 != "$INSTDIR\${RUNTIME}\NineKeyTip-ui.dll"
         ${OrIf} $1 != "$INSTDIR"
-            MessageBox MB_ICONSTOP "TSF 注册未完成。没有继续启用输入法。" /SD IDOK
+        ${OrIf} $2 != "${APP_VERSION}"
+        ${OrIf} $4 == ""
+        ${OrIf} $4 == $3
+            MessageBox MB_ICONSTOP "本次安装未完成，未继续启用。若已安装其他 Beta 或安装文件损坏，请先备份个人词库，卸载旧 Beta 后重装。" /SD IDOK
             SetErrorLevel 1
             Abort
         ${EndIf}
@@ -87,6 +95,7 @@ Section "九键拼音 Beta"
     ; Never overwrite or reuse another Beta runtime.
     ReadRegStr $0 HKLM "${APP_KEY}" "InstallLocation"
     ReadRegStr $1 HKLM "${APP_KEY}" "DisplayVersion"
+    StrCpy $5 0
     ${If} $Machine == 1
     ${AndIf} $0 != ""
         ${If} $0 != "$INSTDIR"
@@ -95,6 +104,7 @@ Section "九键拼音 Beta"
             SetErrorLevel 1
             Abort
         ${EndIf}
+        StrCpy $5 1
     ${EndIf}
 
     ; A second run only retries registration/enable when the same payload is
@@ -177,6 +187,8 @@ RegisterTip:
         SetErrorLevel 1
         Abort
     ${EndIf}
+    ReadRegStr $3 HKLM "${APP_KEY}" "InstallGeneration"
+    IntOp $3 $3 + 1
     ClearErrors
     WriteRegStr HKLM "${APP_KEY}" "DisplayName" "九键拼音 Beta"
     WriteRegStr HKLM "${APP_KEY}" "DisplayVersion" "${APP_VERSION}"
@@ -185,8 +197,17 @@ RegisterTip:
     WriteRegDWORD HKLM "${APP_KEY}" "NoModify" 1
     WriteRegDWORD HKLM "${APP_KEY}" "NoRepair" 1
     ${If} ${Errors}
-        ExecWait '"$INSTDIR\${RUNTIME}\TipSetupActions.exe" /unregister'
-        DeleteRegKey HKLM "${APP_KEY}"
+        ; IfErrors consumes the error flag. Preserve it for rollback below.
+        SetErrors
+    ${Else}
+        WriteRegStr HKLM "${APP_KEY}" "InstallGeneration" $3
+    ${EndIf}
+    ${If} ${Errors}
+        ; A failed retry must not tear down a previously installed copy.
+        ${If} $5 == 0
+            ExecWait '"$INSTDIR\${RUNTIME}\TipSetupActions.exe" /unregister'
+            DeleteRegKey HKLM "${APP_KEY}"
+        ${EndIf}
         SetErrorLevel 1
         Abort
     ${EndIf}
@@ -226,7 +247,7 @@ Section "Uninstall"
         ; handle stays valid until system removal has finished.
         ExecShellWait "runas" "$INSTDIR\Uninstall.exe" "/MACHINE /S _?=$INSTDIR" SW_SHOWNORMAL
         ${If} ${Errors}
-            MessageBox MB_ICONSTOP "未能启动管理员卸载，可以稍后重试。" /SD IDOK
+            MessageBox MB_ICONSTOP "未能启动管理员卸载。当前用户的 Beta 已停用，可以重试卸载，或重新运行同版安装程序恢复启用。" /SD IDOK
             SetErrorLevel 1
             Abort
         ${EndIf}
@@ -245,11 +266,16 @@ Section "Uninstall"
     ExecWait '"$INSTDIR\${RUNTIME}\TipSetupActions.exe" /unregister' $0
     ReadRegStr $1 HKLM "${TIP_KEY}" ""
     ${If} $0 != 0
-    ${AndIf} $1 != ""
+    ${OrIf} $1 != ""
         SetErrorLevel 1
         Abort
     ${EndIf}
+    ClearErrors
     DeleteRegKey HKLM "${APP_KEY}"
+    ${If} ${Errors}
+        SetErrorLevel 1
+        Abort
+    ${EndIf}
     RMDir /r /REBOOTOK "$INSTDIR\${RUNTIME}"
     Delete /REBOOTOK "$INSTDIR\Uninstall.exe"
     RMDir /REBOOTOK "$INSTDIR"

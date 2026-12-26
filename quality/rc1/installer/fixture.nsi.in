@@ -1,0 +1,83 @@
+; Silent, unprivileged NSIS fixture. No real helper, UAC or registry.
+Unicode true
+Name "NineKeyTsf fixture"
+OutFile "flow.exe"
+RequestExecutionLevel user
+SilentInstall silent
+!include "LogicLib.nsh"
+!include "FileFunc.nsh"
+!define APP_VERSION "@VERSION@"
+!define RUNTIME "v@VERSION@"
+!define STATE "$EXEDIR\fixture.ini"
+Var Machine
+Var Fault
+Var Result
+
+Function .onInit
+    ReadINIStr $0 "${STATE}" "fixture" "id"
+    StrCmp $0 "@NONCE@" +3
+    SetErrorLevel 10
+    Quit
+    StrCpy $INSTDIR "$EXEDIR\machine\NineKeyTsfBeta"
+    ReadINIStr $Fault "${STATE}" "fixture" "fault"
+    ClearErrors
+FunctionEnd
+
+; The real child returns a process code. Model the same wait without elevation.
+!macro MachineCall mode
+    ${If} $Fault == "cancel"
+        SetErrors
+    ${Else}
+        ExecShellWait "open" "$EXEPATH" "/machine-${mode}" SW_HIDE
+    ${EndIf}
+!macroend
+
+!macro Action kind
+    StrCpy $Result 0
+    WriteINIStr "${STATE}" "calls" "${kind}" "1"
+    ${If} $Fault == "${kind}"
+        StrCpy $Result 1
+    ${ElseIf} "${kind}" == "check"
+        ${IfNot} ${FileExists} "$INSTDIR\${RUNTIME}\shared\wanxiang-lts-zh-hans.gram"
+            StrCpy $Result 1
+        ${EndIf}
+    ${ElseIf} "${kind}" == "register"
+        WriteINIStr "${STATE}" "tip" "path" "$INSTDIR\${RUNTIME}\NineKeyTip-ui.dll"
+    ${ElseIf} "${kind}" == "unregister"
+        ${If} $Fault != "stale"
+            DeleteINISec "${STATE}" "tip"
+        ${EndIf}
+        ; DllUnregisterServer can remove COM but fail on category/profile.
+        ${If} $Fault == "partial"
+            StrCpy $Result 1
+        ${EndIf}
+    ${ElseIf} "${kind}" == "enable"
+        WriteINIStr "${STATE}" "user" "enabled" "1"
+    ${ElseIf} "${kind}" == "disable"
+        WriteINIStr "${STATE}" "user" "enabled" "0"
+    ${EndIf}
+!macroend
+
+Section
+    ${GetParameters} $0
+    ${If} $0 == "/install"
+        Call InstallFixture
+    ${ElseIf} $0 == "/remove"
+        Call RemoveFixture
+    ${ElseIf} $0 == "/machine-install"
+        StrCpy $Machine 1
+        Call InstallFixture
+    ${ElseIf} $0 == "/machine-remove"
+        StrCpy $Machine 1
+        Call RemoveFixture
+    ${Else}
+        SetErrorLevel 11
+    ${EndIf}
+SectionEnd
+
+Function InstallFixture
+@INSTALL@
+FunctionEnd
+Function RemoveFixture
+@REMOVE@
+FunctionEnd
