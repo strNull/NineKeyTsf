@@ -50,7 +50,7 @@ private:
     void Navigate(unsigned scan);
     void EnterReadings();
     void NavigateReading(unsigned scan);
-    void SyncPreviewReading();
+    bool SyncPreviewReading();
     void DispatchNativeNav(unsigned arrowScan);
     void EditReading(char insertion, bool forward = false);
     bool TurnPage(bool backward);

@@ -87,6 +87,24 @@ static void test(RimeEngine& e, bool shared) {
     e.CancelReadingPreview();
     CHECK(!e.HasReadingPreview() && menu(e).codeCount == 6);
 
+    // Delete at the end is a no-op, even while viewing a different reading.
+    CHECK(type(e, "9894") && e.PreviewReading({L"wu yi", "wu yi", 0}));
+    before = menu(e);
+    CHECK(!e.EditCode(before.codeCount, 0));
+    CHECK(e.HasReadingPreview() && same(before, menu(e)));
+    e.CommitReadingPreview();
+    CHECK(!before.items.empty() && e.Confirm(0, false, [&](const std::wstring& text) {
+        return text == before.items.front();
+    }));
+
+    // Changing the suffix twice must not undo a previously selected character.
+    CHECK(type(e, "546486") && find(e, L"进"));
+    CHECK(!e.Confirm(menu(e).highlighted, true, unexpectedWrite));
+    CHECK(e.PreviewReading({L"guo", "guo", 3}));
+    CHECK(e.PreviewReading({L"huo", "huo", 3}));
+    CHECK(e.ConstrainReading({L"huo", "huo", 3}) && find(e, L"货"));
+    CHECK(e.Confirm(menu(e).highlighted, false, [](const std::wstring& text) { return text == L"进货"; }));
+
     CHECK(type(e, "64426"));
     CHECK(!e.Confirm(0, true, [&](const std::wstring&) { e.Clear(); return false; }));
     CHECK(!menu(e).codeCount);
@@ -171,7 +189,7 @@ int wmain(int argc, wchar_t** argv) {
     if (freopen_s(&log, "rime.log", "a", stderr)) return 2;
     const std::wstring run = argv[1], work = argv[2];
     if (run == L"--quality") {
-        if (_wfopen_s(&log, L"quality.log", L"w, ccs=UTF-8")) return 2;
+        if (_wfopen_s(&log, L"quality.log", L"w, ccs=UTF-8") || !log) return 2;
         const int result = VerifyInputQuality(work.c_str(), log);
         fclose(log);
         return result;

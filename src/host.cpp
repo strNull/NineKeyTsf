@@ -591,10 +591,19 @@ bool Replay(NineKeyTip& tip, ITfKeystrokeMgr* keys, HWND edit, FILE* log, Candid
         const bool hasWuYi = std::find(filtered.begin(), filtered.end(), L"无疑") != filtered.end() ||
                              std::find(filtered.begin(), filtered.end(), L"五一") != filtered.end();
         pinyinSync = tip.Options().page == 0 && tip.Options().highlighted == 0 && noZuYi && hasWuYi;
+        // End + forward Delete has no code to remove. A stale preview would
+        // still display the filtered menu but commit the default candidate.
+        const auto expected = filtered.empty() ? std::wstring() : filtered.front();
+        pinyinSync = pinyinSync && !expected.empty() &&
+                     ReplayKey(tip, keys, edit, VK_END, 0x14f, false) &&
+                     ReplayKey(tip, keys, edit, VK_DELETE, 0x153, false);
         // Return with Down (+): filtered candidates MUST stay active
         ReplayKey(tip, keys, edit, VK_ADD, 0x4e, false);
         pinyinSync = pinyinSync && !tip.Options().readingActive && tip.Options().page == 0 &&
                      std::find(tip.Options().items.begin(), tip.Options().items.end(), L"足以") == tip.Options().items.end();
+        SetWindowTextW(edit, L"");
+        pinyinSync = pinyinSync && ReplayKey(tip, keys, edit, VK_INSERT, 0x52, false) &&
+                     editorEquals(expected.c_str()) && !tip.Options().codeCount;
     }
     // 38433: dui de -> fu he prefix (enter pinyin via numpad .!)
     tip.Clear();

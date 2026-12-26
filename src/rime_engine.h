@@ -60,6 +60,7 @@ public:
     std::wstring TakeCommit();
 
 private:
+    bool ApplyReading(const PinyinReading& reading, bool preview);
     size_t ActiveInputStart(const std::string& input) const;
     bool Start(const std::wstring& library, const char* shared, const char* user,
                 const char* prebuilt, bool deploy);

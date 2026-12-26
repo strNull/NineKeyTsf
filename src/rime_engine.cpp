@@ -230,12 +230,9 @@ bool RimeEngine::Key(int key) {
 
 bool RimeEngine::EditCode(size_t offset, char insertion) {
     std::lock_guard<std::mutex> lock(rimeLock);
-    ++inputGeneration_;
-    if (!readingBaseInput_.empty()) {
-        api_->set_input(session_, readingBaseInput_.c_str());
-        readingBaseInput_.clear();
-    }
-    const char* raw = api_->get_input(session_);
+    // Validate against the original digits locally. Delete at the end of a
+    // preview must leave the visible menu and the next commit in agreement.
+    const char* raw = readingBaseInput_.empty() ? api_->get_input(session_) : readingBaseInput_.c_str();
     if (!raw) return false;
     std::string input(raw);
     const bool extendInitial = input.size() == 1 && InitialLetter(input.front()) && offset == 1 && insertion;
@@ -252,6 +249,7 @@ bool RimeEngine::EditCode(size_t offset, char insertion) {
     }
     if (at < input.size() && input[at] == '\'') ++at;
     if (offset || (!insertion && at >= input.size())) return false;
+    ++inputGeneration_;
 
     const bool rightLocked = at < input.size() && UpperSpelling(input[at]);
     const bool leftLocked = at && UpperSpelling(input[at - 1]);
@@ -464,10 +462,11 @@ std::vector<PinyinReading> RimeEngine::LoadReadings(bool browse) {
             }
         }
         if (readingSession_) {
+            api_->set_option(readingSession_, "private_mode", True);
             constexpr size_t kLongestLunaSyllable = 6;
             for (size_t n = std::min(kLongestLunaSyllable, input.size() - firstDigit - 1); n > 0; --n) {
-                api_->set_input(readingSession_, input.substr(firstDigit, n).c_str());
-                collect(readingSession_, 16, true);
+                if (api_->set_input(readingSession_, input.substr(firstDigit, n).c_str()))
+                    collect(readingSession_, 16, true);
             }
             api_->clear_composition(readingSession_);
         }
@@ -480,6 +479,10 @@ std::vector<PinyinReading> RimeEngine::LoadReadings(bool browse) {
 }
 
 bool RimeEngine::PreviewReading(const PinyinReading& reading) {
+    return ApplyReading(reading, true);
+}
+
+bool RimeEngine::ApplyReading(const PinyinReading& reading, bool preview) {
     std::lock_guard<std::mutex> lock(rimeLock);
     const char* raw = api_->get_input(session_);
     if (!raw || !*raw) return false;
@@ -493,12 +496,16 @@ bool RimeEngine::PreviewReading(const PinyinReading& reading) {
             return false;
         input = reading.spelling;
     } else {
-        const size_t start = ActiveInputStart(base);
-        if (start == std::string::npos) return false;
+        // Rime displays the current preview (e.g. GUO), while the next
+        // reading must still be checked against the original digits (486).
+        const size_t start = ActiveInputStart(current);
+        if (start >= base.size() || base.compare(0, start, current, 0, start) != 0) return false;
         bool complete = false;
         if (!ConstrainedInput(base.substr(start), reading.spelling, input, complete)) return false;
         input.insert(0, base, 0, start);
     }
+    size_t previousHighlight = 0;
+    CurrentChoice(0, &previousHighlight);
     if (!api_->set_input(session_, input.c_str())) return false;
     api_->highlight_candidate(session_, 0);
     RIME_STRUCT(RimeContext, context);
@@ -506,12 +513,13 @@ bool RimeEngine::PreviewReading(const PinyinReading& reading) {
         const bool available = context.menu.num_candidates > 0;
         api_->free_context(&context);
         if (available) {
-            readingBaseInput_ = base;
+            if (preview) readingBaseInput_ = base;
+            else readingBaseInput_.clear();
             return true;
         }
     }
     api_->set_input(session_, current.c_str());
-    api_->highlight_candidate(session_, 0);
+    api_->highlight_candidate(session_, previousHighlight);
     return false;
 }
 
@@ -529,40 +537,7 @@ void RimeEngine::CancelReadingPreview() {
 }
 
 bool RimeEngine::ConstrainReading(const PinyinReading& reading) {
-    std::lock_guard<std::mutex> lock(rimeLock);
-    const char* raw = api_->get_input(session_);
-    if (!raw || !*raw) return false;
-    const std::string current(raw);
-    const std::string original = readingBaseInput_.empty() ? current : readingBaseInput_;
-    std::string input;
-    const char initialDigit = original.size() == 1 ? InitialPhoneDigit(original.front()) : '\0';
-    if (initialDigit) {
-        if (reading.spelling.size() != 1 || !InitialLetter(reading.spelling.front()) ||
-            kPhoneCode[reading.spelling.front() - 'a'] != initialDigit)
-            return false;
-        input = reading.spelling;
-    } else {
-        const size_t start = ActiveInputStart(original);
-        if (start == std::string::npos) return false;
-        bool complete = false;
-        if (!ConstrainedInput(original.substr(start), reading.spelling, input, complete)) return false;
-        input.insert(0, original, 0, start);
-    }
-    if (!api_->set_input(session_, input.c_str())) return false;
-    // Highlight returns false when the requested index is already selected.
-    api_->highlight_candidate(session_, 0);
-    RIME_STRUCT(RimeContext, context);
-    if (api_->get_context(session_, &context)) {
-        const bool available = context.menu.num_candidates > 0;
-        api_->free_context(&context);
-        if (available) {
-            readingBaseInput_.clear();
-            return true;
-        }
-    }
-    api_->set_input(session_, current.c_str());
-    api_->highlight_candidate(session_, 0);
-    return false;
+    return ApplyReading(reading, false);
 }
 
 bool RimeEngine::Select(size_t index) {

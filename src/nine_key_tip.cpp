@@ -599,14 +599,19 @@ bool NineKeyTip::SetCodeCaret(size_t position, size_t reading) {
     if (symbols_ || !candidates_.codeCount || numeric_ ||
         (native_ && (GetKeyState(VK_NUMLOCK) & 1) != 0) ||
         !IsCurrent(composingContext_.Get())) return false;
-    const auto prevIndex = candidates_.readingIndex;
+    // EnterReadings may replace the list and move focus. A failed mouse
+    // preview must leave the previous Chinese selection intact as well.
+    auto previous = candidates_;
     if (reading < candidates_.readings.size()) candidates_.readingIndex = reading;
     EnterReadings();
     const auto index = candidates_.readingIndex;
     if (index < candidates_.readings.size()) {
+        if ((index != previous.readingIndex || index > 0 || engine_.HasReadingPreview()) && !SyncPreviewReading()) {
+            candidates_ = std::move(previous);
+            return false;
+        }
         const auto& selected = candidates_.readings[index];
         position = std::max(selected.codeOffset, std::min(position, selected.CodeEnd()));
-        if (index != prevIndex || index > 0 || engine_.HasReadingPreview()) SyncPreviewReading();
     }
     candidates_.codeCaret = std::min(position, candidates_.codeCount);
     return true;
@@ -798,8 +803,9 @@ void NineKeyTip::EnterReadings() {
     if (candidates_.readingActive || !candidates_.codeCount) return;
     auto& options = candidates_.readings;
     auto& index = candidates_.readingIndex;
-    if (!candidates_.readingsExpanded && !options.empty()) {
-        const auto selected = options[std::min(index, options.size() - 1)];
+    // The ordinary first page can contain no usable reading at all.
+    if (!candidates_.readingsExpanded) {
+        const auto selected = options.empty() ? PinyinReading{} : options[std::min(index, options.size() - 1)];
         auto expanded = engine_.LoadReadings(true);
         if (!expanded.empty()) {
             const auto match = std::find_if(expanded.begin(), expanded.end(), [&](const PinyinReading& reading) {
@@ -818,10 +824,10 @@ void NineKeyTip::EnterReadings() {
     }
 }
 
-void NineKeyTip::SyncPreviewReading() {
-    if (!candidates_.readingActive || candidates_.readingIndex >= candidates_.readings.size()) return;
+bool NineKeyTip::SyncPreviewReading() {
+    if (!candidates_.readingActive || candidates_.readingIndex >= candidates_.readings.size()) return false;
     const auto reading = candidates_.readings[candidates_.readingIndex];
-    if (!engine_.PreviewReading(reading)) return;
+    if (!engine_.PreviewReading(reading)) return false;
     auto readings = std::move(candidates_.readings);
     const auto readingIndex = candidates_.readingIndex;
     const auto caret = candidates_.codeCaret;
@@ -834,6 +840,7 @@ void NineKeyTip::SyncPreviewReading() {
     candidates_.readingsExpanded = expanded;
     candidates_.codeCaret = std::min(caret, candidates_.codeCount);
     if (candidates_.initialLetters.empty()) candidates_.initialLetters = initialLetters;
+    return true;
 }
 
 void NineKeyTip::DispatchNativeNav(unsigned arrowScan) {
@@ -859,6 +866,7 @@ void NineKeyTip::NavigateReading(unsigned scan) {
     auto& index = candidates_.readingIndex;
     auto& caret = candidates_.codeCaret;
     const auto beforeIndex = index;
+    const auto beforeCaret = caret;
     const size_t start = index < options.size() ? options[index].codeOffset : 0;
     const size_t end = index < options.size() ? options[index].CodeEnd() : candidates_.codeCount;
     switch (scan) {
@@ -886,7 +894,10 @@ void NineKeyTip::NavigateReading(unsigned scan) {
         }
         return;
     }
-    if (index != beforeIndex) SyncPreviewReading();
+    if (index != beforeIndex && !SyncPreviewReading()) {
+        index = beforeIndex;
+        caret = beforeCaret;
+    }
 }
 
 bool NineKeyTip::EditDocument(ITfContext* context, const std::wstring& text) {
