@@ -9,6 +9,39 @@
 namespace {
 using Clock = std::chrono::steady_clock;
 
+// Time a default confirmation separately from decoding the digits.
+// A missing target is not written or learned. The driver checks that
+// both versions commit the same sequence, including after training.
+bool TimeConfirmation(RimeEngine& engine, const std::wstring& code,
+                      const std::wstring& target, bool learn) {
+    engine.Clear();
+    Candidates page;
+    for (const auto key : code) {
+        if (!engine.Key(key)) return false;
+        engine.LoadCandidates(page);
+        if (!page.items.empty() || !page.initialLetters.empty()) engine.LoadReadings(false);
+    }
+    if (page.codeCount != code.size() || page.highlighted || page.page) return false;
+    if (page.items.empty() || page.items.front() != target) {
+        puts("0\t0\t0");
+        return true;
+    }
+    size_t writes = 0;
+    Clock::time_point offered;
+    const auto begin = Clock::now();
+    const bool committed = engine.Confirm(0, learn, [&](const std::wstring& text) {
+        offered = Clock::now();
+        return ++writes == 1 && text == target;
+    });
+    const auto end = Clock::now();
+    engine.LoadCandidates(page);
+    if (!committed || writes != 1 || page.codeCount || !page.preedit.empty() || !page.items.empty())
+        return false;
+    printf("1\t%lld\t%lld\n", std::chrono::duration_cast<std::chrono::microseconds>(offered - begin).count(),
+           std::chrono::duration_cast<std::chrono::microseconds>(end - begin).count());
+    return true;
+}
+
 // Measure the foreground work that accompanies each physical digit. Keep
 // output outside the timed region. The standard rank probe stays unchanged.
 bool TimeKeys(RimeEngine& engine, const std::wstring& code, bool stages) {
@@ -89,9 +122,11 @@ void Probe(RimeEngine& engine, bool train, const std::wstring& code, const std::
 int wmain(int argc, wchar_t** argv) {
     if (argc != 3) return 2;
     const bool train = wcscmp(argv[2], L"train") == 0;
+    const bool learn = wcscmp(argv[2], L"confirm-train") == 0;
+    const bool confirm = learn || wcscmp(argv[2], L"confirm") == 0;
     const bool stages = wcscmp(argv[2], L"stages") == 0;
     const bool timing = stages || wcscmp(argv[2], L"timing") == 0;
-    if (!timing && !train && wcscmp(argv[2], L"measure")) return 2;
+    if (!timing && !train && !confirm && wcscmp(argv[2], L"measure")) return 2;
     wchar_t cwd[MAX_PATH] = {};
     const auto n = GetCurrentDirectoryW(ARRAYSIZE(cwd), cwd);
     if (!n || n >= ARRAYSIZE(cwd)) return 2;
@@ -106,7 +141,9 @@ int wmain(int argc, wchar_t** argv) {
         const auto sep = row.find(L'\t');
         if (sep == 0 || sep == std::wstring::npos || sep + 1 == row.size() ||
             row.find_first_not_of(L"23456789") != sep) return 4;
-        if (timing) {
+        if (confirm) {
+            if (!TimeConfirmation(engine, row.substr(0, sep), row.substr(sep + 1), learn)) return 6;
+        } else if (timing) {
             if (!TimeKeys(engine, row.substr(0, sep), stages)) return 5;
         } else {
             Probe(engine, train, row.substr(0, sep), row.substr(sep + 1));

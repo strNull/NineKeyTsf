@@ -178,14 +178,16 @@ end
 local function remember(ctx,env)
     if not ctx:get_option("nine_key_learn") or ctx:get_option("private_mode") then return end
     local code = ctx.input
-    -- A fully locked reading replaces the digits with A'LAN etc. A commit
-    -- may clear an old preference, but must not train a new abbreviation.
-    local locked = code:match("^[A-Z']+$")
+    -- A'LAN, A'526 and A526 can all confirm the same full reading.
+    -- Locked choices may clear a shortcut but must not create one.
+    local locked = code:find("[A-Z]")
     if locked then code = digits(code:lower()) end
     if not code:match("^[2-9]+$") or #code < 3 or #code > 36 then return end
     local seg = ctx.composition:back()
     local cand = seg and seg:get_selected_candidate()
     if not cand or cand.start ~= 0 or cand._end ~= #ctx.input then return end
+    -- A partially constrained suffix can still be an abbreviation.
+    if locked and ctx.input:find("[2-9]") and digits(cand.comment) ~= code then return end
     local text = ctx:get_commit_text()
     if cand.text ~= text then return end
     local kind = cand.type

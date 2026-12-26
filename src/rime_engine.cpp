@@ -169,7 +169,10 @@ bool RimeEngine::OpenSession() {
     }
     session_ = api_->create_session();
     if (session_ && EnsureNineKeySchema(api_, session_)) {
-        api_->set_option(session_, "private_mode", learningLockPath_.empty());
+        // Read learned candidates normally, but never learn a selection
+        // before the application accepts it. Changing an option with an
+        // active menu forces Rime to translate that segment again.
+        api_->set_option(session_, "private_mode", True);
         if (!learningLockPath_.empty()) api_->set_option(session_, "nine_key_profile", True);
         // Check under composition.lock. Don't create a second LevelDB just
         // because someone typed three digits or cancelled a composition.
@@ -577,7 +580,9 @@ bool RimeEngine::SelectChoice(const Choice& choice) {
 
 bool RimeEngine::ReplayChoices(const std::vector<Choice>& choices, bool learn) {
     api_->clear_composition(session_);
-    api_->set_option(session_, "private_mode", !learn);
+    // Only a verified learning replay may leave private mode. Confirm
+    // destroys that session before returning, even on a replay failure.
+    if (learn) api_->set_option(session_, "private_mode", False);
     for (const auto& choice : choices) {
         if (!api_->set_input(session_, choice.input.c_str()) ||
             !api_->select_candidate(session_, choice.index)) return false;
@@ -613,7 +618,6 @@ bool RimeEngine::Confirm(size_t index, bool learn, const std::function<bool(cons
         return false;
     };
 
-    api_->set_option(session_, "private_mode", True);
     if (!SelectChoice(choice)) return false;
     readingBaseInput_.clear();
     const auto text = ReadCommit();

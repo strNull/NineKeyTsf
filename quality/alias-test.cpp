@@ -317,6 +317,22 @@ auto context(Engine& engine, const std::wstring& action, int) -> decltype(engine
 }
 
 bool test(RimeEngine& engine, const std::wstring& action) {
+    if (action.find(L"partial_") == 0 || action.find(L"initial_") == 0) {
+        // Same physical keys, two ways to disambiguate only the first syllable.
+        const PinyinReading first{L"a", "a", 0};
+        const auto mode = action.substr(8);
+        if (action.find(L"initial_") == 0) {
+            CHECK(type(engine, "2") && engine.ConstrainReading(first));
+            for (const char* p = shortcuts[0] + 1; *p; ++p) CHECK(engine.Key(*p));
+        } else {
+            CHECK(type(engine, shortcuts[0]) && menu(engine).items.front() == word);
+            CHECK(engine.ConstrainReading(first));
+        }
+        const auto page = menu(engine);
+        const auto item = std::find(page.items.begin(), page.items.end(), sameCodeWord);
+        CHECK(item != page.items.end());
+        return commitAt(engine, sameCodeWord, mode, item - page.items.begin());
+    }
     if (action.find(L"paths_") == 0) {
         constexpr char code[] = "2439264535426482";
         CHECK(type(engine, code));

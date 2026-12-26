@@ -133,6 +133,14 @@ static void test(RimeEngine& e, bool shared) {
     CHECK(passthrough() && offered == L"进货" && count == 1);
     CHECK(type(e, "64") && find(e, L"拟"));
     const auto rank = rankOfHighlight(e);
+    // Low-level selection has no application write callback. It may expose
+    // the text, but only a verified Confirm is allowed to change its rank.
+    for (int i = 0; i < 8; ++i) {
+        CHECK(type(e, "64") && find(e, L"拟"));
+        CHECK(e.Select(menu(e).highlighted) && e.TakeCommit() == L"拟");
+    }
+    CHECK(type(e, "64") && find(e, L"拟"));
+    CHECK(rankOfHighlight(e) == rank && rank > 0);
     for (int i = 0; i < 12; ++i) {
         CHECK(type(e, "64") && find(e, L"拟"));
         CHECK(passthrough() && offered == L"拟");

@@ -2,7 +2,7 @@ r"""Offline regression test, run with disposable profiles only.
 
 Build from an x64 MSVC developer prompt in a scratch directory:
   cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
-  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank | --context | --confidence | --continuous | --paths]
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank | --context | --confidence | --continuous | --paths | --learning]
 
 RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
 for beta.1, where all three short forms remain off the first page even after
@@ -13,6 +13,7 @@ Use --context to additionally verify Beta.7 context isolation and correction.
 Use --confidence to include the Beta.9 guard for strong original choices.
 Use --continuous for Beta.10 terminal initials, full er and numeric replay.
 Use --paths for Beta.11 sentence recall, reading preview and explicit overrides.
+Use --learning for Beta.12 partial spelling corrections and all earlier checks.
 This fixture is not an accuracy corpus.
 """
 import argparse
@@ -35,6 +36,7 @@ def main():
     versions.add_argument("--confidence", action="store_true")
     versions.add_argument("--continuous", action="store_true")
     versions.add_argument("--paths", action="store_true")
+    versions.add_argument("--learning", action="store_true")
     args = parser.parse_args()
     exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -47,7 +49,8 @@ def main():
         parser.error("Work must be a new directory separate from the prepared build")
     if not all(p.is_file() for p in (exe, run / "rime.dll", run / "user/build/nine_key_probe.schema.yaml")):
         parser.error("Missing worker or prepared runtime")
-    continuous = args.continuous or args.paths
+    paths = args.paths or args.learning
+    continuous = args.continuous or paths
     context = args.context or args.confidence or continuous
     rerank = args.rerank or context
     if args.supplement or rerank:
@@ -63,7 +66,21 @@ def main():
         with (folder / "rime.log").open("ab") as log:
             subprocess.run([exe, run, action], cwd=folder, check=True, stderr=log, timeout=90)
 
-    if args.paths:
+    if args.learning:
+        for variant in ("initial", "partial"):
+            folder = work / variant
+            (folder / "profile").mkdir(parents=True)
+            for action in ("train", "select", "explicit"):
+                invoke(folder, action)
+            for action in ("reject", "private", "interrupt"):
+                invoke(folder, variant + "_" + action)
+                invoke(folder, "explicit")
+            # One accidental re-selection must not undo the correction.
+            invoke(folder, variant + "_train")
+            for action in ("corrected", "select", "corrected", "select", "explicit"):
+                invoke(folder, action)
+
+    if paths:
         for action, followup in (("cold", "cold"), ("train", "learned"), ("correct", "corrected"),
                                  ("fixed", None)):
             folder = work / ("paths_" + action)
