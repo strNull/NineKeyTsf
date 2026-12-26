@@ -1,4 +1,4 @@
-"""Validate the independent Beta.4 cohort. No executable IME or word dictionaries needed."""
+"""Validate a frozen cohort against the character readings and other public test files."""
 import argparse
 import hashlib
 import re
@@ -13,7 +13,10 @@ PLAN = {
 HAN = re.compile(r"[\u3400-\u4dbf\u4e00-\u9fff]+")
 PIN = re.compile(r"[a-z]+(?: [a-z]+)*")
 BASE = Path(__file__).resolve().parent
-EXPECTED = "ceb26ed1f984358e910ab60849e32a7488bdb043b9877dd366f205eb81792a59"
+EXPECTED = {
+    "beta4": "ceb26ed1f984358e910ab60849e32a7488bdb043b9877dd366f205eb81792a59",
+    "beta5": "0534d31b468f51280ce711ff22ae3367552e8620d48ca7c71356bf6bb7e39ae7",
+}
 
 
 def historical_keys(quality, current):
@@ -38,8 +41,9 @@ def historical_keys(quality, current):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("repo", type=Path, help="NineKeyTsf checkout with prepared zi.dict.yaml")
+    parser.add_argument("--cohort", choices=EXPECTED, default="beta4")
     args = parser.parse_args()
-    corpus = BASE / "holdout.tsv"
+    corpus = BASE.parent / args.cohort / "holdout.tsv"
     raw = corpus.read_bytes()
     if not raw.endswith(b"\n") or b"\r" in raw or raw.startswith(b"\xef\xbb\xbf"):
         raise ValueError("Expected UTF-8 without BOM, LF including final newline")
@@ -84,7 +88,7 @@ def main():
         raise SystemExit(1)
     digest = hashlib.sha256(raw).hexdigest()
     print("SHA256", digest)
-    if digest != EXPECTED:
+    if digest != EXPECTED[args.cohort]:
         raise ValueError("Cohort bytes changed after freeze")
     print("PASS")
 

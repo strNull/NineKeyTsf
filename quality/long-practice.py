@@ -34,8 +34,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for arg in ("paired", "practice", "run", "work"):
         parser.add_argument(arg, type=lambda p: Path(p).resolve())
-    parser.add_argument("--history", action="store_true",
+    source = parser.add_mutually_exclusive_group()
+    source.add_argument("--history", action="store_true",
                         help="All unique 7-12 character expressions from older test files")
+    source.add_argument("--cohort", choices=("beta4", "beta5"), default="beta4")
     args = parser.parse_args()
     for var in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
         if var in os.environ:
@@ -48,7 +50,7 @@ def main():
             args.run / "user/build/nine_key_probe.schema.yaml").is_file():
         parser.error("Use a new work directory outside the prepared runtime")
     names = ["corpus", "holdout", "beta2-holdout", "beta3-holdout", "lexicon-holdout",
-             "personal", "beta4-design/holdout"] if args.history else ["beta4/holdout"]
+             "personal", "beta4-design/holdout"] if args.history else [args.cohort + "/holdout"]
     queries = list(cases([quality / (name+".tsv") for name in names], args.history))
     full = [q for q in queries if q.mode == "full"]
     short = [q for q in queries if q.mode != "full"]
