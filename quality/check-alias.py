@@ -45,11 +45,17 @@ def main():
         invoke(folder, action)
         # Always cross a process boundary, including for the negative controls.
         invoke(folder, "learned" if action == "train" and not args.baseline else "cold")
-        if not args.baseline and (profile / "nine_key_alias.userdb").exists() != (action == "train"):
-            raise RuntimeError(f"Unexpected alias storage after {action}")
+        if (profile / "nine_key_alias.userdb").exists():
+            raise RuntimeError(f"Unexpected Beta.2 alias storage after {action}")
         if action == "train":
             if not args.baseline:
+                invoke(folder, "select")
+                invoke(folder, "explicit")
                 invoke(folder, "correct")
+                invoke(folder, "corrected")
+                invoke(folder, "select")
+                invoke(folder, "explicit")
+                invoke(folder, "correct_locked")
                 invoke(folder, "corrected")
             with (profile / "nine_key_phrases.txt").open("x", encoding="utf-8") as phrases:
                 phrases.write("固定短语\t2526\t1\n")

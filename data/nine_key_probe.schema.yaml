@@ -3,7 +3,7 @@
 schema:
   schema_id: nine_key_probe
   name: Nine-key TSF probe
-  version: "2.2.0-beta.2"
+  version: "2.2.0-beta.3"
 
 switches:
   - name: simplification
@@ -70,8 +70,14 @@ nine_key_phrases:
   enable_sentence: false
   initial_quality: 10
 
-# Auxiliary Rime memory for accepted 3–6 character words. Keep numeric
-# aliases out of the normal pinyin lexicon and manual stabledb phrases.
+# Read the translator's existing user dictionary without another LevelDB.
+# Only explicit shortcut choices get a separate, non-pinyin code prefix.
+nine_key_signal:
+  dictionary: ""
+  user_dict: luna_pinyin
+  enable_user_dict: true
+
+# Beta.2 compatibility, read only when this legacy dictionary exists.
 nine_key_alias:
   dictionary: ""
   user_dict: nine_key_alias

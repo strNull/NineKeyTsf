@@ -170,6 +170,7 @@ bool RimeEngine::OpenSession() {
     session_ = api_->create_session();
     if (session_ && EnsureNineKeySchema(api_, session_)) {
         api_->set_option(session_, "private_mode", learningLockPath_.empty());
+        if (!learningLockPath_.empty()) api_->set_option(session_, "nine_key_profile", True);
         // Check under composition.lock. Don't create a second LevelDB just
         // because someone typed three digits or cancelled a composition.
         if (!aliasDictionaryPath_.empty() &&

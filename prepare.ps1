@@ -84,6 +84,14 @@ if (!(Test-Path 'deps\rime\dist\lib\rime.dll')) {
 Confirm-FileHash 'deps\rime\dist\lib\rime.dll' '7AAB70F90D28F668A92C7F6F769787F6D02ED6A485B50DF49E66DCDEF9CB5A71'
 Get-File 'https://raw.githubusercontent.com/rime/librime/1.19.0/LICENSE' 'deps\rime\LICENSE'
 
+# THUOCL IT is a build input. Only the derived offline index is packaged.
+New-Item -ItemType Directory -Force deps\thuocl | Out-Null
+$it = 'deps\thuocl\THUOCL_IT.txt'
+if (!(Test-Path $it)) {
+    Get-File 'https://raw.githubusercontent.com/thunlp/THUOCL/a30ce79d895d01ab5132a5c74c29703ff7efb4cc/data/THUOCL_IT.txt' $it
+}
+Confirm-FileHash $it 'E8CD42C9F5559735FA3BFB91515CBE051F991EFD4A803038A1D5C0DA85AF3526'
+
 # Wanxiang base dictionary v18.4.2 (CC-BY-4.0) and LTS grammar model (CC-BY-4.0).
 New-Item -ItemType Directory -Force deps\wanxiang, deps\wanxiang\clean_dicts, deps\gram | Out-Null
 $wxZip = 'deps\wanxiang\rime-wanxiang-base.zip'

@@ -6,6 +6,8 @@ if not "%~1"=="" set "tipName=%~1"
 if not exist deps\rime\dist\lib\rime.dll goto missing
 if not exist deps\sample\tsfedit.cpp goto missing
 if not exist deps\wanxiang\clean_dicts\jichu.dict.yaml goto missing
+if not exist deps\wanxiang\clean_dicts\zi.dict.yaml goto missing
+if not exist deps\thuocl\THUOCL_IT.txt goto missing
 if not exist deps\gram\wanxiang-lts-zh-hans.gram goto missing
 for %%f in (t2s.json TSCharacters.ocd2 TSPhrases.ocd2 LICENSE) do if not exist "deps\data\opencc\%%f" goto missing
 where cl.exe >nul 2>nul
@@ -29,7 +31,7 @@ copy /y deps\wanxiang\clean_dicts\*.dict.yaml run\shared\wx_dicts\ >nul
 if errorlevel 1 goto failed
 copy /y data\lua\nine_key.lua run\shared\lua\ >nul
 if errorlevel 1 goto failed
-powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Build-Terms.ps1 -Source deps\wanxiang\clean_dicts\jichu.dict.yaml -Destination run\shared\nine_key_terms.tsv
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File tools\Build-Terms.ps1 -Source deps\wanxiang\clean_dicts\jichu.dict.yaml -Characters deps\wanxiang\clean_dicts\zi.dict.yaml -Technical deps\thuocl\THUOCL_IT.txt -Destination run\shared\nine_key_terms.tsv
 if not "%errorlevel%"=="0" goto failed
 for %%f in (run\shared\lua\nine_key.lua run\shared\nine_key_terms.tsv) do (
     if not exist "%%f" goto failed

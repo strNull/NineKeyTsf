@@ -1,12 +1,15 @@
--- Add whole-word alternatives inside Rime's menu. Rime still owns selection,
--- paging and commit. No candidate side list in the TSF front end.
+-- The Rime menu owns candidate selection, paging and commit.
 local M = {}
-local phone = {}
-for i = 1, 26 do phone[string.char(96+i)] = ("22233344455566677778889999"):sub(i,i) end
+local phone, letters = {}, {}
+for i = 1, 26 do
+    local letter = string.char(96+i)
+    local digit = ("22233344455566677778889999"):sub(i,i)
+    phone[letter], letters[digit] = digit, (letters[digit] or "") .. letter
+end
 
--- Per-process read-only index. Offsets are relative to the end of the
--- first line. Never execute a generated word list or a user-supplied entry.
-local offsets, terms
+-- Only immutable public data may survive a composition. Cache one bucket
+-- across keystrokes. Offsets are UTF-8 bytes relative to the header end.
+local offsets, terms, bucket, block
 local function technical(code)
     if not offsets then
         offsets = {}
@@ -18,17 +21,26 @@ local function technical(code)
             end
         end
     end
-    local pos = offsets[code:sub(1,3)]
-    if not pos or not terms:seek("set", pos) then return end
-    local row = terms:read("*l")
-    return row and row:match("\t" .. code .. "=([^\t]+)")
+    local prefix = code:sub(1,3)
+    local pos = offsets[prefix]
+    if not pos then return end
+    if bucket ~= prefix then
+        if not terms:seek("set",pos) then return end
+        block = terms:read("*l") or ""
+        bucket = prefix
+    end
+    local _, start = block:find("\t" .. code .. "=",1,true)
+    if start then return block:sub(start+1,(block:find("\t",start+1,true) or #block+1)-1) end
 end
 
-local function memory(env)
-    if not env.memory then
-        env.memory = Memory(env.engine, env.engine.schema, "nine_key_alias")
+local function memory(env, name)
+    if not env[name] then
+        local mem = Memory(env.engine,env.engine.schema,name)
+        -- No custom memorizer callback. Keep the handle valid for the menu
+        -- coroutine and disconnect it in fini, before the lease is released.
+        env[name] = mem
     end
-    return env.memory
+    return env[name]
 end
 
 local function eligible(text)
@@ -40,137 +52,200 @@ local function eligible(text)
     return true
 end
 
-local function remember(ctx, env)
+local function digits(spelling)
+    return (spelling:gsub("[ ']",""):gsub(".",phone))
+end
+
+-- Derive aliases from verified words, never from zero-count fragments.
+-- A full syllable or just its initial can lead into the next key.
+-- Reject other prefixes before generating any variants. Bound the lookups
+-- even on old profiles. Explicit preferences never go through this scan.
+local function infer(mem, prefix)
+    local index = {}
+    local dict = mem.user_dict
+    if not dict or not dict.loaded or dict.tick == 0 then return index end
+    local function add(code, entry)
+        if code:sub(1,3) ~= prefix then return end
+        local words = index[code] or {}
+        words[entry.text] = math.max(words[entry.text] or -math.huge,entry.weight)
+        index[code] = words
+    end
+    local second = prefix:sub(2,2)
+    for letter in letters[prefix:sub(1,1)]:gmatch(".") do
+        local entries = dict:lookup_words(letter,true,512)
+        for e in entries:iter() do
+            if e.commit_count > 0 and eligible(e.text) then
+                local spelling = e.custom_code
+                if phone[spelling:sub(2,2)] == second or phone[spelling:match(" ([a-z])")] == second then
+                    local full, short = {}, {}
+                    for syllable in spelling:gmatch("[a-z]+") do
+                        full[#full+1] = digits(syllable)
+                        short[#short+1] = full[#full]:sub(1,1)
+                    end
+                    if #full == utf8.len(e.text) then
+                        add(table.concat(short),e)
+                        for i = 1, #full-1 do
+                            add(table.concat(full,"",1,i)..table.concat(short,"",i+1),e)
+                            add(table.concat(short,"",1,i)..table.concat(full,"",i+1),e)
+                        end
+                    end
+                end
+            end
+        end
+    end
+    return index
+end
+
+local function exact(mem, code)
+    if mem:user_lookup(code,false) then
+        for entry in mem:iter_user() do
+            if entry.remaining_code_length == 0 and entry.commit_count > 0 and eligible(entry.text) then
+                return entry.text
+            end
+        end
+    end
+end
+
+local function update(mem, code, text, count)
+    local entry = DictEntry()
+    entry.text, entry.weight, entry.custom_code = text, 1, code .. " "
+    mem:update_userdict(entry,count,"")
+end
+
+-- A user-picked abbreviation and a spelling inferred from a full word are
+-- distinct. Only one code-specific preference survives an explicit correction.
+local function remember(ctx,env)
     if not ctx:get_option("nine_key_learn") or ctx:get_option("private_mode") then return end
+    local code = ctx.input
+    -- A fully locked reading replaces the digits with A'LAN etc. A commit
+    -- may clear an old preference, but must not train a new abbreviation.
+    local locked = code:match("^[A-Z']+$")
+    if locked then code = digits(code:lower()) end
+    if not code:match("^[2-9]+$") or #code < 3 or #code > 36 then return end
     local seg = ctx.composition:back()
     local cand = seg and seg:get_selected_candidate()
     if not cand or cand.start ~= 0 or cand._end ~= #ctx.input then return end
     local text = ctx:get_commit_text()
-    if cand.text ~= text or not eligible(text) then return end
-    local aliases = {}
-    if cand.type == "nk_term" or cand.type == "nk_learned" then
-        aliases[ctx.input] = true
-    elseif cand.type == "phrase" or cand.type == "user_phrase" or cand.type == "sentence" then
-        -- Use the selected reading, never guess polyphones from the output.
-        local full, short = {}, {}
-        for syllable in cand.comment:gmatch("[a-z]+") do
-            full[#full+1] = syllable:gsub(".",phone)
-            short[#short+1] = full[#full]:sub(1,1)
-        end
-        if #full ~= utf8.len(text) then return end
-        aliases[table.concat(short)] = true
-        for i = 1, #full-1 do
-            aliases[table.concat(full,"",1,i)..table.concat(short,"",i+1)] = true
-            aliases[table.concat(short,"",1,i)..table.concat(full,"",i+1)] = true
-        end
-        aliases[table.concat(full)] = nil
-    else
-        return -- including the user's fixed phrases
-    end
-    for code in pairs(aliases) do
-        local entry = DictEntry()
-        entry.text, entry.weight, entry.custom_code = text, 1, code .. " "
-        memory(env):update_userdict(entry, 1, "")
+    if cand.text ~= text then return end
+    local kind = cand.type
+    local native = kind == "phrase" or kind == "user_phrase" or kind == "sentence"
+    if not native and kind ~= "nk_term" and kind ~= "nk_full" and kind ~= "nk_personal" then return end
+    local mem = memory(env,"nine_key_signal")
+    local key = "~nk3" .. code
+    local old = exact(mem,key)
+    if old and old ~= text then update(mem,key,old,-1) end
+    if locked or not eligible(text) then return end
+    if kind == "nk_full" then
+        if digits(cand.comment) == code then update(mem,cand.comment,text,1) end
+    elseif not native or (cand.comment ~= "" and digits(cand.comment) ~= code) then
+        update(mem,key,text,1)
     end
 end
 
 function M.init(env)
     env.conn = env.engine.context.commit_notifier:connect(function(ctx)
-        -- A missing optional dictionary must not prevent the host commit.
         pcall(remember,ctx,env)
     end)
 end
 
 function M.fini(env)
     if env.conn then env.conn:disconnect() end
-    if env.memory then env.memory:disconnect() end
+    if env.nine_key_signal then env.nine_key_signal:disconnect() end
+    if env.nine_key_alias then env.nine_key_alias:disconnect() end
+    env.index, env.nine_key_signal, env.nine_key_alias = nil,nil,nil
 end
 
-local function alternatives(env, code, ctx)
-    local result, seen, repeated = {}, {}, false
-    local function add(word, kind, count)
-        if not seen[word] and eligible(word) then
+local function alternatives(env,code,ctx)
+    local result, seen = {}, {}
+    local function add(word, source, reading)
+        if word and not seen[word] and eligible(word) then
             seen[word] = true
-            result[#result+1] = Candidate(kind,0,#code,word,"")
-            if #result == 1 then repeated = (count or 0) >= 2 end
+            local kind = source == "F" and "nk_full" or
+                         (source == "C" or source == "W") and "nk_term" or "nk_personal"
+            local item = Candidate(kind,0,#code,word,reading or "")
+            result[#result+1] = {word=word, source=source, item=item}
         end
     end
-    if ctx:get_option("nine_key_has_aliases") then
-        local mem = memory(env)
-        if mem:user_lookup(code,false) then
-            for entry in mem:iter_user() do
-                if entry.remaining_code_length == 0 then add(entry.text,"nk_learned",entry.commit_count) end
-                if #result >= 3 then break end
-            end
+    if ctx:get_option("nine_key_profile") then
+        local mem = memory(env,"nine_key_signal")
+        add(exact(mem,"~nk3"..code),"active")
+        local prefix = code:sub(1,3)
+        if env.prefix ~= prefix then
+            env.index = infer(mem,prefix)
+            env.prefix = prefix
+        end
+        local scores = env.index[code]
+        if scores then
+            local list = {}
+            for word in pairs(scores) do list[#list+1] = word end
+            table.sort(list,function(a,b)
+                if scores[a] == scores[b] then return a < b end
+                return scores[a] > scores[b]
+            end)
+            for i = 1,math.min(#list,8) do add(list[i],"inferred") end
+        end
+        if ctx:get_option("nine_key_has_aliases") then
+            add(exact(memory(env,"nine_key_alias"),code),"legacy")
         end
     end
     local row = technical(code)
     if row then
-        for word in row:gmatch("%S+") do
-            if #result >= 3 then break end
-            add(word,"nk_term")
+        for field in row:gmatch("%S+") do
+            local source, word, reading = field:match("^([CWF])([^:]+):?(.*)$")
+            if source then add(word,source,(reading:gsub("'"," "))) end
         end
     end
-    return result, repeated
+    return result
 end
 
-local function rank(cand, best, repeated, code)
+-- Keep common single-character homophones on the original first page.
+local function position(cand,best,code)
     local native = cand:get_genuine() or cand
-    local exact = (native.comment:gsub(" ",""):gsub(".",phone)) == code
-    local personal = best.type == "nk_learned"
-    -- Preserve room for homophones. A fully spelled native phrase or a
-    -- three-key phrase already matching every initial gets just one hint.
-    if not personal and native.type == "phrase" and
-        (exact or (#code == 3 and utf8.len(cand.text) == #code)) then
-        return true, 1
+    local kind = native.type
+    if kind ~= "phrase" and kind ~= "sentence" and kind ~= "user_phrase" then return 4 end
+    if best.source == "active" then return 0 end
+    local complete = digits(native.comment) == code
+    local learned = best.source == "inferred" or best.source == "legacy"
+    if complete and utf8.len(cand.text) == 1 and not learned then return 8 end
+    if kind == "user_phrase" or (complete and kind == "phrase") then
+        return (learned or best.source == "F") and 1 or 4
     end
-    -- A shortcut is never stronger than a manual entry or Rime's personal
-    -- first choice. Only compare against standard script translator results.
-    if cand.text == best.text or (native.type ~= "phrase" and native.type ~= "sentence") then
-        return true, 3
-    end
-    if not exact then return false, 3 end
-    if not personal or utf8.len(cand.text) == 1 then return true, 3 end
-    -- A full spelling of a known word needs stronger evidence than a
-    -- sentence assembled by the decoder.
-    return native.type ~= "sentence" and not repeated, 3
+    if learned then return 0 end
+    if complete and best.source ~= "F" then return 4 end
+    if #code <= 4 and kind == "phrase" and utf8.len(cand.text) == #code then return 1 end
+    return 0
 end
 
 function M.func(input,env)
     local ctx = env.engine.context
     local code = ctx.input
     local seg = ctx.composition:back()
-    local first = seg and seg._end == #code and #code >= 3 and #code <= 31 and code:match("^[2-9]+$")
-    local hint, native_count = nil, 0
+    local whole = seg and seg._end == #code and #code >= 3 and #code <= 36 and code:match("^[2-9]+$")
+    local extra, place, count, next_item = {}, 0, 0, 1
     for cand in input:iter() do
-        -- Skip selected prefixes and explicit pinyin. Insert only when
-        -- consuming the entire numeric composition, before uniquifier.
-        if first and cand.start == 0 then
-            local ok, extra, repeated = pcall(alternatives,env,code,ctx)
-            if ok and #extra > 0 then
-                local keep, limit = rank(cand,extra[1],repeated,code)
-                -- At most one alternative ahead of the original default.
-                if not keep then yield(extra[1]) end
-                yield(cand)
-                if limit == 1 then
-                    -- Keep the native first row. The first cell below it
-                    -- takes one press of the large numpad + key to reach.
-                    if extra[1].text ~= cand.text then hint = extra[1] end
-                else
-                    for i = keep and 1 or 2, #extra do
-                        if extra[i].text ~= cand.text then yield(extra[i]) end
-                    end
-                end
-            else yield(cand) end
-        else yield(cand) end
-        first = false
-        if hint then
-            native_count = native_count + 1
-            if cand.text == hint.text then hint = nil
-            elseif native_count == 4 then yield(hint) hint = nil end
+        if count == 0 and whole and cand.start == 0 then
+            local ok, list = pcall(alternatives,env,code,ctx)
+            if ok and #list > 0 then
+                extra = list
+                place = position(cand,list[1],code)
+                if list[1].word == cand.text then next_item,place = 2,4
+                elseif place == 0 then yield(list[1].item) next_item = 2 end
+            end
+        end
+        yield(cand)
+        count = count + 1
+        if place < 8 and count == math.max(place,1) and next_item <= #extra then
+            local limit = place == 4 and next_item or 3
+            while next_item <= math.min(limit,#extra) do
+                yield(extra[next_item].item)
+                next_item = next_item + 1
+            end
+        end
+        if count == 8 then
+            for i=next_item,#extra do yield(extra[i].item) end
+            next_item = #extra + 1
         end
     end
-    if hint then yield(hint) end
+    for i=next_item,#extra do yield(extra[i].item) end
 end
-
 return M

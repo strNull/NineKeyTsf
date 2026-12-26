@@ -1,12 +1,13 @@
 ﻿[CmdletBinding()]
 param(
     [Parameter(Mandatory)][string]$Source,
+    [Parameter(Mandatory)][string]$Technical,
+    [Parameter(Mandatory)][string]$Characters,
     [Parameter(Mandatory)][string]$Destination
 )
 $ErrorActionPreference = 'Stop'
 
-# Build from the same six-table distribution as the main scheme. Only the
-# general lexicon is used here, not proper-name tables, profiles or test data.
+# Build from Wanxiang jichu + zi and THUOCL_IT. No user dictionary or test data.
 Add-Type -TypeDefinition @'
 using System;
 using System.IO;
@@ -17,7 +18,7 @@ using System.Text.RegularExpressions;
 
 public static class NineKeyTerms {
     // Two-character morphemes shared across computing disciplines. No word
-    // or T9 overrides. The original Wanxiang weights decide within a code.
+    // or T9 overrides. Only admit phrases attested in one of the two lexicons.
     const string Roots = @"
     编程 编译 代码 语法 算法 函数 变量 常量 参数 指针 数组 字符 字段 字节 类型 对象 接口
     继承 构造 枚举 模块 属性 组件 实例 封装 逻辑 异常 调试 脚本 正则 递归 迭代 闭包
@@ -32,8 +33,63 @@ public static class NineKeyTerms {
     音频 像素 动画 布局 页面 文本 光标 剪贴 字体 图标 屏幕 识别 交互
     智能 机器 神经 模型 训练 推理 向量 特征 语音 语言 学习 分析 搜索 引擎 检索";
     const string Phone = "22233344455566677778889999";
-    static IEnumerable<string> Spellings(string spelling) {
-        var parts = spelling.Split(' ').Select(s => new string(s.Select(c => Phone[c-'a']).ToArray())).ToArray();
+    static readonly Encoding Utf8 = new UTF8Encoding(false, true);
+    static readonly Regex Han = new Regex(@"^[\u3400-\u4dbf\u4e00-\u9fff]+$");
+    static readonly Regex Pinyin = new Regex(@"^[a-z]+( [a-z]+)*$");
+
+    class Reading {
+        public string Pinyin;
+        public int Weight, Singles, Parts;
+        public bool Reliable = true;
+    }
+
+    // Pick the reading with the most evidence. Different tones of one
+    // character collapse to the same spelling in the cleaned zi table.
+    static void AddCharacters(string file, Dictionary<string,Reading> lexicon) {
+        var rows = File.ReadLines(file, Utf8).Where(s => s.IndexOf('\t') == 1)
+            .Select(s => s.Split('\t')).Where(f => f.Length == 3 && Han.IsMatch(f[0])
+                && Pinyin.IsMatch(f[1]) && !f[1].Contains(" "));
+        int count = 0;
+        foreach (var group in rows.GroupBy(f => f[0])) {
+            var variants = group.GroupBy(f => f[1])
+                .Select(g => new Reading { Pinyin = g.Key, Weight = g.Sum(f => Int32.Parse(f[2])), Singles = 1 })
+                .OrderByDescending(r => r.Weight).ThenBy(r => r.Pinyin, StringComparer.Ordinal).ToArray();
+            var best = variants[0];
+            // Keep uncertain readings for abbreviations only. Suppress full
+            // expansions unless the fallback syllable dominates alternatives.
+            best.Reliable = variants.Length == 1 || best.Weight >= 9L * variants.Skip(1).Sum(r => r.Weight);
+            lexicon[group.Key] = best;
+            ++count;
+        }
+        if (count == 0) throw new InvalidDataException("Empty Wanxiang character table.");
+    }
+
+    // Resolve a missing *attested* term, never generate arbitrary compounds.
+    // Prefer known phrases over single characters, then fewer, longer pieces.
+    static Reading Resolve(string word, Dictionary<string,Reading> lexicon) {
+        var best = new Reading[word.Length + 1];
+        best[word.Length] = new Reading();
+        for (int i = word.Length - 1; i >= 0; --i) {
+            for (int end = word.Length; end > i; --end) {
+                var tail = best[end];
+                Reading head;
+                if (tail == null || !lexicon.TryGetValue(word.Substring(i, end-i), out head)) continue;
+                var path = new Reading {
+                    Pinyin = head.Pinyin + (end == word.Length ? "" : " " + tail.Pinyin),
+                    Singles = head.Singles + tail.Singles, Parts = 1 + tail.Parts,
+                    Reliable = head.Reliable && tail.Reliable
+                };
+                var prev = best[i];
+                if (prev == null || path.Singles < prev.Singles ||
+                    (path.Singles == prev.Singles && path.Parts < prev.Parts)) best[i] = path;
+                else if (path.Singles == prev.Singles && path.Parts == prev.Parts &&
+                         path.Pinyin != prev.Pinyin) prev.Reliable = false;
+            }
+        }
+        return best[0];
+    }
+
+    static IEnumerable<string> Spellings(string[] parts) {
         var initials = parts.Select(s => s.Substring(0, 1)).ToArray();
         yield return String.Concat(initials);
         for (int i = 1; i < parts.Length; ++i) {
@@ -41,34 +97,78 @@ public static class NineKeyTerms {
             yield return String.Concat(initials.Take(i).Concat(parts.Skip(i)));
         }
     }
-    public static void Build(string source, string destination) {
+    static void Add(Dictionary<string,List<string>> codes, string code, string token) {
+        List<string> matches;
+        if (!codes.TryGetValue(code, out matches)) codes.Add(code, matches = new List<string>());
+        if (matches.Count < 16 && !matches.Contains(token)) matches.Add(token);
+    }
+
+    public static void Build(string source, string technical, string characters, string destination) {
+        var domain = new Dictionary<string,int>(StringComparer.Ordinal);
+        var fragments = new HashSet<string>(StringComparer.Ordinal);
+        foreach (string line in File.ReadLines(technical, Utf8)) {
+            var fields = line.Split('\t');
+            string word = fields[0].Trim();
+            if (word.Length < 3 || word.Length > 6 || !Han.IsMatch(word)) continue;
+            if (fields.Length != 2) throw new InvalidDataException("Invalid THUOCL record.");
+            int prior;
+            domain.TryGetValue(word, out prior);
+            domain[word] = Math.Max(prior, Int32.Parse(fields[1].Trim()));
+            for (int i = 0; i < word.Length; ++i)
+                for (int j = i+2; j <= word.Length; ++j) fragments.Add(word.Substring(i,j-i));
+        }
+        if (domain.Count == 0) throw new InvalidDataException("Empty THUOCL term list.");
         var roots = new HashSet<string>(Roots.Split((char[])null, StringSplitOptions.RemoveEmptyEntries),
                                         StringComparer.Ordinal);
-        var rows = new List<KeyValuePair<int,string>>();
-        var utf8 = new UTF8Encoding(false, true);
-        foreach (string line in File.ReadLines(source, utf8)) {
+        var lexicon = new Dictionary<string,Reading>(StringComparer.Ordinal);
+        var terms = new HashSet<string>(domain.Keys, StringComparer.Ordinal);
+        foreach (string line in File.ReadLines(source, Utf8)) {
             int n = line.IndexOf('\t');
-            if (n < 3 || n > 6) continue;
+            if (n < 2 || n > 6) continue;
+            var word = line.Substring(0,n);
             bool hit = false;
-            for (int i = 1; i < n && !hit; i++) hit = roots.Contains(line.Substring(i-1, 2));
-            if (!hit) continue;
+            if (n >= 3) for (int i = 1; i < n && !hit; i++) hit = roots.Contains(word.Substring(i-1, 2));
+            if (!hit && !fragments.Contains(word)) continue;
             string[] fields = line.Split('\t');
-            int weight;
-            if (fields.Length != 3 || !Int32.TryParse(fields[2], out weight) ||
-                !Regex.IsMatch(fields[0], @"^[\u3400-\u4dbf\u4e00-\u9fff]+$") ||
-                !Regex.IsMatch(fields[1], @"^[a-z]+( [a-z]+)+$") || fields[1].Split(' ').Length != n) continue;
-            rows.Add(new KeyValuePair<int,string>(weight, fields[0] + "\t" + fields[1]));
+            if (!Han.IsMatch(word) || !Pinyin.IsMatch(fields[1]) || fields[1].Split(' ').Length != n) continue;
+            int weight = fields.Length == 2 ? 0 : Int32.Parse(fields[2]);
+            Reading prior;
+            if (!lexicon.TryGetValue(word, out prior) || weight > prior.Weight)
+                lexicon[word] = new Reading { Pinyin = fields[1], Weight = weight };
+            if (hit) terms.Add(word);
         }
-        if (rows.Count == 0) throw new InvalidDataException("Empty Wanxiang term list.");
-        rows.Sort((a,b) => a.Key == b.Key ? String.CompareOrdinal(a.Value,b.Value) : b.Key.CompareTo(a.Key));
+        if (lexicon.Count == 0) throw new InvalidDataException("Empty Wanxiang term list.");
+        AddCharacters(characters, lexicon);
         var codes = new Dictionary<string,List<string>>(StringComparer.Ordinal);
-        foreach (var pair in rows) {
-            var row = pair.Value.Split('\t');
-            foreach (string code in Spellings(row[1])) {
-                List<string> matches;
-                if (!codes.TryGetValue(code, out matches)) codes.Add(code, matches = new List<string>());
-                if (matches.Count < 3 && !matches.Contains(row[0])) matches.Add(row[0]);
+        var derived = new Dictionary<string,Reading>(StringComparer.Ordinal);
+        int full = 0;
+        foreach (string word in domain.Keys.OrderByDescending(w => domain[w]).ThenBy(w => w, StringComparer.Ordinal)) {
+            if (lexicon.ContainsKey(word)) continue;
+            var reading = Resolve(word, lexicon);
+            if (reading == null) { terms.Remove(word); continue; }
+            // F goes in first. Require at least one known phrase and never
+            // feed inferred readings back into segmentation of longer words.
+            if (reading.Reliable && reading.Singles < word.Length) {
+                var code = new string(reading.Pinyin.Where(c => c != ' ').Select(c => Phone[c-'a']).ToArray());
+                Add(codes, code, "F" + word + ":" + reading.Pinyin.Replace(' ', '\''));
+                ++full;
             }
+            derived[word] = reading;
+        }
+        foreach (var item in derived) lexicon.Add(item.Key, item.Value);
+        // Mix two independently normalized frequency distributions. A rare
+        // domain hit need not outrank a familiar general term on the same key.
+        long nativeTotal = terms.Sum(w => (long)lexicon[w].Weight);
+        long domainTotal = domain.Values.Sum(n => (long)n);
+        foreach (string word in terms.OrderByDescending(w =>
+                     lexicon[w].Weight * domainTotal + (domain.ContainsKey(w) ? domain[w] : 0) * nativeTotal)
+                   .ThenBy(w => w, StringComparer.Ordinal)) {
+            var parts = lexicon[word].Pinyin.Split(' ')
+                .Select(s => new string(s.Select(c => Phone[c-'a']).ToArray())).ToArray();
+            var token = (domain.ContainsKey(word) ? "C" : "W") + word;
+            int fullLength = parts.Sum(s => s.Length);
+            foreach (var code in Spellings(parts))
+                if (code.Length < fullLength) Add(codes, code, token);
         }
         // Up to 512 buckets. Store relative UTF-8 byte offsets so a session
         // reads just one line rather than loading the entire table.
@@ -79,15 +179,18 @@ public static class NineKeyTerms {
             index.Add(group.Key + "=" + offset);
             var bucket = "\t" + String.Join("\t", group.Select(k => k + "=" + String.Join(" ",codes[k]))) + "\n";
             buckets.Add(bucket);
-            offset += utf8.GetByteCount(bucket);
+            offset += Utf8.GetByteCount(bucket);
         }
-        using (var output = new StreamWriter(destination, false, utf8)) {
+        using (var output = new StreamWriter(destination, false, Utf8)) {
             output.Write(String.Join("\t", index) + "\n");
             foreach (var bucket in buckets) output.Write(bucket);
         }
-        Console.WriteLine("Wanxiang technical terms: {0}, codes: {1}", rows.Count, codes.Count);
+        Console.WriteLine("Terms: {0}, THUOCL: {1}, inferred: {2}, full: {3}, codes: {4}",
+                          terms.Count, domain.Count, derived.Count, full, codes.Count);
     }
 }
 '@
 [NineKeyTerms]::Build((Get-Item -LiteralPath $Source).FullName,
+    (Get-Item -LiteralPath $Technical).FullName,
+    (Get-Item -LiteralPath $Characters).FullName,
     $ExecutionContext.SessionState.Path.GetUnresolvedProviderPathFromPSPath($Destination))

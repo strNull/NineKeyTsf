@@ -51,6 +51,20 @@ bool commitFirst(RimeEngine& engine, const wchar_t* expected, const std::wstring
     return true;
 }
 
+bool choose(RimeEngine& engine, const wchar_t* expected, bool accept) {
+    const auto page = menu(engine);
+    const auto item = std::find(page.items.begin(), page.items.end(), expected);
+    CHECK(item != page.items.end());
+    size_t writes = 0;
+    const bool ok = engine.Confirm(item - page.items.begin(), true, [&](const std::wstring& text) {
+        return ++writes == 1 && text == expected && accept;
+    });
+    CHECK(writes == 1 && ok == accept);
+    if (accept) CHECK(!menu(engine).codeCount);
+    else CHECK(menu(engine).items == page.items);
+    return true;
+}
+
 bool verifyShortcuts(RimeEngine& engine, bool learned) {
     for (const auto code : shortcuts) {
         CHECK(type(engine, code));
@@ -58,7 +72,8 @@ bool verifyShortcuts(RimeEngine& engine, bool learned) {
         const auto count = std::count(page.items.begin(), page.items.end(), word);
         printf("%s first=%d count-on-page=%td\n", code, page.items.front() == word, count);
         if (learned) {
-            CHECK(count == 1 && commitFirst(engine, word, L"private"));
+            CHECK(count == 1);
+            if (code == shortcuts[0]) CHECK(page.items.front() == sameCodeWord);
         } else {
             CHECK(count == 0);
         }
@@ -85,26 +100,32 @@ bool verifyReading(RimeEngine& engine, const wchar_t* expected) {
 
 bool test(RimeEngine& engine, const std::wstring& action) {
     if (action == L"cold") return verifyShortcuts(engine, false);
-    if (action == L"learned") return verifyShortcuts(engine, true) && verifyReading(engine, word);
+    if (action == L"learned") {
+        CHECK(verifyShortcuts(engine, true));
+        CHECK(type(engine, shortcuts[0]));
+        return choose(engine, word, false);
+    }
+    if (action == L"select") {
+        CHECK(type(engine, shortcuts[0]) && menu(engine).items.front() == sameCodeWord);
+        return choose(engine, word, true);
+    }
+    if (action == L"explicit") return verifyReading(engine, word);
+    if (action == L"correct_locked") {
+        CHECK(type(engine, shortcuts[0]) && menu(engine).items.front() == word);
+        CHECK(engine.ConstrainReading({L"a lan", "a lan", 0}));
+        return choose(engine, sameCodeWord, true);
+    }
     if (action == L"correct") {
         CHECK(type(engine, shortcuts[0]));
         const auto page = menu(engine);
         CHECK(page.items.front() == word);
-        const auto item = std::find(page.items.begin(), page.items.end(), sameCodeWord);
-        CHECK(item != page.items.end());
-        size_t writes = 0;
-        CHECK(engine.Confirm(item - page.items.begin(), true, [&](const std::wstring& text) {
-            return ++writes == 1 && text == sameCodeWord;
-        }));
-        CHECK(writes == 1 && !menu(engine).codeCount);
-        return true;
+        return choose(engine, sameCodeWord, true);
     }
     if (action == L"corrected") {
         CHECK(type(engine, shortcuts[0]));
         CHECK(commitFirst(engine, sameCodeWord, L"private"));
         // A correction is local to the competing code.
-        CHECK(type(engine, shortcuts[1]));
-        return commitFirst(engine, word, L"private");
+        return verifyShortcuts(engine,true);
     }
     if (action == L"custom") return verifyReading(engine, custom);
     CHECK(action == L"train" || action == L"private" || action == L"reject" || action == L"interrupt");
