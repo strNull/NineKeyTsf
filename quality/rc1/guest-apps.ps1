@@ -19,11 +19,14 @@ try {
     $cpp = Join-Path $PSScriptRoot 'guest-ui.cpp'
     & cmd.exe /d /c "call `"$vs\VC\Auxiliary\Build\vcvars64.bat`" >nul && cl.exe /nologo /W4 /EHsc /utf-8 /DUNICODE /D_UNICODE `"$cpp`" /link ole32.lib user32.lib uuid.lib"
     if ($LASTEXITCODE) { throw 'Cannot build desktop probe' }
-    $outcomes = foreach ($name in 'notepad','wordpad','chrome') {
+    $apps = @('notepad','wordpad','chrome')
+    if ($env:GITHUB_REF -ceq 'refs/heads/qa/rc2-acceptance') { $apps += 'focus' }
+    $outcomes = foreach ($name in $apps) {
         $out = Join-Path $work.FullName "$name.log"
         $p = Start-Process -FilePath "$($work.FullName)\guest-ui.exe" -ArgumentList $name `
             -WindowStyle Hidden -RedirectStandardOutput $out -PassThru
-        if (!$p.WaitForExit(30000)) {
+        $timeout = if ($name -eq 'focus') { 50000 } else { 30000 }
+        if (!$p.WaitForExit($timeout)) {
             $p.Kill()
             Write-Host "RC_UI app=$name status=BLOCKED reason=timeout"
             'BLOCKED'
@@ -36,6 +39,6 @@ try {
         $status
     }
     $env:NINEKEY_RC_UI = if ($outcomes -contains 'FAIL') { 'FAIL' }
-        elseif ($outcomes -contains 'BLOCKED' -or $outcomes.Count -ne 3) { 'BLOCKED' } else { 'PASS' }
+        elseif ($outcomes -contains 'BLOCKED' -or $outcomes.Count -ne $apps.Count) { 'BLOCKED' } else { 'PASS' }
     Write-Output "RC_UI overall=$env:NINEKEY_RC_UI"
 } finally { Pop-Location }

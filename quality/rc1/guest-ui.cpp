@@ -123,8 +123,7 @@ struct RestoreProfile {
     }
 };
 
-int probe(const std::wstring& app) {
-    Target test;
+int openTarget(Target& test, const std::wstring& app) {
     wchar_t base[MAX_PATH]{};
     if (!GetSystemDirectoryW(base, MAX_PATH)) return 2;
     std::wstring path = std::wstring(base) + L"\\notepad.exe";
@@ -160,6 +159,69 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
     test.process.hThread = nullptr;
     for (int i = 0; i < 60 && !test.ready(); ++i) pump(100);
     if (!test.matches(L"", L"blank")) { puts("RC_UI reason=no-focused-empty-control"); return 2; }
+    return 0;
+}
+
+bool menuVisible(const Target& test) {
+    // Same owner, window class and extended styles as CandidatePanel::Attach.
+    HWND w = nullptr;
+    while ((w = FindWindowExW(nullptr, w, L"STATIC", nullptr)) != nullptr) {
+        constexpr LONG flags = WS_EX_TOOLWINDOW | WS_EX_NOACTIVATE;
+        if (test.mine(w) && GetWindow(w, GW_OWNER) == test.main && IsWindowVisible(w) &&
+            (GetWindowLongW(w, GWL_EXSTYLE) & flags) == flags) return true;
+    }
+    return false;
+}
+
+int switchEditors(Target& note, Target& pad) {
+    Target* editors[]{&note, &pad};
+    std::wstring expected[2];
+    for (int i = 0; i < 8; ++i) {
+        auto& here = *editors[i % 2];
+        auto& next = *editors[1 - i % 2];
+        auto& text = expected[i % 2];
+        if (!here.focused() || !next.mine(next.main)) return 2;
+        if (!here.matches(text.c_str(), L"") || menuVisible(here) || menuVisible(next)) {
+            printf("RC_SWITCH step=%d reason=stale-state\n", i);
+            return 1;
+        }
+        // A stale composition would commit before this letter. Reclaim the
+        // learning lease for a fresh full word, then leave "64" unfinished.
+        if (!here.key(0x1e)) return 2;
+        text += L"a";
+        if (!here.typed(text.c_str(), L"")) return here.focused() ? 1 : 2;
+        if (i < 6) {
+            constexpr WORD scans[]{0x4d,0x4b,0x4b,0x48,0x4d,0x52};
+            for (WORD key : scans) if (!here.key(key)) return 2;
+            text += L"你好";
+            if (!here.typed(text.c_str(), L"")) return here.focused() ? 1 : 2;
+            if (!here.key(0x4d) || !here.key(0x4b)) return 2;
+            for (int j = 0; j < 20 && !menuVisible(here); ++j) pump(50);
+            if (!menuVisible(here) || !here.matches(text.c_str(), L"")) {
+                printf("RC_SWITCH step=%d reason=missing-preedit-or-early-write\n", i);
+                return 1;
+            }
+        }
+        if (i == 7) break;
+        if (!here.focused() || !next.mine(next.main)) return 2;
+        SetForegroundWindow(next.main);
+        for (int j = 0; j < 30 && !next.focused(); ++j) pump(50);
+        if (!next.focused()) {
+            printf("RC_SWITCH step=%d reason=foreground-denied\n", i);
+            return 2;
+        }
+        for (int j = 0; j < 20 && menuVisible(here); ++j) pump(50);
+        printf("RC_SWITCH step=%d pending=%d hidden=%d\n", i, i < 6, !menuVisible(here));
+    }
+    puts("RC_SWITCH held=6 commits=6 checked_returns=6");
+    return 0;
+}
+
+int probe(const std::wstring& app) {
+    const bool switching = app == L"focus";
+    Target test, pad;
+    if (switching && openTarget(pad, L"wordpad")) return 2;
+    if (openTarget(test, switching ? L"notepad" : app)) return 2;
 
     ComPtr<ITfInputProcessorProfiles> langs;
     ComPtr<ITfInputProcessorProfileMgr> profiles;
@@ -192,6 +254,7 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
         puts("RC_UI reason=activation-or-keyboard");
         return 2;
     }
+    if (switching) return switchEditors(test, pad);
     // Physical numpad 6,4,4,8,6,0 then main 'a' and NumLock-on 6,0.
     constexpr WORD scans[]{0x4d,0x4b,0x4b,0x48,0x4d,0x52};
     for (WORD scan : scans) if (!test.key(scan)) return 2;
@@ -212,8 +275,9 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
     // GetKeyState reflects the driver's queue, not the foreground app's.
     // Observe the actual field after a toggled pair instead.
     if (!test.key(0x45, true) || !test.key(0x4d)) return 2;
-    printf("RC_UI numeric_first=%d unchanged=%d\n",
-           test.matches(L"你好a6", L"digit"), test.matches(L"你好a", L"latin"));
+    const bool firstDigit = test.typed(L"你好a6", L"digit");
+    printf("RC_UI numeric_first=%d\n", firstDigit);
+    if (!firstDigit) return test.focused() ? 1 : 2;
     if (!test.key(0x52) ||
         !test.key(0x45, true)) { puts("RC_UI reason=numeric-or-focus"); return 2; }
     if (!test.typed(L"你好a60", L"mixed")) {
