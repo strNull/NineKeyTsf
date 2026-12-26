@@ -1,0 +1,120 @@
+daily	gai tian	改天	yue	约
+daily	chu men	出门	qian	前
+daily	xia ban	下班	hou	后
+daily	shi chang	市场	jia	价
+daily	zi xing che	自行车	dao	道
+daily	niu nai	牛奶	he	盒
+daily	man man	慢慢	zou	走
+daily	tian hei	天黑	le	了
+daily	zao shang	早上	qi chuang	起床
+daily	ji de	记得	shua ya	刷牙
+daily	mian bao	面包	guo qi	过期
+daily	wu fan	午饭	shi jian	时间
+daily	wan shang	晚上	jia ban	加班
+daily	zhou mo	周末	pa shan	爬山
+daily	ye jian	夜间	jiang wen	降温
+daily	wai mian	外面	xia yu	下雨
+daily	dai shang	带上	yu san	雨伞
+daily	gan jin	赶紧	hui lai	回来
+daily	gong jiao che	公交车	dao zhan	到站
+daily	yu ding	预订	jiu dian	酒店
+daily	hou pai	后排	zuo wei	座位
+daily	fei ji	飞机	wan dian	晚点
+daily	lu kou	路口	zuo zhuan	左转
+daily	xiao men	校门	fu jin	附近
+daily	chu fang	厨房	lou shui	漏水
+daily	ke ting	客厅	deng guang	灯光
+daily	yang tai	阳台	lou yu	漏雨
+daily	wo shi	卧室	chuang lian	窗帘
+daily	shun bian	顺便	qu jian	取件
+daily	sheng xian	生鲜	pei song	配送
+daily	chao shi	超市	jie zhang	结账
+daily	shui guo	水果	pin pan	拼盘
+daily	bing xiang	冰箱	leng cang	冷藏
+daily	zhe jia	这家	can ting	餐厅
+daily	wei dao	味道	bu cuo	不错
+daily	hai bian	海边	san bu	散步
+daily	chou kong	抽空	guo lai	过来
+daily	ti qian	提前	tong zhi	通知
+daily	peng you men	朋友们	ju hui	聚会
+daily	wei xin	微信	xiao xi	消息
+daily	jia zhang	家长	tong yi	同意
+daily	bao hu	保护	shi li	视力
+daily	yi yuan	医院	gua hao	挂号
+daily	zui jin	最近	shi mian	失眠
+daily	ti zhong	体重	bian hua	变化
+daily	jian kang	健康	yin shi	饮食
+daily	lou xia	楼下	zhuang xiu	装修
+daily	huan ying	欢迎	guang lin	光临
+daily	qi chuang hou	起床后	he bei shui	喝杯水
+daily	gou mai	购买	dian ying piao	电影票
+daily	men wai	门外	you ren ma	有人吗
+daily	ma fan	麻烦	deng yi xia	等一下
+daily	ting che	停车	shou fei ma	收费吗
+daily	huan ge	换个	xin shou ji	新手机
+daily	xue xiao	学校	tu shu guan	图书馆
+daily	wang le	忘了	dai yao shi	带钥匙
+daily	yu zhu	预祝	sheng ri kuai le	生日快乐
+daily	zhu ni	祝你	yi lu ping an	一路平安
+daily	gong si	公司	nian zhong jiang jin	年终奖金
+daily	shang chang	商场	ying ye shi jian	营业时间
+tech	wen jian	文件	ming	名
+tech	yong hu	用户	zu	组
+tech	ben di	本地	pan	盘
+tech	sou suo	搜索	kuang	框
+tech	shu ju ku	数据库	suo	锁
+tech	mo ren	默认	zhi	值
+tech	shu ju	数据	biao	表
+tech	gong ju	工具	lan	栏
+tech	kai fa zhe	开发者	xuan xiang	选项
+tech	ruan jian bao	软件包	yi lai	依赖
+tech	xiu fu	修复	lou dong	漏洞
+tech	yu lan	预览	xiao guo	效果
+tech	dai ma	代码	feng ge	风格
+tech	bian yi	编译	shi bai	失败
+tech	gou jian	构建	chan wu	产物
+tech	he bing	合并	fen zhi	分支
+tech	yuan cheng	远程	cang ku	仓库
+tech	ben ci	本次	gai dong	改动
+tech	ce shi	测试	fu gai	覆盖
+tech	pei zhi	配置	can shu	参数
+tech	ri qi	日期	ge shi	格式
+tech	tu pian	图片	shui yin	水印
+tech	wen ben	文本	bian ma	编码
+tech	jian tie ban	剪贴板	nei rong	内容
+tech	zhong duan	终端	chuang kou	窗口
+tech	nei cun	内存	zhan yong	占用
+tech	ying pan	硬盘	kong jian	空间
+tech	xian cheng	线程	tong bu	同步
+tech	jin cheng	进程	diao du	调度
+tech	yi chang	异常	tui chu	退出
+tech	kong zhi zhen	空指针	yin yong	引用
+tech	jie kou	接口	diao yong	调用
+tech	cha xun	查询	jie guo	结果
+tech	huan cun	缓存	ming zhong	命中
+tech	shi wu	事务	ti jiao	提交
+tech	du xie	读写	cao zuo	操作
+tech	wang luo	网络	dou dong	抖动
+tech	lian jie	连接	chao shi	超时
+tech	can kao	参考	shi li	实例
+tech	fu wu	服务	chong qi	重启
+tech	ye mian	页面	shua xin	刷新
+tech	liu lan qi	浏览器	cha jian	插件
+tech	jian pan	键盘	bu ju	布局
+tech	gao pin	高频	ci hui	词汇
+tech	mo xing	模型	xun lian	训练
+tech	tui li	推理	cheng ben	成本
+tech	an zhuang	安装	xiang dao	向导
+tech	ban ben	版本	tong yi	统一
+tech	zheng li	整理	ce shi yong li	测试用例
+tech	yun xing	运行	jiao ben wen jian	脚本文件
+tech	da kai	打开	ren wu lan	任务栏
+tech	chong zhi	重置	shu ju ku	数据库
+tech	jian cha	检查	lu you qi	路由器
+tech	qi dong	启动	fu wu qi	服务器
+tech	shu ru	输入	yan zheng ma	验证码
+tech	qing kong	清空	hui shou zhan	回收站
+tech	tu xing	图形	chu li qi	处理器
+tech	ji cheng	集成	kai fa huan jing	开发环境
+tech	cao zuo xi tong	操作系统	ban ben xin xi	版本信息
+tech	chuang jian	创建	xin yong hu	新用户
