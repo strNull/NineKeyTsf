@@ -122,8 +122,19 @@ public static class NineKeyTerms {
                                         StringComparer.Ordinal);
         var lexicon = new Dictionary<string,Reading>(StringComparer.Ordinal);
         var terms = new HashSet<string>(domain.Keys, StringComparer.Ordinal);
+        // Public three-character contexts only. Repeated words, weights
+        // and alternative pronunciations must not multiply the evidence.
+        var triples = new Dictionary<char, HashSet<string>>();
         foreach (string line in File.ReadLines(source, Utf8)) {
             int n = line.IndexOf('\t');
+            if (n >= 3 && Han.IsMatch(line.Substring(0, n))) {
+                for (int i = 0; i + 2 < n; ++i) {
+                    HashSet<string> tails;
+                    if (!triples.TryGetValue(line[i], out tails))
+                        triples.Add(line[i], tails = new HashSet<string>(StringComparer.Ordinal));
+                    tails.Add(line.Substring(i + 1, 2));
+                }
+            }
             if (n < 2 || n > 6) continue;
             var word = line.Substring(0,n);
             bool hit = false;
@@ -170,7 +181,7 @@ public static class NineKeyTerms {
             foreach (var code in Spellings(parts))
                 if (code.Length < fullLength) Add(codes, code, token);
         }
-        // Up to 512 buckets. Store relative UTF-8 byte offsets so a session
+        // Up to 512 numeric buckets. Store relative UTF-8 byte offsets so a session
         // reads just one line rather than loading the entire table.
         var index = new List<string>();
         var buckets = new List<string>();
@@ -178,6 +189,15 @@ public static class NineKeyTerms {
         foreach (var group in codes.Keys.OrderBy(s => s, StringComparer.Ordinal).GroupBy(s => s.Substring(0,3))) {
             index.Add(group.Key + "=" + offset);
             var bucket = "\t" + String.Join("\t", group.Select(k => k + "=" + String.Join(" ",codes[k]))) + "\n";
+            buckets.Add(bucket);
+            offset += Utf8.GetByteCount(bucket);
+        }
+        // Separate keys share the existing offset table and file handle.
+        // Space delimiters allow exact, allocation-free membership checks.
+        foreach (var group in triples.OrderBy(p => p.Key)) {
+            string key = "~" + group.Key;
+            index.Add(key + "=" + offset);
+            string bucket = key + "= " + String.Join(" ", group.Value.OrderBy(x => x, StringComparer.Ordinal)) + " \n";
             buckets.Add(bucket);
             offset += Utf8.GetByteCount(bucket);
         }

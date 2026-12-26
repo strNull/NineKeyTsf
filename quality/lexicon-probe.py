@@ -50,6 +50,8 @@ def specialist(path, codes):
     with path.open(encoding="utf-8") as f:
         next(f)
         for row in f:
+            if row.startswith("~"):
+                break  # Only the numeric buckets contain spellings.
             for entry in row.strip().split("\t"):
                 code, words = entry.split("=")
                 if code in codes:

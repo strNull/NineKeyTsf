@@ -129,7 +129,30 @@ bool supplement(RimeEngine& engine, const std::wstring& action) {
     return commitAt(engine, target, action, index);
 }
 
+// Both full readings share a code. A correction must beat the public
+// context on restart, even when it restores the former default.
+bool rerank(RimeEngine& engine, const std::wstring& action) {
+    CHECK(type(engine, "34265438924"));
+    const auto page = menu(engine);
+    if (action == L"corrected" || action == L"legacy")
+        return commitAt(engine, L"电机负载", L"private");
+    if (action == L"learned") return commitAt(engine, L"电力负载", L"private");
+    CHECK(page.items.size() >= 2 && page.items[0] == L"电力负载" && page.items[1] == L"电机负载");
+    if (action == L"train") return commitAt(engine, L"电力负载", action);
+    if (action != L"cold") {
+        CHECK(action == L"correct" || action == L"reject" || action == L"private" || action == L"interrupt");
+        engine.Highlight(1);
+        CHECK(menu(engine).highlighted == 1);
+        return commitAt(engine, L"电机负载", action == L"correct" ? L"train" : action, 1);
+    }
+    CHECK(type(engine, "963392674463") && menu(engine).items.front() == L"我的钥匙呢");
+    CHECK(type(engine, "9246243264636568") && menu(engine).items.front() == L"外卖放门口");
+    CHECK(type(engine, "74685426736943748492") && menu(engine).items.front() == L"收件人写谁呀");
+    return true;
+}
+
 bool test(RimeEngine& engine, const std::wstring& action) {
+    if (action.find(L"rerank_") == 0) return rerank(engine, action.substr(7));
     if (action.find(L"supplement_") == 0) return supplement(engine, action.substr(11));
     if (action == L"cold") return verifyShortcuts(engine, false);
     if (action == L"learned") {

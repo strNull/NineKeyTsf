@@ -3,7 +3,7 @@
 schema:
   schema_id: nine_key_probe
   name: Nine-key TSF probe
-  version: "2.2.0-beta.5"
+  version: "2.2.0-beta.6"
 
 switches:
   - name: simplification

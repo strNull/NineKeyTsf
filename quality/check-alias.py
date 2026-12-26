@@ -2,12 +2,13 @@ r"""Offline regression test, run with disposable profiles only.
 
 Build from an x64 MSVC developer prompt in a scratch directory:
   cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
-  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement]
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement | --rerank]
 
 RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
 for beta.1, where all three short forms remain off the first page even after
 successful full spelling commits. Use --beta3 for the pre-guard behavior.
 Use --supplement to also verify Beta.5 sentence selection across processes.
+Use --rerank for both Beta.5 and Beta.6 checks with a Beta.6 runtime.
 This fixture is not an accuracy corpus.
 """
 import argparse
@@ -25,6 +26,7 @@ def main():
     versions.add_argument("--baseline", action="store_true")
     versions.add_argument("--beta3", action="store_true")
     versions.add_argument("--supplement", action="store_true")
+    versions.add_argument("--rerank", action="store_true")
     args = parser.parse_args()
     exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -37,7 +39,7 @@ def main():
         parser.error("Work must be a new directory separate from the prepared build")
     if not all(p.is_file() for p in (exe, run / "rime.dll", run / "user/build/nine_key_probe.schema.yaml")):
         parser.error("Missing worker or prepared runtime")
-    if args.supplement:
+    if args.supplement or args.rerank:
         schema = (run / "user/build/nine_key_probe.schema.yaml").read_text(encoding="utf-8-sig")
         section = re.search(r"(?m)^nine_key_more:\n((?:  [^\n]+(?:\n|$))+)", schema)
         if not section or re.findall(r"(?m)^  enable_user_dict: (.+)$", section[1]) != ["false"]:
@@ -50,7 +52,17 @@ def main():
             subprocess.run([exe, run, action], cwd=folder, check=True, stderr=log, timeout=90)
 
     for action in ("reject", "private", "interrupt", "train"):
-        if args.supplement:
+        if args.rerank:
+            ranked = work / ("rerank_" + action)
+            (ranked / "profile").mkdir(parents=True)
+            invoke(ranked, ranked.name)
+            invoke(ranked, "rerank_learned" if action == "train" else "rerank_cold")
+            if action == "train":
+                corrected = work / "rerank_correct"
+                (corrected / "profile").mkdir(parents=True)
+                invoke(corrected, corrected.name)
+                invoke(corrected, "rerank_corrected")
+        if args.supplement or args.rerank:
             extra = work / ("supplement_" + action)
             (extra / "profile").mkdir(parents=True)
             invoke(extra, extra.name)

@@ -7,20 +7,28 @@ for i = 1, 26 do
     phone[letter], letters[digit] = digit, (letters[digit] or "") .. letter
 end
 
--- Only immutable public data may survive a composition. Cache one bucket
--- across keystrokes. Offsets are UTF-8 bytes relative to the header end.
-local offsets, terms, bucket, block
-local function technical(code)
-    if not offsets then
-        offsets = {}
-        terms = io.open(rime_api.get_shared_data_dir() .. "/nine_key_terms.tsv", "rb")
-        if terms then
-            local header = terms:read("*l") or ""
-            for prefix, pos in header:gmatch("([2-9]+)=(%d+)") do
-                offsets[prefix] = #header + 1 + tonumber(pos)
+-- Only immutable public data may survive a composition. Offsets are
+-- UTF-8 bytes relative to the header end. Older indexes have digits only.
+local offsets, terms, bucket, block, contexts
+local function openTerms()
+    if offsets then return end
+    offsets = {}
+    terms = io.open(rime_api.get_shared_data_dir() .. "/nine_key_terms.tsv", "rb")
+    if terms then
+        local header = terms:read("*l") or ""
+        for prefix, pos in header:gmatch("([^\t=]+)=(%d+)") do
+            -- Leave the thousands of context offsets in the header.
+            if prefix:sub(1,1) == "~" then
+                contexts = header
+                break
             end
+            offsets[prefix] = #header + 1 + tonumber(pos)
         end
     end
+end
+
+local function technical(code)
+    openTerms()
     local prefix = code:sub(1,3)
     local pos = offsets[prefix]
     if not pos then return end
@@ -271,8 +279,7 @@ function M.func(input,env)
     end
     for i=next_item,#extra do yield(extra[i].item) end
 end
--- Keep the primary search and its first result intact. Run the wider
--- search only for a whole numeric sentence with a complete reading.
+-- Run the wider search only for a whole numeric sentence with a complete reading.
 -- Pass genuine Rime sentences through simplification and the normal menu
 -- so the primary translator can learn a confirmed selection on replay.
 M.more = {}
@@ -294,19 +301,112 @@ local function sentences(env, code, first)
     return candidates
 end
 
+-- Wanxiang triples consist exclusively of three-byte Han characters.
+-- Keep at most 64 public rows, never input strings or user entries.
+local rows, order, nextRow = {}, {}, 1
+local function contextRow(head)
+    if rows[head] then return rows[head] end
+    local _, last = contexts:find(head .. "=", 1, true)
+    if not last then return false end
+    local offset, stop = contexts:match("^(%d+)()", last+1)
+    local following = contexts:match("^\t~...=(%d+)", stop)
+    if not terms:seek("set", #contexts + 1 + tonumber(offset)) then return nil end
+    -- Read the complete bucket in one call. Bound the request even if
+    -- the directory was damaged. The final bucket has no successor.
+    local size = following and tonumber(following) - tonumber(offset) - 1
+    if size and (size < 13 or size > 1024*1024) then return nil end
+    local row = terms:read(size or "*l")
+    if not row or (size and #row ~= size) or row:sub(1,6) ~= head.."= " or
+       (#row-6) % 7 ~= 0 then return nil end
+    if order[nextRow] then rows[order[nextRow]] = nil end
+    rows[head], order[nextRow] = row, head
+    nextRow = nextRow % 64 + 1
+    return row
+end
+
+-- Each sorted suffix has six UTF-8 bytes and a space. Big-endian
+-- comparison preserves ordinal Han order regardless of process locale.
+local function containsPair(row, text, pos)
+    local key = string.unpack(">I6", text, pos)
+    local low, high = 0, (#row-6)//7 - 1
+    while low <= high do
+        local mid = (low + high)//2
+        local value = string.unpack(">I6", row, 7+7*mid)
+        if value == key then return true end
+        if value < key then low = mid+1 else high = mid-1 end
+    end
+    return false
+end
+
+local function coverage(text)
+    local hits = 0
+    for i = 1, #text-8, 3 do
+        local row = contextRow("~" .. text:sub(i,i+2))
+        if row == nil then return nil end
+        if row and containsPair(row, text, i+3) then hits = hits + 1 end
+    end
+    return hits
+end
+
+local function unlearned(cand)
+    local sentence = cand:to_sentence()
+    if not sentence or #cand.text ~= 3 * utf8.len(cand.text) then return end
+    local parts = sentence.entrys
+    for _,part in ipairs(parts) do
+        if part.commit_count > 0 then return end
+    end
+    return sentence.weight, #parts
+end
+
+local function betterSentence(first, more)
+    openTerms()
+    if not contexts then return end
+    local primary, count = unlearned(first)
+    if not primary then return end
+    local support = coverage(first.text)
+    if not support then return end
+    local winner, best = nil, 0
+    for i,cand in ipairs(more) do
+        local alt, size = unlearned(cand)
+        if alt then
+            local gain = alt - primary
+            local shorter = (#first.text - #cand.text) / 3
+            if shorter == 0 then
+                -- Compare overlapping contexts only across comparable parses.
+                if support == 0 or count == size then
+                    local hits = coverage(cand.text)
+                    if not hits then return end
+                    gain = gain + math.min(2, hits - support)
+                end
+            else
+                -- A full T9 code can split a single syllable into several.
+                gain = gain + 2 * math.min(2, shorter)
+            end
+            if gain > best then winner, best = i, gain end
+        end
+    end
+    return winner
+end
+
 function M.more.func(input, env)
     local first = true
     for cand in input:iter() do
-        yield(cand)
+        local more
         if first and cand.type == "sentence" and cand.start == 0 then
             local code = env.engine.context.input
             -- Require an exact reading, independent of the replay's learn flag.
             if #code >= 6 and cand._end == #code and code:match("^[2-9]+$") and digits(cand.comment) == code then
-                local ok, more = pcall(sentences, env, code, cand)
-                if ok and more then
-                    for _, alt in ipairs(more) do yield(alt) end
-                end
+                local ok, list = pcall(sentences, env, code, cand)
+                if ok then more = list end
             end
+        end
+        if more and #more > 0 then
+            local ok, index = pcall(betterSentence, cand, more)
+            if ok and index then yield(table.remove(more, index)) end
+        end
+        yield(cand)
+        if more then
+            for _,alt in ipairs(more) do yield(alt) end
         end
         first = false
     end
