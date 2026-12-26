@@ -46,7 +46,8 @@ def controls(run, work):
             entry = '    - "lua_filter@*nine_key"\n'
             if text.count(entry) != 1:
                 raise ValueError("Expected one nine_key filter in the prepared schema")
-            schema.write_text(text.replace(entry, ""), encoding="utf-8")
+            extra = '    - "lua_filter@*nine_key*more"\n'
+            schema.write_text(text.replace(entry, "").replace(extra, ""), encoding="utf-8")
         else:
             shutil.copytree(run / "shared/lua", root / "shared/lua")
         result[name] = root

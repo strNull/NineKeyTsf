@@ -271,4 +271,49 @@ function M.func(input,env)
     end
     for i=next_item,#extra do yield(extra[i].item) end
 end
+-- Keep the primary search and its first result intact. Run the wider
+-- search only for a whole numeric sentence with a complete reading.
+-- Pass genuine Rime sentences through simplification and the normal menu
+-- so the primary translator can learn a confirmed selection on replay.
+M.more = {}
+
+local function sentences(env, code, first)
+    if not env.more then
+        if env.engine.schema.config:get_bool("nine_key_more/enable_user_dict") ~= false then return end
+        env.more = Component.Translator(env.engine, "nine_key_more", "script_translator")
+    end
+    local result = env.more:query(code, env.engine.context.composition:back())
+    if not result then return end
+    local candidates = {}
+    for alt in result:iter() do
+        if alt.type ~= "sentence" then break end
+        if alt.start == 0 and alt._end == #code and alt.text ~= first.text and digits(alt.comment) == code then
+            candidates[#candidates+1] = alt
+        end
+    end
+    return candidates
+end
+
+function M.more.func(input, env)
+    local first = true
+    for cand in input:iter() do
+        yield(cand)
+        if first and cand.type == "sentence" and cand.start == 0 then
+            local code = env.engine.context.input
+            -- Require an exact reading, independent of the replay's learn flag.
+            if #code >= 6 and cand._end == #code and code:match("^[2-9]+$") and digits(cand.comment) == code then
+                local ok, more = pcall(sentences, env, code, cand)
+                if ok and more then
+                    for _, alt in ipairs(more) do yield(alt) end
+                end
+            end
+        end
+        first = false
+    end
+end
+
+function M.more.fini(env)
+    env.more = nil
+end
+
 return M

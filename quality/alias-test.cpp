@@ -26,13 +26,13 @@ bool type(RimeEngine& engine, const char* code) {
     return !page.items.empty() && !page.page && !page.highlighted;
 }
 
-bool commitFirst(RimeEngine& engine, const wchar_t* expected, const std::wstring& action) {
+bool commitAt(RimeEngine& engine, const wchar_t* expected, const std::wstring& action, size_t index = 0) {
     const auto before = menu(engine);
-    CHECK(!before.items.empty() && before.items.front() == expected);
+    CHECK(index < before.items.size() && before.items[index] == expected);
     size_t writes = 0;
     std::wstring actual;
     bool reentered = false;
-    const bool ok = engine.Confirm(0, action != L"private", [&](const std::wstring& text) {
+    const bool ok = engine.Confirm(index, action != L"private", [&](const std::wstring& text) {
         ++writes;
         actual = text;
         if (action == L"interrupt") reentered = type(engine, "64");
@@ -92,13 +92,45 @@ bool verifyReading(RimeEngine& engine, const wchar_t* expected) {
     CHECK(!preview.items.empty());
     for (const auto& item : preview.items) CHECK(item != word && item != custom);
     engine.CancelReadingPreview();
-    CHECK(commitFirst(engine, expected, L"private"));
+    CHECK(commitAt(engine, expected, L"private"));
     CHECK(type(engine, shortcuts[0]) && engine.ConstrainReading(reading));
     CHECK(menu(engine).items == preview.items);
     return true;
 }
 
+// This sentence was absent from the first 64 items on Beta.4. Its spelling
+// must survive the application's private replay and the next process.
+bool supplement(RimeEngine& engine, const std::wstring& action) {
+    const wchar_t target[] = L"线程隔离";
+    const char* codes[] = {"9426243644354", "9245", "94262436445"};
+    if (action == L"learned") {
+        for (auto code : codes) {
+            CHECK(type(engine, code));
+            CHECK(commitAt(engine, target, L"private"));
+        }
+        return true;
+    }
+    CHECK(type(engine, codes[0]));
+    const auto page = menu(engine);
+    const auto it = std::find(page.items.begin(), page.items.end(), target);
+    CHECK(it != page.items.end() && it != page.items.begin());
+    CHECK(std::count(page.items.begin(), page.items.end(), target) == 1);
+    if (action == L"cold") {
+        for (size_t i = 1; i < ARRAYSIZE(codes); ++i) {
+            CHECK(type(engine, codes[i]));
+            CHECK(menu(engine).items.front() != target);
+        }
+        return true;
+    }
+    CHECK(action == L"reject" || action == L"private" || action == L"interrupt" || action == L"train");
+    const size_t index = it - page.items.begin();
+    engine.Highlight(index);
+    CHECK(menu(engine).highlighted == index);
+    return commitAt(engine, target, action, index);
+}
+
 bool test(RimeEngine& engine, const std::wstring& action) {
+    if (action.find(L"supplement_") == 0) return supplement(engine, action.substr(11));
     if (action == L"cold") return verifyShortcuts(engine, false);
     if (action == L"learned") {
         CHECK(verifyShortcuts(engine, true));
@@ -143,7 +175,7 @@ bool test(RimeEngine& engine, const std::wstring& action) {
     }
     if (action == L"corrected") {
         CHECK(type(engine, shortcuts[0]));
-        CHECK(commitFirst(engine, sameCodeWord, L"private"));
+        CHECK(commitAt(engine, sameCodeWord, L"private"));
         // A correction is local to the competing code.
         return verifyShortcuts(engine,true);
     }
@@ -152,7 +184,7 @@ bool test(RimeEngine& engine, const std::wstring& action) {
     CHECK(verifyShortcuts(engine, false));
     for (int i = 0; i < 3; ++i) {
         CHECK(type(engine, full));
-        CHECK(commitFirst(engine, word, action));
+        CHECK(commitAt(engine, word, action));
     }
     // Check for transient leakage as well as persistent changes after restart.
     return action == L"train" || verifyShortcuts(engine, false);

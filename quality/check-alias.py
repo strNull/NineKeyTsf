@@ -2,16 +2,18 @@ r"""Offline regression test, run with disposable profiles only.
 
 Build from an x64 MSVC developer prompt in a scratch directory:
   cl /nologo /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX /I SRC /I RIME_INCLUDE QUALITY\alias-test.cpp SRC\rime_engine.cpp /link user32.lib
-  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3]
+  python QUALITY\check-alias.py alias-test.exe RUN NEW_WORK [--baseline | --beta3 | --supplement]
 
 RUN is an isolated prepared runtime as in run-paired.py. Use --baseline only
 for beta.1, where all three short forms remain off the first page even after
 successful full spelling commits. Use --beta3 for the pre-guard behavior.
+Use --supplement to also verify Beta.5 sentence selection across processes.
 This fixture is not an accuracy corpus.
 """
 import argparse
 import os
 from pathlib import Path
+import re
 import subprocess
 
 
@@ -22,6 +24,7 @@ def main():
     versions = parser.add_mutually_exclusive_group()
     versions.add_argument("--baseline", action="store_true")
     versions.add_argument("--beta3", action="store_true")
+    versions.add_argument("--supplement", action="store_true")
     args = parser.parse_args()
     exe, run, work = (p.resolve() for p in (args.exe, args.run, args.work))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -34,6 +37,11 @@ def main():
         parser.error("Work must be a new directory separate from the prepared build")
     if not all(p.is_file() for p in (exe, run / "rime.dll", run / "user/build/nine_key_probe.schema.yaml")):
         parser.error("Missing worker or prepared runtime")
+    if args.supplement:
+        schema = (run / "user/build/nine_key_probe.schema.yaml").read_text(encoding="utf-8-sig")
+        section = re.search(r"(?m)^nine_key_more:\n((?:  [^\n]+(?:\n|$))+)", schema)
+        if not section or re.findall(r"(?m)^  enable_user_dict: (.+)$", section[1]) != ["false"]:
+            parser.error("Expected a read-only nine_key_more in the compiled schema")
     work.mkdir(parents=True)
 
     def invoke(folder, action):
@@ -42,6 +50,13 @@ def main():
             subprocess.run([exe, run, action], cwd=folder, check=True, stderr=log, timeout=90)
 
     for action in ("reject", "private", "interrupt", "train"):
+        if args.supplement:
+            extra = work / ("supplement_" + action)
+            (extra / "profile").mkdir(parents=True)
+            invoke(extra, extra.name)
+            invoke(extra, "supplement_learned" if action == "train" else "supplement_cold")
+            if (extra / "profile/nine_key_more.userdb").exists():
+                raise RuntimeError("The supplementary translator created a user database")
         folder = work / action
         profile = folder / "profile"
         profile.mkdir(parents=True)
