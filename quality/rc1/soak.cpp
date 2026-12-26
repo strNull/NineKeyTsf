@@ -18,6 +18,7 @@ struct Replay {
     RimeEngine engine;
     Clock::time_point start;
     size_t iteration = 0, row = 0;
+    bool learnVisible = false;
     bool sample() const;
     bool run(const Case& item);
 };
@@ -44,10 +45,26 @@ bool Replay::sample() const {
     return fflush(stdout) == 0;
 }
 
+// Use only for the dedicated learning workload. Thread accounting is coarse
+// on Windows, so interpret differences only over many slow keys.
+bool threadTime(ULONGLONG& ticks) {
+    FILETIME created{}, exited{}, kernel{}, user{};
+    CHECK(GetThreadTimes(GetCurrentThread(), &created, &exited, &kernel, &user));
+    const auto value = [](FILETIME t) {
+        return (static_cast<ULONGLONG>(t.dwHighDateTime) << 32) | t.dwLowDateTime;
+    };
+    ticks = value(kernel) + value(user);
+    return true;
+}
+
 bool Replay::run(const Case& item) {
     Candidates page;
-    const auto mode = iteration % 13;
+    // Separate workload for users who normally confirm with learning enabled.
+    // Do not train the wrong word on a menu miss or invent a successful choice.
+    const auto mode = learnVisible ? 0 : iteration % 13;
     for (size_t i = 0; i < item.digits.size(); ++i) {
+        ULONGLONG cpuStart{}, cpuEnd{};
+        if (!i && learnVisible) CHECK(threadTime(cpuStart));
         const auto before = Clock::now();
         CHECK(engine.Key(item.digits[i]));
         const auto keyed = Clock::now();
@@ -55,6 +72,11 @@ bool Replay::run(const Case& item) {
         const auto listed = Clock::now();
         if (!page.items.empty() || !page.initialLetters.empty()) engine.LoadReadings(false);
         const auto done = Clock::now();
+        if (!i && learnVisible && us(before, done) >= 100000) {
+            CHECK(threadTime(cpuEnd) && cpuEnd >= cpuStart);
+            fprintf(stderr, "soak_slow_first\t%zu\t%lld\t%llu\n", iteration,
+                    us(before, done), (cpuEnd - cpuStart) / 10);
+        }
         CHECK(page.codeCount == i + 1 && !page.page && !page.highlighted);
         printf("digit\t%zu\t%zu\t%zu\t%lld\t%lld\t%lld\n", iteration, row, i + 1,
                us(before, keyed), us(keyed, listed), us(listed, done));
@@ -155,7 +177,7 @@ bool recovery(const wchar_t* root, const std::wstring& work, const wchar_t* acti
     return true;
 }
 
-bool exercise(const wchar_t* root, const std::wstring& profile, int seconds) {
+bool exercise(const wchar_t* root, const std::wstring& profile, int seconds, bool learnVisible) {
     CHECK(CreateDirectoryW(profile.c_str(), nullptr));
     std::vector<Case> cases;
     wchar_t line[256]{};
@@ -170,6 +192,7 @@ bool exercise(const wchar_t* root, const std::wstring& profile, int seconds) {
     CHECK(!ferror(input) && cases.size() == 224);
     fclose(input);
     Replay replay;
+    replay.learnVisible = learnVisible;
     CHECK(replay.engine.StartPrepared(root, profile, true));
     replay.start = Clock::now();
     CHECK(replay.sample());
@@ -189,7 +212,8 @@ bool exercise(const wchar_t* root, const std::wstring& profile, int seconds) {
 }
 
 int wmain(int argc, wchar_t** argv) {
-    if (argc != 3) return 2;
+    const bool learnVisible = argc == 4 && !wcscmp(argv[3], L"--learn-visible");
+    if (argc != 3 && !learnVisible) return 2;
     wchar_t cwd[MAX_PATH]{};
     const auto n = GetCurrentDirectoryW(ARRAYSIZE(cwd), cwd);
     if (!n || n >= ARRAYSIZE(cwd)) return 2;
@@ -197,5 +221,5 @@ int wmain(int argc, wchar_t** argv) {
         return recovery(argv[1], cwd, argv[2]) ? 0 : 1;
     const int seconds = _wtoi(argv[2]);
     if (seconds < 1 || seconds > 86400) return 2;
-    return exercise(argv[1], std::wstring(cwd) + L"\\profile", seconds) ? 0 : 1;
+    return exercise(argv[1], std::wstring(cwd) + L"\\profile", seconds, learnVisible) ? 0 : 1;
 }

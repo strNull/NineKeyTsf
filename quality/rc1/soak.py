@@ -128,7 +128,11 @@ def main():
     for field in ("work", "--exe", "--run"):
         parser.add_argument(field, type=lambda s: Path(s).resolve())
     parser.add_argument("--seconds", type=int, default=620)
+    parser.add_argument("--learn-visible", action="store_true",
+                        help="Always select and learn visible targets, cancel misses, skip fault injection")
     a = parser.parse_args()
+    if a.learn_visible and not a.exe:
+        parser.error("--learn-visible requires a new run with --exe and --run")
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
         if key in os.environ:
             for name in ("NineKeyTsf", "NineKeyTsfBeta"):
@@ -145,7 +149,8 @@ def main():
         restart(a.exe, a.run, a.work)
         (a.work / "queries.tsv").write_text("".join(f"{q.code}\t{q.target}\n" for q in cases), encoding="utf8")
         with (a.work / "trace.tsv").open("xb") as trace, (a.work / "rime.log").open("xb") as log:
-            subprocess.run([a.exe, a.run, str(a.seconds)], cwd=a.work, stdout=trace,
+            options = ["--learn-visible"] if a.learn_visible else []
+            subprocess.run([a.exe, a.run, str(a.seconds), *options], cwd=a.work, stdout=trace,
                            stderr=log, timeout=a.seconds + 60, check=True)
     report(a.work, cases)
 
