@@ -1,0 +1,120 @@
+daily	mai shuang	买双	xie	鞋
+daily	jia dian	加点	yan	盐
+daily	guan shang	关上	men	门
+daily	tian qi	天气	re	热
+daily	ling qu	领取	kuai di	快递
+daily	an shi	按时	chi yao	吃药
+daily	shou shu	手术	cheng gong	成功
+daily	bao hu	保护	yin si	隐私
+daily	di tie	地铁	huan cheng	换乘
+daily	ti qian	提前	yu yue	预约
+daily	gao su	高速	gong lu	公路
+daily	jiao tong	交通	shi gu	事故
+daily	fei ji	飞机	qi fei	起飞
+daily	tiao zheng	调整	zuo xi	作息
+daily	bao zheng	保证	shui mian	睡眠
+daily	bao chi	保持	an jing	安静
+daily	xin qing	心情	yu kuai	愉快
+daily	shen ti	身体	jian kang	健康
+daily	zhu yi	注意	an quan	安全
+daily	shang men	上门	wei xiu	维修
+daily	zhi fu	支付	fang zu	房租
+daily	fu jin	附近	gong yuan	公园
+daily	zhou mo	周末	chu you	出游
+daily	zhou bian	周边	mei shi	美食
+daily	huang gua	黄瓜	chao dan	炒蛋
+daily	wan fan	晚饭	chi sha	吃啥
+daily	chi wan	吃完	zao fan	早饭
+daily	duo fang	多放	xiang cai	香菜
+daily	lai bei	来杯	ka fei	咖啡
+daily	shun lu	顺路	jie ni	接你
+daily	shou shi	收拾	xing li	行李
+daily	zhun bei	准备	chu fa	出发
+daily	lv you	旅游	gong lve	攻略
+daily	jie ri	节日	li wu	礼物
+daily	jia ting	家庭	ju can	聚餐
+daily	cuo guo	错过	mo ban che	末班车
+daily	ni shuo de	你说得	hen dui	很对
+daily	bao ming	报名	can jia	参加
+daily	jia ru	加入	qiu dui	球队
+daily	ti gao	提高	cheng ji	成绩
+daily	xue xiao	学校	fang jia	放假
+daily	hai zi	孩子	shang xue	上学
+daily	jie song	接送	xue sheng	学生
+daily	yu tian	雨天	lu hua	路滑
+daily	shou ji	手机	mei dian	没电
+daily	zhi de	值得	qi dai	期待
+daily	zhao ge	找个	li you	理由
+daily	bu yong	不用	dan xin	担心
+daily	huan ge	换个	di fang	地方
+daily	dai shang	带上	shen fen zheng	身份证
+daily	xin mai de	新买的	zi xing che	自行车
+daily	wan shang	晚上	kan dian ying	看电影
+daily	ma fan ni	麻烦你	bang ge mang	帮个忙
+daily	chu fang	厨房	xi wan chi	洗碗池
+daily	jin tian	今天	xing qi ji	星期几
+daily	xi yi ji	洗衣机	huai diao le	坏掉了
+daily	zhu da jia	祝大家	xin nian kuai le	新年快乐
+daily	qing da jia	请大家	duo duo guan zhao	多多关照
+daily	xi wang ni	希望你	zao ri kang fu	早日康复
+daily	zhe ge	这个	you dian yi si	有点意思
+tech	shu ru	输入	fa	法
+tech	fan hui	返回	ma	码
+tech	pei zhi	配置	xiang	项
+tech	kong zhi	控制	tai	台
+tech	chuang jian	创建	xiang mu	项目
+tech	qi dong	启动	fu wu	服务
+tech	ben di	本地	huan cun	缓存
+tech	shua xin	刷新	ye mian	页面
+tech	zhi xing	执行	ming ling	命令
+tech	jian cha	检查	geng xin	更新
+tech	gai bian	改变	shun xu	顺序
+tech	an zhuang	安装	qu dong	驱动
+tech	zeng jia	增加	gong neng	功能
+tech	cha zhao	查找	lu jing	路径
+tech	xiu fu	修复	wen ti	问题
+tech	dao ru	导入	shu ju	数据
+tech	guan bi	关闭	jin du tiao	进度条
+tech	bao cun	保存	wen jian	文件
+tech	he bing	合并	qing qiu	请求
+tech	hou tai	后台	yun xing	运行
+tech	shi fang	释放	nei cun	内存
+tech	she zhi	设置	quan xian	权限
+tech	da kai	打开	zhong duan	终端
+tech	chong zhi	重置	mi ma	密码
+tech	jie kou	接口	wen dang	文档
+tech	tian jia	添加	cheng yuan	成员
+tech	zhu ce	注册	zhang hao	账号
+tech	shang chuan	上传	tu pian	图片
+tech	bian ji	编辑	mu ban	模板
+tech	shan chu	删除	mu lu	目录
+tech	xiu zheng	修正	pian cha	偏差
+tech	wang luo	网络	yan chi	延迟
+tech	ban ben	版本	guan li	管理
+tech	zi yuan	资源	fen pei	分配
+tech	xing neng	性能	fen xi	分析
+tech	dai ma	代码	shen cha	审查
+tech	ce shi	测试	bao gao	报告
+tech	sheng chan	生产	huan jing	环境
+tech	xi tong	系统	jia gou	架构
+tech	zhu ji	主机	di zhi	地址
+tech	ji qun	集群	bu shu	部署
+tech	cun chu	存储	guo cheng	过程
+tech	xu ni	虚拟	she bei	设备
+tech	wen ben	文本	sou suo	搜索
+tech	jian pan	键盘	ying she	映射
+tech	ren wu	任务	dui lie	队列
+tech	li xian	离线	mo shi	模式
+tech	shi shi	实时	yu lan	预览
+tech	jing tai	静态	zi yuan	资源
+tech	zi ding yi	自定义	kuai jie jian	快捷键
+tech	qie huan	切换	shu ru yuan	输入源
+tech	mo ren	默认	liu lan qi	浏览器
+tech	dang qian	当前	gong zuo qu	工作区
+tech	xin de	新的	jie jue fang an	解决方案
+tech	she zhi wei	设置为	zhi du mo shi	只读模式
+tech	nei zhi	内置	bian ji qi	编辑器
+tech	chong jian	重建	suo yin ku	索引库
+tech	qi yong	启用	zi dong bao cun	自动保存
+tech	da kai le	打开了	tiao shi qi	调试器
+tech	zhi ding	指定	shu chu lu jing	输出路径

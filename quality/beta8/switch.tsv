@@ -1,0 +1,120 @@
+daily	niu nai	牛奶	mian bao	面包
+daily	shu cai	蔬菜	shui guo	水果
+daily	xi yi fen	洗衣粉	ya gao	牙膏
+daily	mao jin	毛巾	tuo xie	拖鞋
+daily	mao zi	帽子	shou tao	手套
+daily	xian jin	现金	hu zhao	护照
+daily	yi fu	衣服	chong dian qi	充电器
+daily	mi fan	米饭	ji dan	鸡蛋
+daily	sha fa	沙发	shu zhuo	书桌
+daily	yi gui	衣柜	bing xiang	冰箱
+daily	kou zhao	口罩	zhi jin	纸巾
+daily	dou fu	豆腐	qing cai	青菜
+daily	ji piao	机票	zhu su	住宿
+daily	fang zu	房租	shui dian fei	水电费
+daily	pao bu	跑步	you yong	游泳
+daily	hua yuan	花园	yang tai	阳台
+daily	jiao dai	胶带	jian dao	剪刀
+daily	da mi	大米	you	油
+daily	huo guo	火锅	shao kao	烧烤
+daily	cao mei	草莓	pu tao	葡萄
+daily	shou dao	收到	jin wan	今晚
+daily	ming bai le	明白了	ming tian	明天
+daily	mei wen ti	没问题	zhou mo	周末
+daily	xia ci ba	下次吧	hai zi	孩子
+daily	bu yong le	不用了	che zi	车子
+daily	dao jia le	到家了	tian qi	天气
+daily	chi guo le	吃过了	kuai di	快递
+daily	ke yi le	可以了	wu fan	午饭
+daily	xian zhe yang	先这样	wan shang	晚上
+daily	cha bu duo	差不多	ma ma	妈妈
+daily	zhi dao le	知道了	shun bian	顺便
+daily	duo xie	多谢	dui le	对了
+daily	zai shuo ba	再说吧	ling wai	另外
+daily	mai hao le	买好了	zhong wu	中午
+daily	wo qu guo	我去过	zui jin	最近
+daily	lai de ji	来得及	ni	你
+daily	bu zhao ji	不着急	zan men	咱们
+daily	mei guan xi	没关系	qi shi	其实
+daily	fang hao le	放好了	dian hua	电话
+daily	mang wan le	忙完了	che piao	车票
+daily	fa ban	发版	wan fan	晚饭
+daily	jin du	进度	di tie	地铁
+daily	fu wu qi	服务器	ka fei	咖啡
+daily	yu suan	预算	jia qi	假期
+daily	kai hui	开会	jie hai zi	接孩子
+daily	xie dai ma	写代码	mai cai	买菜
+daily	ce shi wan	测试完	hang ban	航班
+daily	wen dang	文档	zao can	早餐
+daily	xiu hao le	修好了	zhou liu	周六
+daily	mi ma	密码	yao shi	钥匙
+daily	xin wen	新闻	bao dao	报到
+daily	yu wen	语文	lao shi	老实
+daily	wu li	物理	fan ying	反映
+daily	gong jiao	公交	che zhan	车展
+daily	bao chi	保持	ju li	举例
+daily	lie che	列车	shi ke	食客
+daily	shuo hua	说话	yu qi	逾期
+daily	fa biao	发表	yi jian	一件
+daily	di qu	地区	cha yi	茶艺
+daily	lin chuang	临床	shi yan	食盐
+tech	qian duan	前端	hou duan	后端
+tech	nei cun	内存	ying pan	硬盘
+tech	jian pan	键盘	shu biao	鼠标
+tech	zhang hao	账号	mi ma	密码
+tech	ming cheng	名称	bian hao	编号
+tech	zi ti	字体	zi hao	字号
+tech	wang luo	网络	cun chu	存储
+tech	ying jian	硬件	ruan jian	软件
+tech	du xie	读写	shan chu	删除
+tech	bei fen	备份	hui fu	恢复
+tech	an zhuang	安装	xie zai	卸载
+tech	quan xian	权限	jue se	角色
+tech	biao ti	标题	zheng wen	正文
+tech	shu ru	输入	shu chu	输出
+tech	duan kou	端口	yu ming	域名
+tech	tu pian	图片	yin pin	音频
+tech	zhu ce	注册	deng lu	登录
+tech	huan cun	缓存	dui lie	队列
+tech	gong yao	公钥	si yao	私钥
+tech	xian cheng	线程	xie cheng	协程
+tech	gai hao le	改好了	pei zhi	配置
+tech	yi he bing	已合并	ri zhi	日志
+tech	fa chu qu le	发出去了	you jian	邮件
+tech	yi jie jue	已解决	ke hu duan	客户端
+tech	bu yong gai	不用改	wen dang	文档
+tech	xian fang zhe	先放着	hou tai	后台
+tech	xian bu guan	先不管	cai dan	菜单
+tech	jiu zhe yang	就这样	an niu	按钮
+tech	que ren le	确认了	ban ben	版本
+tech	shao hou zai kan	稍后再看	ye mian	页面
+tech	hai mei hao	还没好	dai ma	代码
+tech	yi shang xian	已上线	xu qiu	需求
+tech	zuo wan le	做完了	ce shi	测试
+tech	bu ying xiang	不影响	xing neng	性能
+tech	yi hui gun	已回滚	jian kong	监控
+tech	tong guo le	通过了	da bao	打包
+tech	dou zheng chang	都正常	suo yin	索引
+tech	neng yun xing	能运行	mo kuai	模块
+tech	yi jing xiu fu	已经修复	xi tong	系统
+tech	xian rao guo	先绕过	shu ju	数据
+tech	chi fan	吃饭	bu shu	部署
+tech	mai dong xi	买东西	jiao ben	脚本
+tech	san bu	散步	xia zai	下载
+tech	hui jia	回家	wen jian jia	文件夹
+tech	bao xiao	报销	tiao shi	调试
+tech	kuai xia ban	快下班	nei he	内核
+tech	ji chang	机场	jin cheng chi	进程池
+tech	qing jia	请假	gou jian	构建
+tech	kuai xia yu	快下雨	liu lan qi	浏览器
+tech	mai piao	买票	ming ling hang	命令行
+tech	gong zuo	工作	jing du	精度
+tech	ren qing	人情	shi gu	事故
+tech	ke ting	客厅	dian shi	电势
+tech	hai xian	海鲜	shi chang	时长
+tech	dong wu	动物	shi jie	视界
+tech	qing zhu	庆祝	pai dui	排队
+tech	shou ji	收集	zheng ju	整句
+tech	ke neng	可能	she ji	设计
+tech	zhun shi	准时	chu fa	触发
+tech	jin kou	进口	shi pin	视频
