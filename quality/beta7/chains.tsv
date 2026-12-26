@@ -1,0 +1,5 @@
+set	mode	n	prev64	prev1	both1	both8	both64
+holdout	beta6	120	120	96	65	115	120
+holdout	beta7	120	120	96	75	115	120
+challenge	beta6	80	80	56	23	75	80
+challenge	beta7	80	80	56	35	75	80
