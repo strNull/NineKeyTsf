@@ -6,11 +6,13 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 [下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
+> **开发分支 · v2.2.0-beta.2 尚未发布。** 本分支试验离线专业词简码和个人缩写学习，键位不变。下方下载和截图对应已发布的版本。新功能的适用范围、首选命中率和延迟见 [Beta.2 对照记录](docs/BETA2.md)。
+
 **试打「你好」**　选中九键拼音，关掉 NumLock。右手依次按小键盘 `6 4 4 8 6`，看到「你好」高亮时按 `0`。下一句可以继续打拼音，也可以把手移回主键盘输入英文。
 
 ![全拼输入今天晚上回家吃饭吗，中文首选已高亮](docs/images/beta-dinner.png)
 
-*图中为「今天晚上回家吃饭吗」的实际候选。本文截图均来自本次 Beta 的 Windows 测试宿主、实际候选窗口和编辑控件，使用合成示例。词频和历史选择会影响顺序。*
+*图中为「今天晚上回家吃饭吗」的实际候选。本文截图均来自 Beta.1 的 Windows 测试宿主、实际候选窗口和编辑控件，使用合成示例。词频和历史选择会影响顺序。*
 
 ## 下载与安装
 
@@ -141,7 +143,7 @@ Start-Process .\run\NineKeyTsf.exe -ArgumentList '--prepared' -Wait -PassThru
 Start-Process .\run\NineKeyTsf.exe -ArgumentList '--replay' -Wait -PassThru
 ```
 
-构建产物位于 `run\`。回放需要可见的交互桌面。测试宿主会记录按键，请使用非私人文本。Beta 仅构建独立完整包，新增的引擎回归和语料验证命令见 [测试说明](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/quality/README.md)。
+构建产物位于 `run\`。回放需要可见的交互桌面。测试宿主会记录按键，请使用非私人文本。Beta 仅构建独立完整包，当前分支的引擎回归和语料验证命令见 [测试说明](quality/README.md)。
 
 </details>
 

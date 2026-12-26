@@ -1,6 +1,42 @@
 # 九键输入回归与质量评测
 
-## v2.2.0-beta.1 引擎回归
+## v2.2.0-beta.2 同词对照
+
+[实验记录](../docs/BETA2.md)和[分组数据](beta2-results.tsv)使用[独立留出集](beta2-holdout.md)。先在两个独立源码目录分别构建并运行下文的 `--deploy`。对照版可使用 `v2.2.0-beta.1`，本次使用的 `fba2bcf` 只有文档差异。两个版本都用本分支的 [paired.cpp](paired.cpp)，各自链接对应源码中的引擎，各自加载对应版本的资源。避免把新版引擎和旧版方案混搭。
+
+在本分支根目录的 x64 MSVC 开发者 PowerShell 里执行。将第一行换成实际对照源码目录，Python 3.12 只用标准库。
+
+```powershell
+$old = (Resolve-Path ..\NineKey-beta1).Path
+$new = (Resolve-Path .).Path
+$work = Join-Path $new ('build\paired-' + [guid]::NewGuid().ToString('N'))
+New-Item -ItemType Directory -Path $work -Force | Out-Null
+Push-Location $work
+try {
+    foreach ($version in 'old','new') {
+        $root = if ($version -eq 'old') { $old } else { $new }
+        & cl.exe /nologo /W4 /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX `
+            "/I$root\src" "/I$root\deps\rime\dist\include" "$new\quality\paired.cpp" `
+            "$root\src\rime_engine.cpp" /link user32.lib
+        if ($LASTEXITCODE) { throw 'Worker build failed' }
+        python -X utf8 "$new\quality\run-paired.py" .\paired.exe "$root\run" `
+            "$new\quality\beta2-holdout.tsv" $version --passes 1 3
+        if ($LASTEXITCODE) { throw 'Paired evaluation failed' }
+    }
+    & cl.exe /nologo /W4 /EHsc /O2 /utf-8 /DUNICODE /D_UNICODE /DNOMINMAX `
+        "/I$new\src" "/I$new\deps\rime\dist\include" "$new\quality\alias-test.cpp" `
+        "$new\src\rime_engine.cpp" /link user32.lib
+    if ($LASTEXITCODE) { throw 'Alias build failed' }
+    python -X utf8 "$new\quality\check-alias.py" .\alias-test.exe "$new\run" alias
+    if ($LASTEXITCODE) { throw 'Alias checks failed' }
+} finally { Pop-Location }
+```
+
+每个版本新建两个词库。首次使用一组，累计训练和训练后的测量共用另一组。每个阶段启动独立进程。训练按全拼在前 64 项中选择目标，测量只尝试首选确认，关闭学习。详情见 `details.tsv`，分组见 `summary.tsv`。训练行的 `confirmed` 是显式选词成功数，不能当首选数。测量行的 `confirmed` 才对应免导航确认。下文的额外按键只计首屏内命中。请勿提交工作目录、日志或词库。
+
+[简码回归](check-alias.py)用独立合成短语检查拒写、禁学、回调重入、重启持久化、候选去重、固定短语和指定拼音优先级。对照版可用旧源码编译同一个 [alias-test.cpp](alias-test.cpp)，运行时加 `--baseline`。
+
+## 引擎回归和 Beta.1 历史成绩
 
 按项目 README 准备依赖，在 x64 MSVC 开发者命令行中打开 PowerShell，进入仓库根目录。先构建并部署仓库内的测试资源，无需注册 TSF 或安装输入法。
 
