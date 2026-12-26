@@ -1,0 +1,165 @@
+tech	duan yan shi bai	断言失败
+tech	dan yuan ce shi kuang jia	单元测试框架
+tech	ce shi zhuang	测试桩
+tech	yun xing shi	运行时
+tech	fan xing can shu	泛型参数
+tech	jing tai fen xi	静态分析
+tech	han shu qian ming	函数签名
+tech	yu fa shu	语法树
+tech	bian liang zuo yong yu	变量作用域
+tech	yun suan fu chong zai	运算符重载
+tech	die dai qi	迭代器
+tech	chou xiang ji lei	抽象基类
+tech	ni ming han shu	匿名函数
+tech	lei xing tui duan	类型推断
+tech	yu fa tang	语法糖
+tech	wen jian miao shu fu	文件描述符
+tech	cao zuo xi tong nei he	操作系统内核
+tech	shou hu jin cheng	守护进程
+tech	ming ling hang	命令行
+tech	ye biao xiang	页表项
+tech	dong tai lian jie ku	动态链接库
+tech	xi tong diao yong	系统调用
+tech	dui nei cun	堆内存
+tech	nei cun sui pian	内存碎片
+tech	jin cheng chi	进程池
+tech	xin hao liang	信号量
+tech	shang xia wen qie huan	上下文切换
+tech	gua zai dian	挂载点
+tech	qi dong xiang	启动项
+tech	gong xiang ku	共享库
+tech	lian he suo yin	联合索引
+tech	shu ju ku lian jie chi	数据库连接池
+tech	man cha xun	慢查询
+tech	wai jian yue shu	外键约束
+tech	shu ju ku qian yi	数据库迁移
+tech	shu ju qing xi	数据清洗
+tech	du xie fen li	读写分离
+tech	ming zhong lv	命中率
+tech	xun lian ji	训练集
+tech	te zheng ti qu	特征提取
+tech	xue xi lv	学习率
+tech	sun shi han shu	损失函数
+tech	guo ni he	过拟合
+tech	ti du xia jiang	梯度下降
+tech	tui li su du	推理速度
+tech	wang luo chuan shu xie yi	网络传输协议
+tech	wang duan hua fen	网段划分
+tech	kua yu qing qiu	跨域请求
+tech	duan kou ying she	端口映射
+tech	lu you qi	路由器
+tech	duan dian xu chuan	断点续传
+tech	chuan shu ceng	传输层
+tech	xiao xi dai li	消息代理
+tech	fen bu shi suo	分布式锁
+tech	shi jian chuo	时间戳
+tech	jiao huan ji	交换机
+tech	ben di hui huan	本地回环
+tech	tong xin xie yi	通信协议
+tech	su lv xian zhi	速率限制
+tech	fu wu duan kou	服务端口
+tech	gu tai ying pan	固态硬盘
+tech	chuan xing tong xin jie kou	串行通信接口
+tech	nei cun tiao	内存条
+tech	san re pian	散热片
+tech	xian cun rong liang	显存容量
+tech	chu li qi jia gou	处理器架构
+tech	zhu ban jie kou	主板接口
+tech	dian yuan guan li	电源管理
+tech	ji cun qi zu	寄存器组
+tech	shi zhong zhou qi	时钟周期
+tech	zong xian dai kuan	总线带宽
+tech	shua xin lv	刷新率
+tech	ji cheng xian ka	集成显卡
+tech	mo shu zhuan huan qi	模数转换器
+tech	lv bo qi	滤波器
+tech	shu kong ji chuang	数控机床
+tech	sheng chan guo cheng kong zhi	生产过程控制
+tech	ji xie bi	机械臂
+tech	si fu dian ji	伺服电机
+tech	chuan dong xi tong	传动系统
+tech	bi huan kong zhi	闭环控制
+tech	kong zhi gui	控制柜
+tech	ji ting an niu	急停按钮
+tech	ding wei jing du	定位精度
+tech	ye ya beng	液压泵
+tech	biao mian cu cao du	表面粗糙度
+tech	re chu li	热处理
+tech	you xian yuan fen xi	有限元分析
+tech	kang la qiang du	抗拉强度
+tech	an quan xi shu	安全系数
+daily	ni xian mang	你先忙
+daily	wo ma shang jiu dao le	我马上就到了
+daily	ma shang hui lai	马上回来
+daily	shuo lai hua chang	说来话长
+daily	bie zhao ji	别着急
+daily	ting de jian ma	听得见吗
+daily	kan qing kuang ba	看情况吧
+daily	zhen mei xiang dao	真没想到
+daily	wo mei ting qing	我没听清
+daily	deng hui er zai shuo	等会儿再说
+daily	wo lai chu li	我来处理
+daily	hui tou zai liao	回头再聊
+daily	bu tai fang bian	不太方便
+daily	ni shuo de dui	你说得对
+daily	wo gang kan dao	我刚看到
+daily	ke yi kai fa piao ma	可以开发票吗
+daily	huan cheng tong dao	换乘通道
+daily	xing li xiang	行李箱
+daily	chu fa shi jian	出发时间
+daily	da che ruan jian	打车软件
+daily	ting che fei	停车费
+daily	kao chuang de wei zhi	靠窗的位置
+daily	dian zi fa piao	电子发票
+daily	tui huo di zhi	退货地址
+daily	pei song shi jian	配送时间
+daily	wu tang yin liao	无糖饮料
+daily	da bao dai zou	打包带走
+daily	sao ma fu kuan	扫码付款
+daily	wai mai dao le	外卖到了
+daily	zhou mo yu kuai	周末愉快
+daily	chong dian bao	充电宝
+daily	ni ba chuang hu guan shang	你把窗户关上
+daily	xi yi ye	洗衣液
+daily	wei sheng zhi	卫生纸
+daily	yao shi chuan	钥匙串
+daily	ke ting de deng	客厅的灯
+daily	tian qi yu bao	天气预报
+daily	dai ba san	带把伞
+daily	xia lou na kuai di	下楼拿快递
+daily	zao dian hui jia	早点回家
+daily	wan shang chi shen me	晚上吃什么
+daily	mai dian shui guo	买点水果
+daily	wang dai yao shi le	忘带钥匙了
+daily	jin tian jiang wen	今天降温
+daily	yu yue gua hao	预约挂号
+sentence	deng yu xiao yi dian wo men zai zou ba	等雨小一点我们再走吧
+sentence	xiang chi shen me wo shun lu mai hui lai	想吃什么我顺路买回来
+sentence	ni chu men de shi hou ji de guan deng	你出门的时候记得关灯
+sentence	men kou na ge kuai di shi ni de ma	门口那个快递是你的吗
+sentence	ming tian zao shang wo song hai zi qu xue xiao	明天早上我送孩子去学校
+sentence	zuo tian wan shang shou ji mei dian le	昨天晚上手机没电了
+sentence	wo men hai shi zuo di tie guo qu ba	我们还是坐地铁过去吧
+sentence	wo ba di zhi fa dao qun li le	我把地址发到群里了
+sentence	zhe jia dian zhou yi hao xiang bu kai men	这家店周一好像不开门
+sentence	bing xiang li hai you ji ge ji dan	冰箱里还有几个鸡蛋
+sentence	xia wu de hui gai dao san dian ban le	下午的会改到三点半了
+sentence	xian ba shang zhou de wen ti zheng li yi xia	先把上周的问题整理一下
+sentence	zhe fen bao jia hai xu yao zai que ren ma	这份报价还需要再确认吗
+sentence	wo gang cai ba fu jian fa cuo le	我刚才把附件发错了
+sentence	deng ke hu hui fu yi hou zai jue ding	等客户回复以后再决定
+sentence	ming tian neng bu neng ti qian jiao yi ban	明天能不能提前交一版
+sentence	zhe zhang biao li de shu zi dui bu shang	这张表里的数字对不上
+sentence	ma fan bang wo kan yi xia zhe fen wen dang	麻烦帮我看一下这份文档
+sentence	wo men xian tao lun di er ge fang an	我们先讨论第二个方案
+sentence	hai you shui mei you shou dao tong zhi	还有谁没有收到通知
+sentence	zhe ge wen ti zhi zai ben di chu xian	这个问题只在本地出现
+sentence	wo ba mo ren zhi gai hui qu le	我把默认值改回去了
+sentence	zhe liang ge zi duan ke yi he bing ma	这两个字段可以合并吗
+sentence	mei ci chong qi dou yao chong xin deng lu	每次重启都要重新登录
+sentence	xian zai hai bu neng zhi jie shang xian	现在还不能直接上线
+sentence	ba jiu ban ben liu zhe fang bian hui tui	把旧版本留着方便回退
+sentence	deng ce shi pao wan zai ti jiao dai ma	等测试跑完再提交代码
+sentence	wei shen me zhi you di yi tiao ji lu sheng xiao	为什么只有第一条记录生效
+sentence	ni neng fu xian gang cai na ge cuo wu ma	你能复现刚才那个错误吗
+sentence	wo xian que ren yi xia jie kou fan hui zhi	我先确认一下接口返回值
