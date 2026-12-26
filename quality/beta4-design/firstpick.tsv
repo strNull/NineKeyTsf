@@ -1,0 +1,9 @@
+variant	round	mode	n	one_shot	top8	gain1_vs_cold	loss1_vs_cold	navigation
+A	1	mixed	108	31	31	14	0	0
+A	1	full	108	89	90	1	0	1
+A	2	mixed	108	31	31	14	0	0
+A	2	full	108	89	90	1	0	1
+G	1	mixed	108	38	38	21	0	0
+G	1	full	108	89	90	1	0	1
+G	2	mixed	108	38	38	21	0	0
+G	2	full	108	89	90	1	0	1

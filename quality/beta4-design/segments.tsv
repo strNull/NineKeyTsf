@@ -1,0 +1,16 @@
+mode	group	n	top1	top8	top64	top256	extra_us_p50	extra_us_p95
+keys	daily	72	57	57	57	57	NA	NA
+keys	tech	36	31	33	33	33	NA	NA
+keys	sentence	12	4	4	4	4	NA	NA
+boundary	daily	72	57	57	57	57	NA	NA
+boundary	tech	36	31	33	33	33	NA	NA
+boundary	sentence	12	4	4	4	4	NA	NA
+exact	daily	72	71	71	71	71	NA	NA
+exact	tech	36	33	35	35	35	NA	NA
+exact	sentence	12	6	6	6	6	NA	NA
+suffix	daily	72	57	59	59	59	1876	7198
+merged	daily	72	57	64	65	65	2703	7751
+suffix	tech	36	31	33	33	33	2060	5213
+merged	tech	36	31	35	35	35	3012	7280
+suffix	sentence	12	4	4	4	4	11952	20357
+merged	sentence	12	4	5	6	6	14820	23654

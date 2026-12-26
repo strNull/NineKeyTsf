@@ -1,0 +1,120 @@
+daily	bao wen bei	保温杯
+daily	qu kuan ji	取款机
+daily	jiu gong ge	九宫格
+daily	ling qian dai	零钱袋
+daily	dian fan guo	电饭锅
+daily	zhi ban shi	值班室
+daily	huan cheng zhan	换乘站
+daily	fang shai yi	防晒衣
+daily	gai tian ba	改天吧
+daily	kan yi yan	看一眼
+daily	ting de jian	听得见
+daily	xian bie gua	先别挂
+daily	shei mai dan	谁买单
+daily	wo lai na	我来拿
+daily	deng dian ti	等电梯
+daily	qing ge jia	请个假
+daily	du che le	堵车了
+daily	bao ge ming	报个名
+daily	shun lu dai shang	顺路带上
+daily	gao feng shi duan	高峰时段
+daily	wei xin zhuan zhang	微信转账
+daily	qu jian ma ne	取件码呢
+daily	deng hui zai shuo	等会再说
+daily	kai ge fa piao	开个发票
+daily	chi dian shen me	吃点什么
+daily	lin shi you shi	临时有事
+daily	sou bu dao le	搜不到了
+daily	bian zou bian liao	边走边聊
+daily	duo shao he shi	多少合适
+daily	dian ti wei xiu	电梯维修
+daily	wan dian xia ban	晚点下班
+daily	jiao tong bu tie	交通补贴
+daily	wen jian jia li	文件夹里
+daily	zhao pian yuan tu	照片原图
+daily	fu jin yao dian	附近药店
+daily	chong xin pai dui	重新排队
+daily	xing qi ji fang jia	星期几放假
+daily	wo qu mai dian cai	我去买点菜
+daily	shi jian gan de shang	时间赶得上
+daily	jiu zai lou xia deng	就在楼下等
+daily	ni zai na yi ceng	你在哪一层
+daily	wai mai fang men kou	外卖放门口
+daily	ba ding wei fa wo	把定位发我
+daily	ma fan rang yi xia	麻烦让一下
+daily	chao shi da zhe ma	超市打折吗
+daily	hai sheng ji zhang piao	还剩几张票
+daily	mei dai shen fen zheng	没带身份证
+daily	shen qing jia ban fei	申请加班费
+daily	zhou wu qian jiao gao	周五前交稿
+daily	ban gong shi dian hua	办公室电话
+daily	ke yi huan huo ma	可以换货吗
+daily	bang wo qian ge zi	帮我签个字
+daily	bian li dian guan le	便利店关了
+daily	tai yang chu lai le	太阳出来了
+daily	mai wan dong xi jiu zou	买完东西就走
+daily	bie wang le dai yu san	别忘了带雨伞
+daily	tu pian you dian mo hu	图片有点模糊
+daily	hai yao deng duo shao tian	还要等多少天
+daily	guo hong lv deng zuo zhuan	过红绿灯左转
+daily	zhao ge di fang zuo ba	找个地方坐吧
+daily	bing xiang li you shui guo	冰箱里有水果
+daily	zai men kou peng tou ba	在门口碰头吧
+daily	zi ji dong shou zuo fan	自己动手做饭
+daily	you shi sui shi lian xi	有事随时联系
+daily	ming tian ji dian kai hui	明天几点开会
+daily	wen dang ge shi bu dui	文档格式不对
+daily	ke hu hai mei hui fu	客户还没回复
+daily	wo zai he dui yi bian	我再核对一遍
+daily	hui jia lu shang xiao xin	回家路上小心
+daily	zhe ban che qu ji chang	这班车去机场
+daily	kan kan neng bu neng xiu	看看能不能修
+daily	wan shang yao bu yao lai	晚上要不要来
+tech	dian rong qi	电容器
+tech	bian ya qi	变压器
+tech	kang sheng su	抗生素
+tech	yuan cai liao	原材料
+tech	zheng fa liang	蒸发量
+tech	zhi na jin	滞纳金
+tech	jian suo shi	检索式
+tech	zhi sun dian	止损点
+tech	huan chong dai	缓冲带
+tech	ling jian gong cha	零件公差
+tech	shui zhi jian ce	水质检测
+tech	shi gong tu zhi	施工图纸
+tech	dian li fu he	电力负荷
+tech	bao xian li pei	保险理赔
+tech	lin chuang shi yan	临床试验
+tech	yuan cheng diao shi	远程调试
+tech	guang pu fen xi	光谱分析
+tech	ku cun pan dian	库存盘点
+tech	gong ying lian guan li	供应链管理
+tech	re chuan dao xi shu	热传导系数
+tech	ren min bi hui lv	人民币汇率
+tech	nei cun zhan yong lv	内存占用率
+tech	ji qi ren shou bi	机器人手臂
+tech	yang pin cai ji dian	样品采集点
+tech	hu xi ji can shu	呼吸机参数
+tech	cheng ben he suan biao	成本核算表
+tech	tu rang han shui liang	土壤含水量
+tech	zi dong hua sheng chan xian	自动化生产线
+tech	gong ye fei shui chu li	工业废水处理
+tech	yun shu cheng ben yu suan	运输成本预算
+tech	ying shou zhang kuan yu e	应收账款余额
+tech	yi liao qi xie zhu ce	医疗器械注册
+tech	shu ju ku fu wu qi	数据库服务器
+tech	jian zhu jie gou she ji	建筑结构设计
+tech	zhi wu sheng zhang zhou qi	植物生长周期
+tech	xin hao cai yang pin lv	信号采样频率
+sentence	ru guo xia yu jiu gai cheng zhou ri	如果下雨就改成周日
+sentence	di tie kou na jia mian guan hai kai ma	地铁口那家面馆还开吗
+sentence	wo dao che zhan zai gei ni da dian hua	我到车站再给你打电话
+sentence	wo yi jing ba ni de kuai di fang zai qian tai le	我已经把你的快递放在前台了
+sentence	ming zao chu men qian ji de guan chuang hu	明早出门前记得关窗户
+sentence	zhe fen he tong hai cha yi ge gong zhang	这份合同还差一个公章
+sentence	kan wan bao gao ba yi jian fa dao qun li	看完报告把意见发到群里
+sentence	neng bang wo ba yu yue gai dao xia zhou ma	能帮我把预约改到下周吗
+sentence	ye ye zai yang tai shang zhong le ji ke cong	爷爷在阳台上种了几棵葱
+sentence	wo xiang wen wen hai you mei you kao chuang de zuo	我想问问还有没有靠窗的座
+sentence	zhe pi she bei yue di qian neng yun dao ma	这批设备月底前能运到吗
+sentence	ni shuo de di er ge ban fa ke yi shi shi	你说的第二个办法可以试试

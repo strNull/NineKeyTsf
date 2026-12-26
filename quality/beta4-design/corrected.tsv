@@ -1,0 +1,5 @@
+variant	readings	n	constrained	committed	full1	full8	initial1	initial8	mixed1	mixed8
+A	menu	18	13	11	11	11	10	11	10	11
+A	oracle	18	18	16	16	16	15	16	15	16
+G	menu	18	13	11	11	11	10	11	10	11
+G	oracle	18	18	16	16	16	15	16	15	16

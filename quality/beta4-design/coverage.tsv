@@ -1,0 +1,9 @@
+group	mode	subset	n	dict_word	dict_reading	mixed_eligible	mixed_kept
+daily	full	all	72	29	28	28	27
+daily	full	miss64	15	0	0	0	0
+daily	mixed	all	72	29	28	28	27
+daily	mixed	miss64	45	3	2	2	1
+tech	full	all	36	16	16	16	15
+tech	full	miss64	3	0	0	0	0
+tech	mixed	all	36	16	16	16	15
+tech	mixed	miss64	18	0	0	0	0
