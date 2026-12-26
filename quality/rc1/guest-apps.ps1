@@ -25,7 +25,7 @@ try {
         $out = Join-Path $work.FullName "$name.log"
         $p = Start-Process -FilePath "$($work.FullName)\guest-ui.exe" -ArgumentList $name `
             -WindowStyle Hidden -RedirectStandardOutput $out -PassThru
-        $timeout = if ($name -eq 'focus') { 50000 } else { 30000 }
+        $timeout = if ($name -in @('focus','chrome')) { 50000 } else { 30000 }
         if (!$p.WaitForExit($timeout)) {
             $p.Kill()
             Write-Host "RC_UI app=$name status=BLOCKED reason=timeout"

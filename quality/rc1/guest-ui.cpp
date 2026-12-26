@@ -157,9 +157,21 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
     }
     CloseHandle(test.process.hThread);
     test.process.hThread = nullptr;
-    for (int i = 0; i < 60 && !test.ready(); ++i) pump(100);
-    if (!test.matches(L"", L"blank")) { puts("RC_UI reason=no-focused-empty-control"); return 2; }
-    return 0;
+    // A browser with a new profile can take longer than either native editor.
+    // Wait for both the foreground control and the local page's blank marker.
+    const auto started = GetTickCount64();
+    const auto timeout = test.browser ? 20000u : 6000u;
+    do {
+        if (test.ready() && test.matches(L"", L"blank")) {
+            printf("RC_UI ready_ms=%llu\n", GetTickCount64() - started);
+            return 0;
+        }
+        if (WaitForSingleObject(test.process.hProcess, 0) != WAIT_TIMEOUT) break;
+        pump(100);
+    } while (GetTickCount64() - started < timeout);
+    printf("RC_UI reason=no-focused-empty-control owned=%d foreground=%d elapsed_ms=%llu\n",
+           test.mine(test.main), test.main && test.main == GetForegroundWindow(), GetTickCount64() - started);
+    return 2;
 }
 
 bool menuVisible(const Target& test) {
