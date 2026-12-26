@@ -1,116 +1,126 @@
 # NineKeyTsf · 九键拼音
 
-**右手用数字小键盘打中文，主键盘照常写英文和代码。**
+**右手在数字小键盘上打中文，主键盘照常写英文和代码。** 输入拼音后，首选正确就按 `0` 上屏。想选第二行，用右侧的大 `+` 键下移，也可以用左手按主键盘数字直选。
 
-NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放到标准键盘右侧，使用 Windows TSF 和 librime，在本机完成中文解码、候选排序和词频学习。无需联网、登录或额外的宏键。
+适用于 **Windows 10 / 11 x64** 和带独立数字小键盘的标准键盘。无需额外宏键、账号或网络连接。中文解码、候选排序和词频学习都在本机完成。
 
-[下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
+[选择版本](#版本与下载) · [键位速查](#键位速查) · [中英文混输](#中英文混输) · [研发进展与实测](#研发进展与实测) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
-**试打「你好」**　选中九键拼音，关掉 NumLock。右手依次按小键盘 `6 4 4 8 6`，看到「你好」高亮时按 `0`。下一句可以继续打拼音，也可以把手移回主键盘输入英文。
+![小键盘全拼输入「今天晚上回家吃饭吗」，完整句子排在第一位](docs/images/beta-dinner.png)
 
-![全拼输入今天晚上回家吃饭吗，中文首选已高亮](docs/images/beta-dinner.png)
+*本文截图来自 v2.2.0-beta.1 的 Windows 测试宿主，展示真实候选窗口和编辑控件。示例使用独立测试词库，个人词频会影响候选顺序。*
 
-*图中为「今天晚上回家吃饭吗」的实际候选。本文截图均来自本次 Beta 的 Windows 测试宿主、实际候选窗口和编辑控件，使用合成示例。词频和历史选择会影响顺序。*
+## 版本与下载
 
-## 下载与安装
-
-适用于 **Windows 10 / 11 x64**。安装需要管理员权限。当前安装包未签名，建议对照各发布页的 `SHA256SUMS.txt` 校验下载文件。
-
-| 你的情况 | 下载安装 |
-| --- | --- |
-| 首次安装稳定版，或从 v2.0.5 及更早版本升级 | 先装 [v2.1.0 完整包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.0/NineKeyTsf-2.1.0-Setup-x64.exe)，再装 [v2.1.1 增量包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.1/NineKeyTsf-2.1.1-Upgrade-from-2.1.0-x64.exe) |
-| 已装 v2.1.0 | 只需 [v2.1.1 增量包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.1/NineKeyTsf-2.1.1-Upgrade-from-2.1.0-x64.exe)。已装 v2.1.1 可继续使用 |
-| 想试用开发版 | [v2.2.0-beta.1 独立完整包](https://github.com/strNull/NineKeyTsf/releases/download/v2.2.0-beta.1/NineKeyTsf-2.2.0-beta.1-Setup-x64.exe)（约 409 MiB），无需先装稳定版 |
-
-安装前先备份个人词库。安装后彻底退出并重新打开目标程序，按 `Win + Space` 选择 **九键拼音** 或 **九键拼音 Beta**。关闭 NumLock 进入中文模式，打开则恢复小键盘原生数字和运算符。切换时会取消未上屏组合。
-
-### 两个版本有什么区别
-
-- **稳定版 v2.1.1** 已有单手选词、拼音与中文候选联动、全拼、单字母简拼、混拼、离线语法模型和个人词频学习。
-- **测试版 v2.2.0-beta.1** 新增 `zh / ch / sh` 双字母声母简写、可选固定短语和拼音区空格确认。应用拒绝写入时尝试恢复候选，分段输入时提示重按英文键。原生输入法不再写按键和拼音轨迹日志。独立注册、安装目录和词库，默认不迁移正式版的数据。
-
-> Beta 已通过构建、解包、离线解码和 Windows 测试宿主回放。本轮未做系统安装与第三方应用验收。免注册探针未取得前台键盘服务。详见 [Beta 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) 和 [稳定版验收记录](docs/VALIDATION.md)。
-
-## 一只手选词，两只手也能配合
-
-![标准实体小键盘 17 键布局，NumLock 灭灯，0 确认，加号下移，点号上移](docs/images/numpad.svg)
-
-**先看中文，按需再选拼音。** 默认高亮第一个中文候选，同一串编码对应的不同拼音一起参与排序。每页最多 8 项，两行四列。首选正确时，直接按 `0` 即可。
-
-| 想选的位置 | 右手小键盘 | 左手配合 |
+| 版本 | 适合谁 | 获取方式 |
 | --- | --- | --- |
-| 第 1 项 | `0` | 空格或主键盘 `1` |
-| 第 2–4 项 | 从首项按 `*` 向右，再按 `0` | 主键盘 `2`–`4` |
-| 第 5–8 项 | 从首项按 `+` 到第 5 项，再按 0–3 次 `*`，最后按 `0` | 主键盘 `5`–`8` |
+| **正式版** [v2.1.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) | 日常使用。支持全拼、首字母简拼、混拼、读音筛选和本地学习 | 首次安装需两步，见下方说明 |
+| **预发布版** [v2.2.0-beta.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) | 想试用 `zh / ch / sh` 声母简写、自定义固定短语和拼音区空格确认 | [下载独立完整包](https://github.com/strNull/NineKeyTsf/releases/download/v2.2.0-beta.1/NineKeyTsf-2.2.0-beta.1-Setup-x64.exe)（约 409 MiB） |
+| **最新研发版** [v2.2.0-beta.3](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.3) | 研究专业词召回、跨拼法学习和重码纠正 | [开发分支](https://github.com/strNull/NineKeyTsf/tree/opt/offline-first) · [实测报告](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/docs/BETA3.md)，仅提供源码 |
 
-![小键盘 6 4 后通过加号和乘号选中第六项泥](docs/images/beta-row.png)
+**正式版怎么装**
 
-例如按 `6 4` 后，图中的「泥」排第 6。右手按 `+`、`*`、`0` 就能选中它。把常用的下移放在双高的 `+` 上，换到第二行时手指不必去够底部的小数点。
+- **首次安装或从 v2.0.5 及更早版本升级**，先装 [v2.1.0 完整包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.0/NineKeyTsf-2.1.0-Setup-x64.exe)，再装 [v2.1.1 增量包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.1/NineKeyTsf-2.1.1-Upgrade-from-2.1.0-x64.exe)（约 2.19 MiB）。下文键位以完成升级后为准。
+- **已经安装 v2.1.0**，只需安装 [v2.1.1 增量包](https://github.com/strNull/NineKeyTsf/releases/download/v2.1.1/NineKeyTsf-2.1.1-Upgrade-from-2.1.0-x64.exe)。已装 v2.1.1 可继续使用。
 
-### 同一串按键，换一个读音
+Beta.1 独立注册，使用单独的安装目录和个人词库。无需先装正式版，默认不迁移正式版词库。Beta.2 和 Beta.3 的改进只在研发源码中，下载 Beta.1 不会获得这些功能。
 
-按实体小键盘 `3 2 3 4`。默认列表同时有「足以」「五一」「无疑」。从首页第一行按 `.` 进入拼音区，再按 `PgDn` 切到 `wu yi`，下方候选会随之刷新。按 `+` 回到中文区，即可选择「五一」或「无疑」。
+安装需要管理员权限。现有安装包未签名，安装前请备份[个人词库](#离线词库与隐私)，并对照 [v2.1.0](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.0)、[v2.1.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) 或 [Beta.1](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) 发布页的 `SHA256SUMS.txt` 核对下载文件。
 
-| 默认综合排序 | 切换到 `wu yi` 后 |
-| --- | --- |
-| ![首选足以，五一和无疑也在首屏](docs/images/beta-all.png) | ![wu yi 高亮，首选变为五一，第二项无疑](docs/images/beta-reading.png) |
+## 第一次输入
 
-也可以点击拼音定位。仅进入拼音区再按 `+` 返回，会保留综合排序。切换过读音再返回，会保留筛选。纯右手操作时，`/` 和 `*` 逐字移动，越过边界可切换读音。
+1. 安装后退出并重新打开目标程序。按 `Win + Space` 选择 **九键拼音** 或 **九键拼音 Beta**。
+2. **关掉 NumLock**，按实体小键盘 `6 4 4 8 6`，对应 `ni hao`。看到「你好」高亮，按 `0` 上屏。
+3. 需要用小键盘输入数字和运算符时，打开 NumLock。切换会取消尚未上屏的组合，先确认要保留的文字。
 
-### 键位速查
+> 在聊天窗口里，建议用 `0` 确认中文。组合结束后再按一次 `Enter`，应用可能直接发送消息。
 
-下表均指 **NumLock 灭灯** 时的实体键。`8 9 4 5 6 1 2 3` 分别对应 `ABC DEF GHI JKL MNO PQRS TUV WXYZ`，数字位置与手机屏幕不同。
+### 先选中文，需要时再换读音
 
-| 小键盘 | 有组合时 | 空闲时 |
+默认高亮第一个中文候选。同一串编码可以对应多个读音，候选综合排序，每页最多两行、每行四项。
+
+| 想选的位置 | 右手从首项出发 | 左手配合 |
 | --- | --- | --- |
-| 八个字母组键 | 追加编码，或在拼音光标处插入 | 开始拼音组合 |
+| 第 1 项 | 按 `0` | 空格或主键盘 `1` |
+| 第 2–4 项 | 按 1–3 次 `*` 向右，再按 `0` | 主键盘 `2`–`4` |
+| 第 5–8 项 | 按 `+` 到第 5 项，再按 0–3 次 `*`，最后按 `0` | 主键盘 `5`–`8` |
+
+![输入 6 4 后用加号和乘号移到第六项「泥」](docs/images/beta-row.png)
+
+例如输入 `6 4` 后，图里的「泥」排第 6。右手依次按 `+`、`*`、`0` 就能选中。把下移放在双高的 `+` 上，换到第二行时手指不用去够底部的小数点。
+
+再试试 `3 2 3 4`。图中「足以」「五一」「无疑」都在首屏。只想看 `wu yi` 时，从第一页第一行按 `.` 进入拼音区，再按 `PgDn` 选到 `wu yi`，下方中文候选会立即刷新。
+
+| 默认综合排序 | 选到 `wu yi` 后 |
+| --- | --- |
+| ![默认高亮足以，五一和无疑也在首屏](docs/images/beta-all.png) | ![高亮 wu yi，中文首选变为五一，第二项是无疑](docs/images/beta-reading.png) |
+
+按 `+` 回到中文区。没切换过读音就保留综合排序，切换过则保留筛选。也可以点击读音，或单手用 `/`、`*` 移动拼音光标，越过边界切换读音。
+
+## 键位速查
+
+![实体小键盘的十七个键，NumLock 灭灯，0 确认，加号下移，点号上移，减号退格](docs/images/numpad.svg)
+
+以下均为 **NumLock 灭灯** 时的实体键。九宫格按位置排列，顶行的 `8` 对应 ABC，底行的 `1` 对应 PQRS。下文按键示例都按键帽数字书写。
+
+| 小键盘 | 输入过程中 | 空闲时 |
+| --- | --- | --- |
+| `8 9 4 5 6 1 2 3` | 追加编码，或在拼音光标处插入 | 开始拼音组合 |
 | `7` | 打开符号候选，再按返回 | 打开符号候选 |
-| `/`、`*` | 左移、右移选词或移动拼音光标 | 左、右方向键 |
-| `+` | 下移，到底后翻页，或从拼音区返回 | 下方向键 |
-| `.` | 上移，到顶后向前翻页，首页第一行进入拼音区 | 输入中文句号 `。` |
+| `/`、`*` | 左右选词，或移动拼音光标 | 左、右方向键 |
+| `+` | 下移、向后翻页，或从拼音区返回 | 下方向键 |
+| `.` | 上移、向前翻页，首页第一行进入拼音区 | 输入中文句号 `。` |
 | `-` | 退格删码，支持长按 | 文档退格，支持长按 |
 | `0` | 确认高亮的中文、读音或符号 | 输入空格 |
-| `Enter` | 确认当前选择，按住不会连续确认 | 交给应用，可换行或发送 |
+| `Enter` | 确认选择，按住不连续确认 | 交给应用，可换行或发送 |
+
+<details>
+<summary><strong>主键盘配合、拼音编辑和快捷键</strong></summary>
 
 | 主键盘 | 用法 |
 | --- | --- |
-| `1`–`8` | 有中文候选时按本页编号直选，空位不选。空闲时照常输入数字 |
-| 空格、`Enter` | 中文区确认高亮项。拼音区两版都可用 `Enter` 确认读音，Beta 还可用空格。空闲时交给应用 |
-| `Esc`、`Backspace`、`Delete` | 取消组合、删除编码。拼音区可分别删除光标左侧或右侧的编码 |
-| 方向键、`PgUp`、`PgDn` | 移动候选、翻页。在拼音区可整项切换读音 |
+| `1`–`8` | 中文候选按本页编号直选，空位不选。空闲时照常输入数字 |
+| 空格、`Enter` | 中文区确认高亮项。拼音区两版都能用 `Enter` 确认读音，Beta.1 起也能用空格。符号区用 `Enter` 或小键盘 `0` 确认 |
+| `Esc` | 取消当前组合 |
+| `Backspace`、`Delete` | 中文区删除末尾编码。拼音区分别删除光标左侧、右侧的编码 |
+| 方向键、`PgUp`、`PgDn` | 移动候选、翻页。拼音区用翻页键整项切换读音 |
 | `Home`、`End` | 进入拼音区并定位当前拼音的开头或末尾 |
-| 字母、`9`、`0`、普通标点 | 中文区有可完整提交的高亮项时先提交中文，再交给应用。空闲时按原习惯输入 |
-| `Ctrl+C`、`Ctrl+V` 等快捷键 | 交给应用。切换焦点前请先确认需要保留的文字 |
+| 字母、`9`、`0`、普通标点 | 中文区有可完整提交的高亮项时，先提交中文，再把按键交给应用 |
+| `Ctrl+C`、`Ctrl+V` 等 | 快捷键交给应用。执行快捷键或切换焦点可能清空未上屏组合，请先确认要保留的文字 |
 
-在聊天窗口里，建议用 `0` 确认中文。**组合结束后另按一次 Enter，应用可能立即发送消息。**
+</details>
 
-## 写代码时插入中文
+## 中英文混输
 
-在主键盘输入变量名、引号和括号，需要写中文注释或字符串时改用小键盘。下面的注释使用混拼，第一项用简拼，第二项使用 Beta 固定短语。
+用主键盘输入变量名、引号和括号，用小键盘写中文注释或字符串。比如下面这段代码里的三个词，分别用了混拼、简拼和手工固定短语。
 
-![实际 Windows EDIT 控件中的测试用例注释和包含数据库、系统托盘的英文代码](docs/images/beta-code.png)
+![Windows 编辑控件中用中文写测试用例注释，并在英文代码里输入数据库和系统托盘](docs/images/beta-code.png)
 
-| 输入方式 | 拼法与实体按键 | 当次候选 |
+| 示例 | 拼法与实体按键 | Beta.1 实际候选 |
 | --- | --- | --- |
-| 简拼 | `sjk`<br>`1 5 5` | ![简拼数据库](docs/images/beta-short.png) |
-| 混拼 | `ce sh y l`<br>`8 9 1 4 3 5` | ![混拼测试用例](docs/images/beta-mixed.png) |
-| 固定短语<br>（Beta） | `xttp`<br>`3 2 2 1` | ![添加固定短语后系统托盘排在第一位](docs/images/beta-phrase.png) |
+| 测试用例<br>混拼，含 Beta.1 的 `sh` 简写 | `ce sh y l`<br>`8 9 1 4 3 5` | ![测试用例排在首位](docs/images/beta-mixed.png) |
+| 数据库<br>首字母简拼 | `sjk`<br>`1 5 5` | ![数据库排在首位](docs/images/beta-short.png) |
+| 系统托盘<br>Beta.1 手工固定短语 | `xttp`<br>`3 2 2 1` | ![手工配置后系统托盘排在首位](docs/images/beta-phrase.png) |
 
-若高亮词只覆盖了前半段，请先选完中文再打英文。Beta 在这种情况下会提示“请选完中文后重按原键”，首次按下的英文键不会自动补发。
+如果高亮词只覆盖前半段，先选完剩余中文，再继续写英文。Beta.1 起会提示「请选完中文后重按原键」，首次按下的英文键不会自动补发。应用拒绝写入时，Beta.1 会尝试恢复候选位置。
 
-## 离线词库与个人短语
+## 离线词库与隐私
 
-输入和排序均在本地完成。安装包包含万象简体六张词表、约 384 MB 的 `wanxiang-lts-zh-hans.gram` 语法模型和 OpenCC 简体转换数据。支持学习的输入环境中，明确选词并成功写入后，个人词频可影响后续排序。
+Windows TSF 把按键交给输入法，librime 在本机解码和排序。正式版和 Beta.1 都包含万象简体六张词表、约 384 MB 的离线语法模型和 OpenCC 简体转换数据。输入时无需联网。在允许学习的编辑环境中，主动选词并成功上屏后，个人词频可影响后续排序。接英文键触发的自动提交不参与学习。
 
-- 稳定版个人目录为 `%LOCALAPPDATA%\NineKeyTsf\profile`。
-- Beta 个人目录为 `%LOCALAPPDATA%\NineKeyTsfBeta\profile`。
+| 版本 | 个人词库目录 |
+| --- | --- |
+| 正式版 | `%LOCALAPPDATA%\NineKeyTsf\profile` |
+| Beta | `%LOCALAPPDATA%\NineKeyTsfBeta\profile` |
 
-备份前退出使用该输入法的应用，再复制整个 `profile` 目录。卸载时先切换到其他输入法，关闭相关应用，从 Windows 设置中选择对应版本卸载。个人目录单独保留。
+**备份与卸载**　退出所有使用输入法的应用，再复制整个 `profile` 目录。卸载前切换到其他输入法，关闭相关应用，从 Windows 设置中卸载对应版本。个人目录会单独保留。
+
+**本地日志**　正式版 v2.1.1 可能在 `%LOCALAPPDATA%\NineKeyTsf\native` 写入含部分按键、候选操作和拼音预览的诊断日志。Beta.1 起原生输入法移除了这些轨迹，开发用测试宿主仍记录测试输入。请勿公开个人词库、备份或原始日志。
 
 <details>
-<summary><strong>Beta 专用 · 把常用的「系统托盘」绑定到 xttp</strong></summary>
+<summary><strong>Beta.1 示例 · 把常用的「系统托盘」绑定到 xttp</strong></summary>
 
-在空目录中打开 PowerShell，运行下列示例。输入文件采用 UTF-8，每行写一条汉字短语、一个制表符和 4–64 个拼音字母。脚本会拒绝表内九键重码和覆盖现有输出文件。
+先退出使用输入法的应用，在空目录中打开 PowerShell。输入文件采用 UTF-8，每行写一条汉字短语、一个制表符和连续的 4–64 个拼音字母。脚本会拒绝表内九键重码和覆盖现有输出文件。
 
 ```powershell
 $dir = Join-Path $env:LOCALAPPDATA 'NineKeyTsfBeta\profile'
@@ -124,14 +134,67 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
 </details>
 
-## 实测与开发
+## 研发进展与实测
 
-Beta 在 [126 条独立合成语料](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/quality/README.md) 中，首选确认 **62/126**，第一行命中 **69/126**，首屏命中 **75/126**。其中编程术语全拼首选 16/18，另一组技术简拼首选 0/18。两组目标词不同。测试使用全新词库和模拟写入回调，实际使用中的免导航比例仍需单独测量。
+[Beta.2](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.2/docs/BETA2.md) 开始用全拼选词记录帮助简拼和混拼。**Beta.3** 在万象词库基础上加入清华 THUOCL IT 词表，构建离线专业词索引，并区分「全拼时用过」和「主动用这个简码选过」。两个版本都沿用上面的实体键位。
+
+### 陌生词能否直接选到
+
+下表用同一批未在个人词库中训练过的合成目标对照。首选要求高亮第一项能一次准确写入目标全文，首屏看前 8 项，召回看前 64 项。每格按 **Beta.2 → Beta.3** 排列。
+
+| 首次输入 | 首选 | 首屏 | 前 64 项 |
+| --- | ---: | ---: | ---: |
+| 技术全拼，90 词 | 79 → 80 | 82 → 83 | 82 → 83 |
+| 技术简拼，90 词 | 6 → 17 | 12 → 38 | 16 → 56 |
+| 技术混拼，90 词 | 21 → 41 | 38 → 63 | 46 → 67 |
+| 日常全拼，45 词 | 44 → 44 | 44 → 44 | 44 → 44 |
+| 日常简拼，45 词 | 0 → 0 | 2 → 2 | 3 → 3 |
+| 日常混拼，45 词 | 6 → 6 | 15 → 16 | 17 → 18 |
+| 长句全拼，30 句 | 17 → 17 | 17 → 17 | 17 → 17 |
+
+技术词的简拼和混拼合计 180 次，首选从 27 次增至 58 次，首屏从 50 次增至 101 次。[另一批 96 个独立目标](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/quality/beta3-extra.tsv)中，32 个技术词的两种缩写首选从 14/64 增至 17/64，增幅较小。两批日常简拼的首次首选都为零。
+
+### 练过的词还要按几次方向键
+
+90 个技术词和 45 个日常短语各测一次简拼、一次混拼，共 270 次。免导航表示输完编码直接确认就能完整上屏，目标未进首屏也计入分母。
+
+| 测量前的操作 | Beta.2 免导航 | Beta.3 免导航 |
+| --- | ---: | ---: |
+| 空白个人词库 | 33/270（12.2%） | 64/270（23.7%） |
+| 全拼选词一轮 | 215/270（79.6%） | 217/270（80.4%） |
+| 全拼选词三轮 | 246/270（91.1%） | 217/270（80.4%） |
+| 三轮后再主动选一次首屏内的简码，重启复测 | 246/270（91.1%） | 252/270（93.3%） |
+
+**93.3% 只适用于上表最后一组重复输入。** Beta.3 在这轮复测中有 252 次直接确认，2 次需要向右移动一次，16 次目标未进首屏。只练全拼时，Beta.3 更倾向于保留同码全拼，部分缩写会退到第二位。实际日常免导航率仍需验证。
+
+<details>
+<summary><strong>同码纠正、响应速度与验证范围</strong></summary>
+
+- **同码纠正**　在专门构造的 16 组冲突里，三轮全拼训练后，仍排第一的同码全拼词从 Beta.2 的 2 个增至 Beta.3 的 16 个。再主动选择缩写后，Beta.3 只剩 1 个全拼词排第一。逐一改选全拼并重启，16 个均恢复首选。
+- **响应速度**　学习后的短词逐键刷新测试共 90 次，整条输入解码中位耗时从 60.5 降至 43.3 毫秒。首次长句仍偏慢，反序复测的 30 个长句中位耗时从 210.2 升至 292.1 毫秒。两项测试都不含 TSF 调度和窗口绘制。
+- **适用范围**　使用 Windows x64、独立合成词库和引擎写入回调。Beta.1 另有可见 Windows 测试宿主回放。Beta.2 和 Beta.3 尚未完成系统安装、升级或第三方应用兼容性验收。
+
+[按键回放](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/quality/beta3-practice.tsv) · [同码冲突](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/quality/beta3-conflicts.tsv) · [性能数据](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/quality/beta3-perf.tsv)
+
+</details>
+
+### 下一步研发方向
+
+1. **日常混拼**　补充普通短语候选，检查新增候选会把哪些常用全拼词挤出首屏。
+2. **个人学习**　对比近期选择与长期词频，验证简码和全拼交替使用时的纠正效果。
+3. **长句**　保留原首选，试验用 Rime 重新解码句尾。该方法只在离线实验中验证过，尚未加入输入法。
+4. **应用兼容性**　在独立 Windows 环境验收安装、升级、卸载和真实应用输入，再评估下一次预发布。
+
+[正式版验收记录](docs/VALIDATION.md) · [Beta.1 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) · [Beta.2 学习实验](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.2/docs/BETA2.md) · [Beta.3 完整报告](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/docs/BETA3.md) · [长句解码研究](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/docs/BETA3-SENTENCES.md)
+
+## 构建与反馈
 
 <details>
 <summary><strong>从源码构建和复测</strong></summary>
 
-[稳定主线](https://github.com/strNull/NineKeyTsf/tree/main) 和 [开发分支](https://github.com/strNull/NineKeyTsf/tree/opt/offline-first) 分开维护。准备 x64 MSVC、Windows SDK、PowerShell、`curl.exe` 和 7-Zip。在 VS x64 开发者环境的 PowerShell 中进入仓库根目录。准备依赖需要联网。
+[main](https://github.com/strNull/NineKeyTsf/tree/main) 保留正式版代码。要复现上面的实验，请检出对应的 [Beta.2 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.2) 或 [Beta.3 标签](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.3)。[opt/offline-first](https://github.com/strNull/NineKeyTsf/tree/opt/offline-first) 会继续更新。
+
+准备 x64 MSVC、Windows SDK、PowerShell、`curl.exe` 和 7-Zip。在 VS x64 开发者环境的 PowerShell 中进入仓库根目录。准备依赖需要联网。
 
 ```powershell
 .\prepare.ps1
@@ -141,10 +204,12 @@ Start-Process .\run\NineKeyTsf.exe -ArgumentList '--prepared' -Wait -PassThru
 Start-Process .\run\NineKeyTsf.exe -ArgumentList '--replay' -Wait -PassThru
 ```
 
-构建产物位于 `run\`。回放需要可见的交互桌面。测试宿主会记录按键，请使用非私人文本。Beta 仅构建独立完整包，新增的引擎回归和语料验证命令见 [测试说明](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/quality/README.md)。
+产物位于 `run\`。`--replay` 需要可见的交互桌面，请使用虚构文本。构建和测试无需安装输入法。对比不同版本时，分别使用各自的引擎和运行资源，测试词库与个人目录分开。
+
+[正式版评测方法](quality/README.md) · [Beta.3 语料、回归与复现命令](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/quality/README.md) · [开发版更新日志](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/CHANGELOG.md)
 
 </details>
 
-目前仅提供 x64 组件。自绘编辑器、受限控件、远程会话等环境可能与标准编辑控件表现不同。如遇到吞键、误上屏、候选不同步或焦点问题，请在 [GitHub Issues](https://github.com/strNull/NineKeyTsf/issues/new) 附上版本、Windows 与应用版本、NumLock 状态、**实体按键顺序**和预期结果。请用虚构文本复现，避免上传个人词库、真实聊天内容和原始日志。
+目前仅提供 x64 组件。自绘编辑器、受限控件和远程会话的表现可能不同。遇到吞键、误上屏、候选不同步或焦点问题，请在 [GitHub Issues](https://github.com/strNull/NineKeyTsf/issues/new) 提供输入法版本、Windows 和应用版本、NumLock 状态、**实体按键顺序**、预期与实际结果。请用虚构文本复现。
 
-原创代码与文档采用 [MIT 许可证](LICENSE)。第三方组件和数据各自保留原许可证，详见 [第三方声明](THIRD_PARTY_NOTICES.md) 和 [许可文件](LICENSES/)。
+原创代码与文档采用 [MIT 许可证](LICENSE)。第三方组件与词库各自保留原许可证，详见[正式版第三方声明](THIRD_PARTY_NOTICES.md)、[许可文件](LICENSES/)和 [Beta.3 词库与组件来源](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/THIRD_PARTY_NOTICES.md)。
