@@ -6,9 +6,9 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 [下载稳定版](https://github.com/strNull/NineKeyTsf/releases/tag/v2.1.1) · [试用 Beta](https://github.com/strNull/NineKeyTsf/releases/tag/v2.2.0-beta.1) · [查看键位图](docs/images/numpad.svg) · [反馈问题](https://github.com/strNull/NineKeyTsf/issues)
 
-> **[v2.2.0-beta.12 源码检查点](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.12)**　选定部分拼音后再纠错，旧简码偏好也会随之更新。确认时减少一次重复解码。新增可选的本地效率统计，默认关闭。
+> **[RC.1 正在验收](docs/RC1.md)**　已冻结 Beta 功能。本轮修复经典输入框限长时可能只写入半个词的问题，并隔离不同版本的卸载程序。暂未发布 RC 安装包。
 >
-> 在本轮 224 条新全拼里，Beta.11 和 Beta.12 都有 137 条直接命中，184 条可在首屏找到。详见 [Beta.12 验证报告](docs/BETA12.md)和[更新日志](CHANGELOG.md)。**Beta.2 至 Beta.12 仅提供源码**。下方预览包和截图均对应 Beta.1。
+> 复测 [Beta.12](docs/BETA12.md) 的 224 条全拼，两个构建均有 137 条直接命中，184 条可在首屏找到。[更新日志](CHANGELOG.md)中 Beta.2 至 Beta.12 的改进仅提供源码。下方预览包和截图均对应 Beta.1。
 
 **试打「你好」**　选中九键拼音，关掉 NumLock。右手依次按小键盘 `6 4 4 8 6`，看到「你好」高亮时按 `0`。下一句可以继续打拼音，也可以把手移回主键盘输入英文。
 
@@ -32,9 +32,10 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 - **稳定版 v2.1.1** 已有单手选词、拼音与中文候选联动、全拼、单字母简拼、混拼、离线语法模型和个人词频学习。
 - **测试版 v2.2.0-beta.1** 新增 `zh / ch / sh` 双字母声母简写、可选固定短语和拼音区空格确认。应用拒绝写入时尝试恢复候选，分段输入时提示重按英文键。原生输入法不再写按键和拼音轨迹日志。独立注册、安装目录和词库，默认不迁移正式版的数据。
-- **研发版 v2.2.0-beta.12** 继承专业词、跨拼法学习、长表达缩写、[连续输入消歧](docs/BETA9.md)、[长句查词优化](docs/BETA10.md)和[同码读音竞争](docs/BETA11.md)。本轮收紧学习时机，保留键位、词库、模型和排序规则。尚未完成注册安装及第三方应用验收，未发布安装包。
+- **[研发检查点 v2.2.0-beta.12](https://github.com/strNull/NineKeyTsf/tree/v2.2.0-beta.12)** 包含专业词、跨拼法学习、长表达缩写、[连续输入消歧](docs/BETA9.md)、[长句查词优化](docs/BETA10.md)和[同码读音竞争](docs/BETA11.md)。修正锁定部分读音后的纠错学习，减少确认时的重复解码，增加可选本地效率统计。
+- **RC.1 验收源码** 沿用 Beta.12 键位、解码器、词库和语法模型。已在独立 Windows Server 虚拟机测试安装及应用输入，Windows 10 / 11 客户端与实际重启清理仍待核实。
 
-> Beta 已通过构建、解包、离线解码和 Windows 测试宿主回放。本轮未做系统安装与第三方应用验收。免注册探针未取得前台键盘服务。详见 [Beta 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) 和 [稳定版验收记录](docs/VALIDATION.md)。
+> 各版测试范围不同。请分别参阅 [RC.1 验收记录](docs/RC1.md)、[Beta.1 测试记录](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.1/docs/BETA.md) 和 [稳定版验收记录](docs/VALIDATION.md)。
 
 ## 一只手选词，两只手也能配合
 
@@ -89,6 +90,16 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 在聊天窗口里，建议用 `0` 确认中文。**组合结束后另按一次 Enter，应用可能立即发送消息。**
 
+## 给小键盘换一套键帽
+
+先用手边的键盘打几天。**如果你喜欢这套布局，可以照着下图定制 17 颗键帽。** 保留原来的数字，把拼音字母刻在下方。用松绿色标出四个导航键，把橙色留给确认上屏的 `0` 和 `Enter`。
+
+<p align="center">
+  <img src="docs/images/ninekey-graphite.png" width="680" alt="NineKeyTsf 石墨灰键帽正俯视效果图，数字下方标有拼音字母，松绿色导航键，橙色 0 和 Enter 确认键">
+</p>
+
+*图为 AI 生成的键帽设计效果图，供定制参考。* 下单前核对轴体接口、键帽高度，以及横向双宽 `0`、纵向双高 `+` 和 `Enter` 的尺寸和卫星轴位置。建议保留 `5` 键的定位凸条，方便右手盲打。
+
 ## 写代码时插入中文
 
 在主键盘输入变量名、引号和括号，需要写中文注释或字符串时改用小键盘。下面的注释使用混拼，第一项用简拼，第二项使用 Beta 固定短语。
@@ -124,6 +135,8 @@ NineKeyTsf 是一款 Windows x64 输入法。它把熟悉的九宫格拼音放�
 
 备份前退出使用该输入法的应用，再复制整个 `profile` 目录。卸载时先切换到其他输入法，关闭相关应用，从 Windows 设置中选择对应版本卸载。个人目录单独保留。
 
+不同 Beta 版本之间请先卸旧再装新。**卸载后建议重启 Windows，再安装或回退。** 即使已经关掉编辑器，Windows 仍可能占用输入法文件。重启前重装同版可能导致文件随后被系统删除。RC.1 在检测到同版卸载程序残留时会拦截重装。
+
 <details>
 <summary><strong>Beta 专用 · 把常用的「系统托盘」绑定到 xttp</strong></summary>
 
@@ -143,7 +156,7 @@ New-Item -ItemType Directory -Path $dir -Force | Out-Null
 
 ## 可选的本地效率统计
 
-仅适用于 Beta.12 开发构建。默认关闭。想了解自己有多少次能直接确认，可以在对应版本的源码根目录打开 PowerShell，按需选择一行执行。
+适用于 Beta.12 与 RC.1 开发构建。默认关闭。想了解自己有多少次能直接确认，可以在对应版本的源码根目录打开 PowerShell，按需选择一行执行。
 
 ```powershell
 .\installer\InputStats.ps1 -Action Status    # 查看状态和汇总
