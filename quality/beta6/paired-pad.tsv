@@ -1,0 +1,9 @@
+variant	action	group	mode	n	top8	outside	confirmed	no_nav	no_nav_pct	digits	down	right	confirm_keys	observed_keys	success_keys	mean_success_keys	mean_success_nav	errors
+A	measure	daily	full	96	90	6	90	72	75.0	1302	2	21	90	1415	1319	14.656	0.256	0
+A	measure	all	all	180	168	12	168	135	75.0	2966	3	43	168	3180	2881	17.149	0.274	0
+A	measure	tech	full	60	59	1	59	49	81.67	841	1	15	59	916	907	15.373	0.271	0
+A	measure	sentence	full	24	19	5	19	14	58.33	823	0	7	19	849	655	34.474	0.368	0
+B	measure	daily	full	96	90	6	90	73	76.04	1302	2	20	90	1414	1318	14.644	0.244	0
+B	measure	all	all	180	168	12	168	137	76.11	2966	3	41	168	3178	2879	17.137	0.262	0
+B	measure	tech	full	60	59	1	59	48	80.0	841	1	16	59	917	908	15.39	0.288	0
+B	measure	sentence	full	24	19	5	19	16	66.67	823	0	5	19	847	653	34.368	0.263	0

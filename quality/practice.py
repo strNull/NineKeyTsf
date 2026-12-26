@@ -8,8 +8,9 @@ spelling passes. The first process practices every initial/mixed query once,
 learning only confirmed first-screen selections. A new process then repeats
 the same sequence with learning disabled. This is an online exercise: an
 earlier selection may already help or hinder a later one in the first pass.
-With --cold, check the same corpus digest, start with an empty profile and
-only measure. Do not copy any trained data or practice any choices.
+With --cold or --cold-full, check the same corpus digest, start with an empty
+profile and only measure shortcuts or full spellings respectively. A completed
+cold run-paired.py result suffices. Never copy trained data in either mode.
 
 No hardware, TSF messages or document I/O. 'observed_keys' includes the
 digits of uncompleted inputs. 'success_keys' and its mean count completed
@@ -84,8 +85,11 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     for name in ("exe", "run", "paired_work", "work", "corpus"):
         parser.add_argument(name, type=Path)
-    parser.add_argument("--cold", action="store_true")
+    modes = parser.add_mutually_exclusive_group()
+    modes.add_argument("--cold", action="store_true")
+    modes.add_argument("--cold-full", action="store_true")
     args = parser.parse_args()
+    cold = args.cold or args.cold_full
     exe, run, source, work, corpus = (p.resolve() for p in
                                      (args.exe, args.run, args.paired_work, args.work, args.corpus))
     for key in ("LOCALAPPDATA", "ProgramFiles", "ProgramW6432"):
@@ -103,13 +107,14 @@ def main():
     digest = hashlib.sha256(text.encode("utf-8")).hexdigest()
     if (source / "corpus.sha256").read_text(encoding="ascii").strip() != digest:
         parser.error("Corpus digest mismatch")
-    queries = [q for q in paired["queries"](text) if q.mode in ("initial", "mixed")]
+    queries = [q for q in paired["queries"](text) if (q.mode == "full") == args.cold_full]
     with (source / "summary.tsv").open(encoding="utf-8") as f:
         stages = list(csv.DictReader(f, delimiter="\t"))
-    if not queries or not stages or (stages[-1]["action"], stages[-1]["passes"]) != ("measure", "3"):
-        parser.error("Expected completed three-pass data with shortcut samples")
+    if not queries or not stages or stages[-1]["action"] != "measure" or (
+            not cold and stages[-1]["passes"] != "3"):
+        parser.error("Expected completed paired data and matching samples (three passes for learning)")
 
-    if args.cold:
+    if cold:
         (work / "paired-profile").mkdir(parents=True)
     else:
         copy_profile(source / "learning/paired-profile", work / "paired-profile")
@@ -122,7 +127,7 @@ def main():
         report.writerow(("action", "group", "mode", "n", "top8", "outside", "confirmed", "no_nav",
                          "no_nav_pct", "digits", "down", "right", "confirm_keys", "observed_keys",
                          "success_keys", "mean_success_keys", "mean_success_nav", "errors"))
-        for action in (("measure",) if args.cold else ("train", "measure")):
+        for action in (("measure",) if cold else ("train", "measure")):
             results = paired["run_worker"](exe, run, work, action, queries)
             groups = defaultdict(list)
             for q, values in zip(queries, results):

@@ -52,9 +52,12 @@ def main():
             wd = block/f"long-{trial}"
             (wd/"paired-profile").mkdir(parents=True)
             timings = paired["run_worker"](args.paired, runs[tag], wd, "timing", sentences)
-            for q, times in zip(sentences, timings, strict=True):
+            for index, (q, times) in enumerate(zip(sentences, timings, strict=True)):
                 if len(times) != len(q.code):
                     raise RuntimeError("Missing per-key measurements")
+                if index == 0:
+                    # First possible terms lookup in this new worker process.
+                    measures[tag, "long", "first_key3_menu_us"].append(times[2])
                 measures[tag, "long", "decode_us"].append(sum(times))
                 measures[tag, "long", "key1_menu_us"].append(times[0])
                 measures[tag, "long", "next_key_menu_us"].extend(times[1:])
