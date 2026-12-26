@@ -4,6 +4,7 @@ import hashlib
 import os
 import shutil
 import subprocess
+import tarfile
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
@@ -31,6 +32,18 @@ def require(path, checksum):
     return path
 
 
+def extract_boost(archive, work):
+    # Windows Server's system tar stalled on a selective .tar.bz2 extract.
+    # Only regular, verified headers are needed, in one sequential pass.
+    print("RC_BUILD extracting Boost headers", flush=True)
+    with tarfile.open(archive, "r|bz2") as source:
+        for entry in source:
+            if entry.isfile() and entry.name.startswith("boost_1_92_0/boost/"):
+                source.extract(entry, path=work, filter="data")
+    if not (work / "boost_1_92_0/boost/version.hpp").is_file():
+        raise RuntimeError("Missing Boost headers")
+
+
 def build(cache, work, jobs):
     archives = {}
     for source in (HERE / "sources.tsv").read_text(encoding="utf8").splitlines():
@@ -53,7 +66,7 @@ def build(cache, work, jobs):
     for dest, archive in archives.items():
         (work / dest).mkdir(exist_ok=True)
         run(tar, "-xf", archive, "-C", dest, "--strip-components=1")
-    run(tar, "-xf", boost, "boost_1_92_0/boost", timeout=360)
+    extract_boost(boost, work)
     (work / "deps").mkdir()
     run("cmake", "-E", "tar", "xf", deps, cwd=work / "deps")
 
@@ -96,6 +109,9 @@ def build(cache, work, jobs):
     run("git", "apply", "--no-index", HERE / "index.patch", cwd=work / "engine")
     verify_source(work / "engine/src/rime/dict/table.cc", INDEX)
     engine("index")
+    run("git", "apply", "--no-index", HERE / "exit.patch", cwd=work / "engine")
+    verify_source(work / "engine/src/rime/service.cc",
+                  "9363511381f06f38c7ae44f89fbef95e2c8f2d0650f1922f93ffece4095b3478")
 
     # Never enable reuse against stock LevelDB. Compile the recovery guard
     # first and require that the linked library really comes from this build.
@@ -118,7 +134,7 @@ def build(cache, work, jobs):
         raise RuntimeError("Unexpected LevelDB wrapper")
     source.write_text(text.replace(anchor, anchor + "\n    options.reuse_logs = true;"),
                       encoding="utf8", newline="\n")
-    engine("empty", "guard")
+    engine("candidate", "guard")
 
 
 if __name__ == "__main__":

@@ -1,0 +1,33 @@
+--- a/src/rime/service.cc
++++ b/src/rime/service.cc
+@@ -13,3 +13,18 @@
+ #include <memory>
+-
++
++#include <windows.h>
++#undef StartService
++
++namespace {
++// Set before this DLL's CRT runs static destructors. No work under the
++// loader lock beyond distinguishing process termination from FreeLibrary.
++bool process_terminating = false;
++}
++
++extern "C" BOOL WINAPI DllMain(HINSTANCE, DWORD reason, LPVOID reserved) {
++  if (reason == DLL_PROCESS_DETACH && reserved != nullptr)
++    process_terminating = true;
++  return TRUE;
++}
++
+ namespace rime {
+@@ -198,3 +213,9 @@
+ Service& Service::instance() {
+-  static the<Service> s_instance;
++  // ExitProcess has already stopped the compaction thread. A live session
++  // cannot wait for it here. Normal finalization and dynamic unload still
++  // own and destroy the service in the usual order.
++  static auto dispose = [](Service* service) {
++    if (!process_terminating) delete service;
++  };
++  static std::unique_ptr<Service, decltype(dispose)> s_instance(nullptr, dispose);
+   if (!s_instance) {

@@ -27,7 +27,7 @@ $code = $LASTEXITCODE
 if ($code) {
     throw "Lab build failed with $code"
 }
-$lab = "$root\b\empty\rime.dll"
+$lab = "$root\b\candidate\rime.dll"
 $official = 'deps\rime\dist\lib\rime.dll'
 if ((Get-FileHash $official).Hash -ne '7AAB70F90D28F668A92C7F6F769787F6D02ED6A485B50DF49E66DCDEF9CB5A71') {
     throw 'Unexpected starting runtime'
