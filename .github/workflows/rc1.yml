@@ -1,7 +1,7 @@
-name: RC.1 disposable Windows checks
+name: Disposable Windows acceptance
 on:
   push:
-    branches: [qa/rc1-acceptance]
+    branches: [qa/rc1-acceptance, qa/rc2-acceptance]
     paths-ignore: ['**.md', 'docs/**', 'quality/rc1/results/**']
 permissions:
   contents: read
@@ -14,7 +14,7 @@ jobs:
       fail-fast: false
       matrix:
         path: [upgrade, rollback]
-    timeout-minutes: 25
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
@@ -33,6 +33,9 @@ jobs:
             .\prepare.ps1
           }
           .\installer\prepare-tools.ps1
+      - name: Build the RC.2 lab engine and check recovery before packaging
+        if: github.ref == 'refs/heads/qa/rc2-acceptance'
+        run: .\quality\rc2\prepare-guest.ps1
       - name: Build the checked-out version
         shell: cmd
         run: |

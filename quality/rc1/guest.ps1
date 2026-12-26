@@ -2,7 +2,8 @@
 param([Parameter(Mandatory)][ValidateSet('Prepare','Previous','Upgrade','Fresh','Finish')][string]$Stage)
 $ErrorActionPreference = 'Stop'
 if ($env:GITHUB_ACTIONS -ne 'true' -or $env:RUNNER_ENVIRONMENT -ne 'github-hosted' -or
-    $env:GITHUB_REPOSITORY -ne 'strNull/NineKeyTsf' -or $env:GITHUB_REF -ne 'refs/heads/qa/rc1-acceptance' -or
+    $env:GITHUB_REPOSITORY -cne 'strNull/NineKeyTsf' -or
+    $env:GITHUB_REF -cnotin @('refs/heads/qa/rc1-acceptance','refs/heads/qa/rc2-acceptance') -or
     $env:RUNNER_OS -ne 'Windows' -or ![Environment]::Is64BitProcess) {
     throw 'This test requires the isolated x64 Windows runner'
 }
@@ -51,6 +52,13 @@ function Assert-Registration([string]$Expected) {
         throw 'A registered file is queued for removal'
     }
     Invoke-GuestProgram "$dir\TipSetupActions.exe" /check
+    if ($env:GITHUB_REF -ceq 'refs/heads/qa/rc2-acceptance' -and $Expected -ne $old) {
+        $installed = (Get-FileHash -LiteralPath "$dir\rime.dll").Hash
+        if ($Expected -ne '2.2.0-rc.2-lab' -or $installed -ne (Get-FileHash 'deps\rime\dist\lib\rime.dll').Hash) {
+            throw 'Wrong lab version or engine'
+        }
+        Write-Host "RC_INSTALLED_LAB library=$installed"
+    }
     Write-Host "RC_REGISTERED version=$Expected"
 }
 function Remove-GuestBeta([string]$Expected) {

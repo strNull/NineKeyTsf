@@ -1,6 +1,7 @@
 # Only run in the disposable GitHub Windows VM, after installing and enabling the Beta.
 if ($env:GITHUB_ACTIONS -cne 'true' -or $env:RUNNER_ENVIRONMENT -cne 'github-hosted' -or
-    $env:GITHUB_REPOSITORY -cne 'strNull/NineKeyTsf' -or $env:GITHUB_REF -cne 'refs/heads/qa/rc1-acceptance') {
+    $env:GITHUB_REPOSITORY -cne 'strNull/NineKeyTsf' -or
+    $env:GITHUB_REF -cnotin @('refs/heads/qa/rc1-acceptance','refs/heads/qa/rc2-acceptance')) {
     throw 'Refusing to run outside the dedicated hosted acceptance job.'
 }
 $ErrorActionPreference = 'Stop'

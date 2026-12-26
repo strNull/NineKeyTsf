@@ -234,7 +234,9 @@ setInterval(mark,40);box1.focus()</script>)HTML", file);
 
 int wmain(int argc, wchar_t** argv) {
     if (argc != 2 || !guest(L"GITHUB_ACTIONS", L"true") || !guest(L"RUNNER_ENVIRONMENT", L"github-hosted") ||
-        !guest(L"GITHUB_REPOSITORY", L"strNull/NineKeyTsf") || !guest(L"GITHUB_REF", L"refs/heads/qa/rc1-acceptance"))
+        !guest(L"GITHUB_REPOSITORY", L"strNull/NineKeyTsf") ||
+        (!guest(L"GITHUB_REF", L"refs/heads/qa/rc1-acceptance") &&
+         !guest(L"GITHUB_REF", L"refs/heads/qa/rc2-acceptance")))
         return 2;
     const auto desktop = OpenInputDesktop(0, FALSE, DESKTOP_READOBJECTS);
     if (!desktop) { puts("RC_UI reason=no-input-desktop"); return 2; }
