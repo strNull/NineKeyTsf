@@ -224,4 +224,4 @@ Start-Process .\run\NineKeyTsf.exe -ArgumentList '--replay' -Wait -PassThru
 
 目前仅提供 x64 组件。自绘编辑器、受限控件和远程会话的表现可能不同。遇到吞键、误上屏、候选不同步或焦点问题，请在 [GitHub Issues](https://github.com/strNull/NineKeyTsf/issues/new) 提供输入法版本、Windows 和应用版本、NumLock 状态、**实体按键顺序**、预期与实际结果。请用虚构文本复现。
 
-原创代码与文档采用 [MIT 许可证](LICENSE)。第三方组件与词库各自保留原许可证，详见[正式版第三方声明](THIRD_PARTY_NOTICES.md)、[许可文件](LICENSES/)和 [Beta.3 词库与组件来源](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/THIRD_PARTY_NOTICES.md)。
+作者为 [大司农](https://github.com/strNull)（GitHub 账号 `strNull`）。原创代码与文档采用 [MIT 许可证](LICENSE)。第三方组件与词库各自保留原许可证，详见[正式版第三方声明](THIRD_PARTY_NOTICES.md)、[许可文件](LICENSES/)和 [Beta.3 词库与组件来源](https://github.com/strNull/NineKeyTsf/blob/v2.2.0-beta.3/THIRD_PARTY_NOTICES.md)。
